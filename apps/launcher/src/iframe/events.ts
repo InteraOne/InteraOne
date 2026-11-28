@@ -18,12 +18,12 @@ function clearWidgetStateChrome() {
 
 function setHistoryMode(active: boolean) {
   if (elements.historyOverlay) elements.historyOverlay.style.display = active ? 'flex' : 'none';
-  elements.historyBtn?.setAttribute('aria-expanded', String(active));
   document.documentElement.classList.toggle('is-history-open', active);
   document.body.classList.toggle('is-history-open', active);
 
   const inputArea = document.querySelector('.input-area') as HTMLElement | null;
-  if (inputArea) inputArea.style.display = '';
+  const keepDesktopChatVisible = document.documentElement.classList.contains('is-desktop-standalone');
+  if (inputArea) inputArea.style.display = active && !keepDesktopChatVisible ? 'none' : '';
 
   if (!active && elements.historySearch) elements.historySearch.value = '';
 }
@@ -734,10 +734,6 @@ export function setupEventListeners() {
   if (elements.historyBtn && elements.historyOverlay && elements.closeHistoryBtn) {
     // Open history
     elements.historyBtn.addEventListener('click', async () => {
-      if (document.documentElement.classList.contains('is-history-open')) {
-        setHistoryMode(false);
-        return;
-      }
       setHistoryMode(true);
       renderHistoryList([]);
       renderHistoryLoading();
