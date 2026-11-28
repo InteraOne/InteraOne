@@ -10,7 +10,6 @@ import {
   SalesPipeline,
   DEFAULT_PIPELINE_STAGES,
   Account,
-  LeadSourceForm,
   Channel,
 } from "@shared/models";
 import {
@@ -62,29 +61,6 @@ export class ContactsService {
       .populate("accountId", "name website industry")
       .sort({ lastActivityAt: -1 })
       .lean();
-
-    const externalFormIds = contacts.flatMap((contact) => {
-      const sources = Array.isArray((contact.metadata as any)?.leadSources)
-        ? ((contact.metadata as any).leadSources as Array<{
-            formId?: string;
-          }>)
-        : [];
-      return sources.map((source) => source.formId).filter(Boolean) as string[];
-    });
-    const leadSourceForms = externalFormIds.length
-      ? await LeadSourceForm.find({
-          organizationId: new Types.ObjectId(organizationId),
-          externalFormId: { $in: [...new Set(externalFormIds)] },
-        })
-          .select("provider externalFormId externalFormName")
-          .lean()
-      : [];
-    const formNames = new Map(
-      leadSourceForms.map((form) => [
-        `${form.provider}:${form.externalFormId}`,
-        form.externalFormName,
-      ]),
-    );
 
     const sessionIds = contacts.map((c) => c.sessionId).filter(Boolean);
     const emails = contacts.map((c) => c.email).filter(Boolean);
@@ -254,10 +230,7 @@ export class ContactsService {
                       ? "Facebook Lead Ads"
                       : provider,
                 formId,
-                formName:
-                  source.formName ||
-                  formNames.get(`${provider}:${formId}`) ||
-                  "Unknown form",
+                formName: source.formName || "Unknown form",
                 receivedAt: source.receivedAt
                   ? new Date(source.receivedAt).toISOString()
                   : null,

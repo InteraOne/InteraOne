@@ -1,3 +1,4 @@
+import { MaterialSymbol } from "@/shared/ui/material-symbol";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useWidget } from "@/domains/widget/hooks/useWidget";
@@ -72,6 +73,17 @@ interface DashboardLayoutProps {
 }
 
 type OrgRole = "owner" | "admin" | "agent";
+
+const navSymbol = (label: string) => ({
+  Inbox: "inbox", Tickets: "confirmation_number", Organizations: "domain",
+  Contacts: "contacts", Leads: "local_fire_department", Deals: "view_kanban",
+  "Knowledge Static": "menu_book", "Knowledge Realtime": "smart_toy",
+  "Plans & Pricing": "credit_card", "Resource Usage": "bar_chart",
+  General: "settings", "Danger Zone": "warning",
+  Agents: "smart_toy", Members: "group", Integrations: "extension",
+  Widget: "widgets", Threads: "forum", "Custom Actions": "bolt",
+  Dashboard: "dashboard", "QR Codes": "qr_code_2",
+}[label] ?? "apps");
 
 const getBreadcrumbIcon = (path: string, label: string): LucideIcon | null => {
   const normalizedLabel = label.toLowerCase();
@@ -156,7 +168,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const { data: convResponse } = useConversationDetail(conversationId || "");
   const { data: ticketDetail } = useTicket(ticketId);
 
-  const isThreadConversation = convResponse?.data?.conversation?.channel === "threads";
+  const isThreadConversation =
+    convResponse?.data?.conversation?.channel === "threads";
   const conversationLabel = useMemo(() => {
     if (!convResponse?.data?.conversation) return "Customer";
     const c = convResponse.data.conversation;
@@ -277,7 +290,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const searchableRoutes = useMemo(() => {
     const base = [
       { label: "Dashboard", to: "/dashboard" },
-      { label: "Inbox", to: "/dashboard/conversations/inbox" },
+      { label: "Inbox", to: "/dashboard/conversations/inbox/open" },
       { label: "Tickets", to: "/dashboard/tickets" },
     ];
 
@@ -338,7 +351,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         { label: "Dashboard", to: "/dashboard" },
         {
           label: "inbox",
-          to: isThreadConversation ? "/dashboard/conversations/inbox/open?channel=threads" : "/dashboard/conversations/inbox/open",
+          to: isThreadConversation
+            ? "/dashboard/conversations/inbox/open?channel=threads"
+            : "/dashboard/conversations/inbox/open",
         },
         { label: conversationLabel, to: pathname },
       ];
@@ -566,11 +581,11 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       case "assignment":
         return <UserPlus className="h-4 w-4 text-blue-500" />;
       case "ai_sync":
-        return <Bot className="h-4 w-4 text-purple-500" />;
+        return <Bot className="h-4 w-4 text-primary-emphasis" />;
       case "administrative":
         return <UserCheck className="h-4 w-4 text-emerald-500" />;
       default:
-        return <Info className="h-4 w-4 text-gray-500" />;
+        return <Info className="h-4 w-4 text-muted-foreground" />;
     }
   };
 
@@ -651,7 +666,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
         <nav className="mt-4 px-3 flex-1 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden space-y-4">
           <div className="space-y-1">
-            <p className="px-3 pb-1 text-[11px] uppercase tracking-wide text-muted-foreground">
+            <p className="px-3 pb-1 text-[11px] uppercase tracking-wide text-sidebar-muted">
               Overview
             </p>
             <Link to="/dashboard">
@@ -660,8 +675,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                 variant="ghost"
                 className={`w-full flex items-center px-3 py-2 text-sm cursor-pointer font-medium rounded-lg transition-colors justify-start ${
                   isActive("/dashboard", true)
-                    ? "bg-primary/10 text-primary border-r-2 border-primary"
-                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                    ? "bg-sidebar-accent text-sidebar-accent-foreground border-l-2 border-l-brand"
+                    : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-accent-foreground"
                 }`}
               >
                 <BarChart3 className="h-5 w-5 mr-3" />
@@ -671,13 +686,13 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           </div>
 
           <div className="space-y-1">
-            <p className="px-3 pb-1 text-[11px] uppercase tracking-wide text-muted-foreground">
+            <p className="px-3 pb-1 text-[11px] uppercase tracking-wide text-sidebar-muted">
               Conversations
             </p>
             {[
               {
                 label: "Inbox",
-                to: "/dashboard/conversations/inbox",
+                to: "/dashboard/conversations/inbox/open",
                 icon: Inbox,
               },
               { label: "Tickets", to: "/dashboard/tickets", icon: Ticket },
@@ -692,11 +707,11 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                   variant="ghost"
                   className={`w-full flex items-center px-3 py-2 text-sm cursor-pointer rounded-lg justify-start ${
                     isActive(item.to, true)
-                      ? "text-primary bg-primary/5 font-medium"
-                      : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                      ? "text-sidebar-accent-foreground bg-sidebar-accent border-l-2 border-l-brand font-medium"
+                      : "text-sidebar-foreground border-l-2 border-l-transparent hover:text-sidebar-accent-foreground hover:bg-sidebar-hover"
                   }`}
                 >
-                  <item.icon className="h-4 w-4 mr-3" />
+                  <MaterialSymbol name={navSymbol(item.label)} className="mr-3 text-[18px]" />
                   <span className="flex-1 text-left">{item.label}</span>
                   {item.label === "Inbox" && hasInboxBadge && (
                     <span className="h-2.5 w-2.5 rounded-full bg-destructive animate-pulse mr-1" />
@@ -708,7 +723,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
           {canAccessContacts && (
             <div className="space-y-1">
-              <p className="px-3 pb-1 text-[11px] uppercase tracking-wide text-muted-foreground">
+              <p className="px-3 pb-1 text-[11px] uppercase tracking-wide text-sidebar-muted">
                 CRM
               </p>
               {[
@@ -739,11 +754,11 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                     variant="ghost"
                     className={`w-full flex items-center px-3 py-2 text-sm cursor-pointer rounded-lg justify-start ${
                       isActive(item.to, true)
-                        ? "text-primary bg-primary/5 font-medium"
-                        : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                        ? "text-sidebar-accent-foreground bg-sidebar-accent border-l-2 border-l-brand font-medium"
+                        : "text-sidebar-foreground border-l-2 border-l-transparent hover:text-sidebar-accent-foreground hover:bg-sidebar-hover"
                     }`}
                   >
-                    <item.icon className="h-4 w-4 mr-3" />
+                    <MaterialSymbol name={navSymbol(item.label)} className="mr-3 text-[18px]" />
                     <span>{item.label}</span>
                   </Button>
                 </Link>
@@ -753,12 +768,12 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
           {(orgRole === "admin" || orgRole === "owner") && (
             <div className="space-y-1">
-              <p className="px-3 pb-1 text-[11px] uppercase tracking-wide text-muted-foreground">
+              <p className="px-3 pb-1 text-[11px] uppercase tracking-wide text-sidebar-muted">
                 Channels
               </p>
               <Link
                 to="/dashboard/threads"
-                className={`flex w-full items-center rounded-lg px-3 py-2 text-sm font-medium ${isActive("/dashboard/threads") ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}
+                className={`flex w-full items-center rounded-lg px-3 py-2 text-sm font-medium ${isActive("/dashboard/threads") ? "bg-sidebar-accent text-sidebar-accent-foreground border-l-2 border-l-brand" : "text-sidebar-foreground border-l-2 border-l-transparent hover:bg-sidebar-hover hover:text-sidebar-accent-foreground"}`}
               >
                 <MessagesSquare className="mr-3 size-5" />
                 Threads
@@ -769,8 +784,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                   variant="ghost"
                   className={`w-full flex items-center px-3 py-2 text-sm cursor-pointer font-medium rounded-lg transition-colors justify-start ${
                     isActive("/dashboard/channels")
-                      ? "bg-primary/10 text-primary border-r-2 border-primary"
-                      : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                      ? "bg-sidebar-accent text-sidebar-accent-foreground border-l-2 border-l-brand"
+                      : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-accent-foreground"
                   }`}
                 >
                   <Radio className="h-5 w-5 mr-3" />
@@ -782,7 +797,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
           {(orgRole === "admin" || orgRole === "owner") && (
             <div className="space-y-1">
-              <p className="px-3 pb-1 text-[11px] uppercase tracking-wide text-muted-foreground">
+              <p className="px-3 pb-1 text-[11px] uppercase tracking-wide text-sidebar-muted">
                 Operations
               </p>
 
@@ -792,8 +807,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                   variant="ghost"
                   className={`w-full flex items-center px-3 py-2 text-sm cursor-pointer font-medium rounded-lg transition-colors justify-start ${
                     isActive("/dashboard/agents")
-                      ? "bg-primary/10 text-primary border-r-2 border-primary"
-                      : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                      ? "bg-sidebar-accent text-sidebar-accent-foreground border-l-2 border-l-brand"
+                      : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-accent-foreground"
                   }`}
                 >
                   <UserCog className="h-5 w-5 mr-3" />
@@ -807,8 +822,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                   variant="ghost"
                   className={`w-full flex items-center px-3 py-2 text-sm cursor-pointer font-medium rounded-lg transition-colors justify-start ${
                     isActive("/dashboard/members")
-                      ? "bg-primary/10 text-primary border-r-2 border-primary"
-                      : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                      ? "bg-sidebar-accent text-sidebar-accent-foreground border-l-2 border-l-brand"
+                      : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-accent-foreground"
                   }`}
                 >
                   <UserCheck className="h-5 w-5 mr-3" />
@@ -820,7 +835,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
           {(orgRole === "admin" || orgRole === "owner") && (
             <div className="space-y-1">
-              <p className="px-3 pb-1 text-[11px] uppercase tracking-wide text-muted-foreground">
+              <p className="px-3 pb-1 text-[11px] uppercase tracking-wide text-sidebar-muted">
                 AI &amp; Knowledge
               </p>
 
@@ -846,11 +861,11 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                     variant="ghost"
                     className={`w-full flex items-center px-3 py-2 text-sm cursor-pointer rounded-lg justify-start ${
                       isActive(item.to, true)
-                        ? "text-primary bg-primary/5 font-medium"
-                        : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                        ? "text-sidebar-accent-foreground bg-sidebar-accent border-l-2 border-l-brand font-medium"
+                        : "text-sidebar-foreground border-l-2 border-l-transparent hover:text-sidebar-accent-foreground hover:bg-sidebar-hover"
                     }`}
                   >
-                    <item.icon className="h-4 w-4 mr-3" />
+                    <MaterialSymbol name={navSymbol(item.label)} className="mr-3 text-[18px]" />
                     <span>{item.label}</span>
                   </Button>
                 </Link>
@@ -860,7 +875,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
           {(orgRole === "admin" || orgRole === "owner") && (
             <div className="space-y-1">
-              <p className="px-3 pb-1 text-[11px] uppercase tracking-wide text-muted-foreground">
+              <p className="px-3 pb-1 text-[11px] uppercase tracking-wide text-sidebar-muted">
                 AI Automation
               </p>
 
@@ -870,8 +885,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                   variant="ghost"
                   className={`w-full flex items-center px-3 py-2 text-sm cursor-pointer font-medium rounded-lg transition-colors justify-start ${
                     isActive("/dashboard/integrations", true)
-                      ? "bg-primary/10 text-primary border-r-2 border-primary"
-                      : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                      ? "bg-sidebar-accent text-sidebar-accent-foreground border-l-2 border-l-brand"
+                      : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-accent-foreground"
                   }`}
                 >
                   <Plug className="h-5 w-5 mr-3" />
@@ -885,8 +900,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                   variant="ghost"
                   className={`w-full flex items-center px-3 py-2 text-sm cursor-pointer font-medium rounded-lg transition-colors justify-start ${
                     isActive("/dashboard/custom-actions", true)
-                      ? "bg-primary/10 text-primary border-r-2 border-primary"
-                      : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                      ? "bg-sidebar-accent text-sidebar-accent-foreground border-l-2 border-l-brand"
+                      : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-accent-foreground"
                   }`}
                 >
                   <Bolt className="h-5 w-5 mr-3" />
@@ -898,7 +913,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
           {(orgRole === "admin" || orgRole === "owner") && (
             <div className="space-y-1">
-              <p className="px-3 pb-1 text-[11px] uppercase tracking-wide text-muted-foreground">
+              <p className="px-3 pb-1 text-[11px] uppercase tracking-wide text-sidebar-muted">
                 Widget &amp; Channels
               </p>
 
@@ -908,8 +923,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                   variant="ghost"
                   className={`w-full flex items-center px-3 py-2 text-sm cursor-pointer font-medium rounded-lg transition-colors justify-start ${
                     isActive("/dashboard/widget", true)
-                      ? "bg-primary/10 text-primary border-r-2 border-primary"
-                      : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                      ? "bg-sidebar-accent text-sidebar-accent-foreground border-l-2 border-l-brand"
+                      : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-accent-foreground"
                   }`}
                 >
                   <Crown className="h-5 w-5 mr-3" />
@@ -924,8 +939,8 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                     variant="ghost"
                     className={`w-full flex items-center px-3 py-2 text-sm cursor-pointer font-medium rounded-lg transition-colors justify-start ${
                       isActive("/dashboard/widget/qr", true)
-                        ? "bg-primary/10 text-primary border-r-2 border-primary"
-                        : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                        ? "bg-sidebar-accent text-sidebar-accent-foreground border-l-2 border-l-brand"
+                        : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-accent-foreground"
                     }`}
                   >
                     <QrCode className="h-5 w-5 mr-3" />
@@ -938,7 +953,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
           {orgRole === "owner" && billingVisible && (
             <div className="space-y-1">
-              <p className="px-3 pb-1 text-[11px] uppercase tracking-wide text-muted-foreground">
+              <p className="px-3 pb-1 text-[11px] uppercase tracking-wide text-sidebar-muted">
                 Billing &amp; Usage
               </p>
               {[
@@ -958,11 +973,11 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                     variant="ghost"
                     className={`w-full flex items-center px-3 py-2 text-sm cursor-pointer rounded-lg justify-start ${
                       isActive(item.to, true)
-                        ? "text-primary bg-primary/5 font-medium"
-                        : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                        ? "text-sidebar-accent-foreground bg-sidebar-accent border-l-2 border-l-brand font-medium"
+                        : "text-sidebar-foreground border-l-2 border-l-transparent hover:text-sidebar-accent-foreground hover:bg-sidebar-hover"
                     }`}
                   >
-                    <item.icon className="h-4 w-4 mr-3" />
+                    <MaterialSymbol name={navSymbol(item.label)} className="mr-3 text-[18px]" />
                     <span>{item.label}</span>
                   </Button>
                 </Link>
@@ -972,7 +987,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
           {orgRole === "owner" && (
             <div className="space-y-1">
-              <p className="px-3 pb-1 text-[11px] uppercase tracking-wide text-muted-foreground">
+              <p className="px-3 pb-1 text-[11px] uppercase tracking-wide text-sidebar-muted">
                 Settings
               </p>
               {[
@@ -1001,11 +1016,11 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                       variant="ghost"
                       className={`w-full flex items-center px-3 py-2 text-sm cursor-pointer rounded-lg justify-start ${
                         isActive(item.to, true)
-                          ? "text-primary bg-primary/5 font-medium"
-                          : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                          ? "text-sidebar-accent-foreground bg-sidebar-accent border-l-2 border-l-brand font-medium"
+                          : "text-sidebar-foreground border-l-2 border-l-transparent hover:text-sidebar-accent-foreground hover:bg-sidebar-hover"
                       }`}
                     >
-                      <item.icon className="h-4 w-4 mr-3" />
+                      <MaterialSymbol name={navSymbol(item.label)} className="mr-3 text-[18px]" />
                       <span>{item.label}</span>
                     </Button>
                   </Link>
@@ -1019,16 +1034,16 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             className="flex items-center mb-4 mt-2 space-x-3"
             data-tour-id="dashboard-user-profile"
           >
-            <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center shrink-0">
-              <span className="text-sm font-bold text-primary-foreground">
+            <div className="w-8 h-8 bg-sidebar-primary rounded-full flex items-center justify-center shrink-0">
+              <span className="text-sm font-bold text-sidebar-primary-foreground">
                 {user?.name?.charAt(0).toUpperCase() || "A"}
               </span>
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-foreground truncate">
+              <p className="text-sm font-medium text-sidebar-accent-foreground truncate">
                 {user?.name}
               </p>
-              <p className="text-xs text-muted-foreground truncate capitalize">
+              <p className="text-xs text-sidebar-muted truncate capitalize">
                 {orgRole}
               </p>
             </div>
@@ -1038,7 +1053,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             onClick={() => setShowLogoutDialog(true)}
             variant="outline"
             size="sm"
-            className="w-full cursor-pointer"
+            className="w-full cursor-pointer border-sidebar-border bg-sidebar text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-accent-foreground"
           >
             <LogOut className="h-4 w-4 mr-2" />
             Sign out
@@ -1069,7 +1084,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       <div className="flex h-screen overflow-hidden">
         {!isContentFullscreen && (
           <aside
-            className="hidden lg:flex bg-background flex-col lg:fixed lg:top-4 lg:left-4 lg:h-[calc(100vh-2rem)] w-72"
+            className="hidden lg:flex bg-sidebar text-sidebar-foreground border border-sidebar-border dark:border-transparent flex-col lg:fixed lg:top-4 lg:left-4 lg:h-[calc(100vh-2rem)] w-72"
             data-tour-id="dashboard-sidebar"
           >
             {renderSidebar()}
@@ -1176,10 +1191,10 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                               />
 
                               {/* Premium designed tooltip showing the contact name */}
-                              <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-1.5 rounded-lg bg-zinc-900/95 dark:bg-zinc-100/95 text-zinc-50 dark:text-zinc-950 border border-zinc-800/30 dark:border-zinc-200/30 shadow-md text-[11px] font-semibold tracking-wide whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-y-1 group-hover:translate-y-0 pointer-events-none z-50">
+                              <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-1.5 rounded-lg border border-border bg-popover text-popover-foreground shadow-md text-[11px] font-semibold tracking-wide whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-y-1 group-hover:translate-y-0 pointer-events-none z-50">
                                 {name}
                                 {/* Pointer arrow */}
-                                <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-0.5 border-4 border-transparent border-t-zinc-900/95 dark:border-t-zinc-100/95" />
+                                <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-0.5 border-4 border-transparent border-t-popover" />
                               </div>
                             </button>
                           );
@@ -1375,7 +1390,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                       ) : (
                         <Moon className="size-4" />
                       )}
-                      <span className="hidden sm:inline">{theme === "dark" ? "Light mode" : "Dark mode"}</span>
+                      <span className="hidden sm:inline">
+                        {theme === "dark" ? "Light mode" : "Dark mode"}
+                      </span>
                     </Button>
 
                     <Button

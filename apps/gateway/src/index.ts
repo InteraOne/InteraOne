@@ -38,7 +38,6 @@ import { templatesRouter } from "@modules/templates";
 import { dealsRouter } from "@modules/deals";
 import { leadsRouter } from "@modules/leads";
 import { accountsRouter } from "@modules/accounts";
-import { leadSourcesRouter } from "@modules/lead-sources";
 import { integrationsRouter } from "@modules/integrations";
 import { customActionsRouter } from "@modules/custom-actions";
 import { setupSwagger } from "@shared/infra/swagger";
@@ -162,7 +161,6 @@ class Application {
     router.use("/leads", leadsRouter);
     router.use("/accounts", accountsRouter);
     router.use("/crm/organizations", accountsRouter);
-    router.use("/lead-sources", leadSourcesRouter);
     router.use("/integrations", integrationsRouter);
     router.use("/actions", customActionsRouter);
 

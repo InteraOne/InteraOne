@@ -2,7 +2,6 @@ import { apiClient } from "@/shared/lib/api-client";
 import type {
   ChannelListResponse,
   ChannelResponse,
-  LeadSourcesResponse,
   VerifyChannelResponse,
 } from "../types/types";
 
@@ -55,59 +54,4 @@ export const channelsApi = {
   deleteChannel: (channelId: string) =>
     apiClient.delete<{ success: boolean }>(`/channels/${channelId}`),
 
-  listLeadSources: () => apiClient.get<LeadSourcesResponse>("/lead-sources"),
-
-  beginFacebookLeadAdsOAuth: () =>
-    apiClient.get<{
-      success: boolean;
-      data: { authorizationUrl: string };
-    }>("/lead-sources/facebook/connect"),
-
-  beginGoogleFormsOAuth: () =>
-    apiClient.get<{
-      success: boolean;
-      data: { authorizationUrl: string };
-    }>("/lead-sources/google/connect"),
-
-  beginGoogleCalendarOAuth: () =>
-    apiClient.get<{
-      success: boolean;
-      data: { authorizationUrl: string };
-    }>("/lead-sources/google-calendar/connect"),
-
-  syncGoogleCalendars: (connectionId: string) =>
-    apiClient.post<{ success: boolean }>(
-      `/lead-sources/${connectionId}/calendars/sync`,
-    ),
-
-  beginGoogleTasksOAuth: () =>
-    apiClient.get<{
-      success: boolean;
-      data: { authorizationUrl: string };
-    }>("/lead-sources/google-tasks/connect"),
-
-  syncGoogleTaskLists: (connectionId: string) =>
-    apiClient.post<{ success: boolean }>(
-      `/lead-sources/${connectionId}/task-lists/sync`,
-    ),
-
-  syncFacebookLeadForms: (connectionId: string) =>
-    apiClient.post<{ success: boolean }>(
-      `/lead-sources/${connectionId}/forms/sync`,
-    ),
-
-  updateLeadSourceForm: (
-    formId: string,
-    payload: {
-      status?: "active" | "paused";
-      defaults?: { createOpportunity?: boolean };
-    },
-  ) =>
-    apiClient.patch<{ success: boolean }>(
-      `/lead-sources/forms/${formId}`,
-      payload,
-    ),
-
-  deleteLeadSource: (connectionId: string) =>
-    apiClient.delete<{ success: boolean }>(`/lead-sources/${connectionId}`),
 };

@@ -101,7 +101,7 @@ export function LoginForm() {
 
         <h1 className="type-display-lg-mobile md:type-display-lg text-foreground">
           Sign in to your<br />
-          <span className="text-primary">account</span>
+          <span className="text-primary-emphasis">account</span>
         </h1>
         <p className="mt-2 type-body-md text-muted-foreground">
           Continue where you left off.
@@ -193,7 +193,7 @@ export function LoginForm() {
             <Label htmlFor="password" className="type-label-caps text-muted-foreground">
               Password
             </Label>
-            <Link to="/auth/password-recovery" className="text-xs text-primary hover:underline font-semibold">
+            <Link to="/auth/password-recovery" className="text-xs text-primary-emphasis hover:underline font-semibold">
               Forgot password?
             </Link>
           </div>
@@ -242,7 +242,7 @@ export function LoginForm() {
 
         <p className="text-center text-sm text-muted-foreground font-medium">
           Don't have an account?{" "}
-          <Link to="/auth/signup" className="text-primary hover:underline font-bold">
+          <Link to="/auth/signup" className="text-primary-emphasis hover:underline font-bold">
             Create account
           </Link>
         </p>

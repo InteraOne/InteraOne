@@ -151,7 +151,7 @@ export function KnowledgeStaticPage() {
         );
       case "pending":
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gray-500/10 text-gray-500 text-xs font-semibold border border-gray-500/20">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-secondary/10 text-muted-foreground text-xs font-semibold border border-muted-foreground/20">
             <Clock className="h-3 w-3" />
             Pending
           </span>
@@ -276,7 +276,7 @@ export function KnowledgeStaticPage() {
                   >
                     <div className="flex-1 min-w-0 space-y-2">
                       <div className="flex items-start gap-2.5">
-                        <div className="w-5 h-5 rounded bg-emerald-500/10 text-emerald-500 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5 border border-emerald-500/20">
+                        <div className="w-5 h-5 rounded-none bg-emerald-500/10 text-emerald-500 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5 border border-emerald-500/20">
                           Q
                         </div>
                         <h4 className="font-semibold text-foreground text-base tracking-tight leading-tight">
@@ -290,7 +290,7 @@ export function KnowledgeStaticPage() {
                       </div>
                       <div className="flex flex-wrap items-center gap-3 pl-7 pt-1">
                         {faq.catalog && (
-                          <span className="px-2 py-0.5 text-xs rounded bg-primary/10 text-primary font-medium border border-primary/20">
+                          <span className="px-2 py-0.5 text-xs rounded-none bg-primary/10 text-primary-emphasis font-medium border border-primary/20">
                             {faq.catalog}
                           </span>
                         )}
@@ -548,17 +548,17 @@ export function KnowledgeStaticPage() {
               <div className="flex-1">
                 <p className="text-sm font-medium text-foreground mb-2">Preview</p>
                 {viewUrlLoading ? (
-                  <div className="flex items-center justify-center h-[600px] bg-muted rounded border border-border">
+                  <div className="flex items-center justify-center h-[600px] bg-muted rounded-none border border-border">
                     <Loader size="sm" />
                   </div>
                 ) : viewUrl ? (
                   <iframe
                     src={viewUrl}
                     title="PDF Preview"
-                    className="w-full h-[600px] rounded border border-border"
+                    className="w-full h-[600px] rounded-none border border-border"
                   />
                 ) : (
-                  <div className="flex items-center justify-center h-[600px] bg-muted rounded border border-border">
+                  <div className="flex items-center justify-center h-[600px] bg-muted rounded-none border border-border">
                     <p className="text-sm text-muted-foreground">Preview unavailable</p>
                   </div>
                 )}
@@ -644,7 +644,7 @@ export function KnowledgeStaticPage() {
                         href={viewUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-sm text-primary hover:underline"
+                        className="text-sm text-primary-emphasis hover:underline"
                       >
                         Download {selectedItem.fileName ?? "file"}
                       </a>

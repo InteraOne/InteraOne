@@ -83,9 +83,9 @@ export function SelectOrgPage() {
   };
 
   const roleBadge: Record<"owner" | "admin" | "agent", string> = {
-    owner: "bg-primary/20 text-primary border border-primary/30",
+    owner: "bg-primary/20 text-primary-emphasis border border-primary/30",
     admin: "bg-blue-500/20 text-blue-400 border border-blue-500/30",
-    agent: "bg-zinc-600/20 text-zinc-400 border border-zinc-600/30",
+    agent: "bg-secondary/20 text-muted-foreground border border-muted-foreground/30",
   };
 
   return (
@@ -112,7 +112,7 @@ export function SelectOrgPage() {
               className="w-full flex items-center gap-4 p-4 rounded-xl bg-card border border-border hover:border-primary/40 hover:bg-primary/5 transition-all duration-200 cursor-pointer disabled:opacity-60 group"
             >
               {/* Avatar */}
-              <div className="size-10 rounded-lg bg-primary flex items-center justify-center text-base font-bold text-white shrink-0">
+              <div className="size-10 rounded-lg bg-primary flex items-center justify-center text-base font-bold text-primary-foreground shrink-0">
                 {org.name?.[0]?.toUpperCase() ?? "?"}
               </div>
 

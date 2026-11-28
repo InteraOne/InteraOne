@@ -53,57 +53,57 @@ interface AnalyticsTooltipProps {
 const messageChartConfig = {
   ai: {
     label: "AI Messages",
-    color: "#845C6C",
+    color: "var(--chart-1)",
   },
   agent: {
     label: "Agent Messages",
-    color: "#2F6D6B",
+    color: "var(--chart-2)",
   },
 } satisfies ChartConfig;
 
 const conversationChartConfig = {
   started: {
     label: "Started",
-    color: "#845C6C",
+    color: "var(--chart-1)",
   },
   resolved: {
     label: "Resolved",
-    color: "#10b981",
+    color: "var(--success)",
   },
   opened: {
     label: "Open",
-    color: "#f59e0b",
+    color: "var(--warning)",
   },
 } satisfies ChartConfig;
 
 const sourceChartConfig = {
   widget: {
     label: "Widget",
-    color: "#845C6C",
+    color: "var(--chart-1)",
   },
   qr: {
     label: "QR Code",
-    color: "#2F6D6B",
+    color: "var(--chart-2)",
   },
   link: {
     label: "Direct Link",
-    color: "#D97706",
+    color: "var(--chart-5)",
   },
   email: {
     label: "Email",
-    color: "#3b82f6",
+    color: "var(--chart-2)",
   },
   whatsapp: {
     label: "WhatsApp",
-    color: "#25d366",
+    color: "var(--chart-3)",
   },
   telegram: {
     label: "Telegram",
-    color: "#0088cc",
+    color: "var(--chart-4)",
   },
   web: {
     label: "Dashboard",
-    color: "#6b7280",
+    color: "var(--muted-foreground)",
   },
 } satisfies ChartConfig;
 
@@ -118,13 +118,13 @@ const sourceLabels: Record<keyof DashboardSummary["source"], string> = {
 };
 
 const sourceColors: Record<keyof DashboardSummary["source"], string> = {
-  widget: "#845C6C",
-  qr: "#2F6D6B",
-  link: "#D97706",
-  email: "#3b82f6",
-  whatsapp: "#25d366",
-  telegram: "#0088cc",
-  web: "#6b7280",
+  widget: "var(--chart-1)",
+  qr: "var(--chart-2)",
+  link: "var(--chart-5)",
+  email: "var(--chart-2)",
+  whatsapp: "var(--chart-3)",
+  telegram: "var(--chart-4)",
+  web: "var(--muted-foreground)",
 };
 
 const formatIntegerTick = (value: number) => Math.round(value).toLocaleString();
@@ -185,7 +185,7 @@ function AnalyticsTooltip({ active, payload, label, rows }: AnalyticsTooltipProp
             <div key={row.key} className="flex items-center justify-between gap-4">
               <span className="flex items-center gap-2 text-muted-foreground">
                 <span
-                  className="h-2.5 w-2.5 rounded-[2px]"
+                  className="h-2.5 w-2.5 rounded-none"
                   style={{ backgroundColor: item?.color }}
                 />
                 {row.label}
@@ -225,7 +225,7 @@ function SourcePieTooltip({
     <div className="min-w-[13rem] rounded-lg border border-border/50 bg-background px-3 py-2.5 text-xs shadow-xl">
       <div className="mb-2 flex items-center gap-2 font-medium text-foreground">
         <span
-          className="h-2.5 w-2.5 rounded-[2px]"
+          className="h-2.5 w-2.5 rounded-none"
           style={{ backgroundColor: row.fill || item.color }}
         />
         {row.label || item.name}
@@ -261,7 +261,7 @@ function SourceSectorShape(props: SourceSectorShapeProps) {
     outerRadius = 0,
     startAngle = 0,
     endAngle = 0,
-    fill = "#64748B",
+    fill = "var(--muted-foreground)",
     payload,
     value,
     total,
@@ -408,7 +408,7 @@ function SourceLegend({
           >
             <span className="min-w-0">
               <span className="flex items-center gap-2 text-xs font-medium">
-                <span className="h-2.5 w-2.5 shrink-0 rounded-[2px]" style={{ backgroundColor: row.fill }} />
+                <span className="h-2.5 w-2.5 shrink-0 rounded-none" style={{ backgroundColor: row.fill }} />
                 <span className="truncate">{row.label}</span>
               </span>
               <span className="mt-1 block font-mono text-[11px] tabular-nums">
@@ -470,18 +470,18 @@ export function MessageVolumeBarChart({
           <Bar
             dataKey="ai"
             name="AI Messages"
-            fill="#845C6C"
+            fill="var(--chart-1)"
             radius={[4, 4, 0, 0]}
             maxBarSize={32}
-            activeBar={{ stroke: "#845C6C", strokeWidth: 2, opacity: 1 }}
+            activeBar={{ stroke: "var(--chart-1)", strokeWidth: 2, opacity: 1 }}
           />
           <Bar
             dataKey="agent"
             name="Agent Messages"
-            fill="#2F6D6B"
+            fill="var(--chart-2)"
             radius={[4, 4, 0, 0]}
             maxBarSize={32}
-            activeBar={{ stroke: "#2F6D6B", strokeWidth: 2, opacity: 1 }}
+            activeBar={{ stroke: "var(--chart-2)", strokeWidth: 2, opacity: 1 }}
           />
         </BarChart>
       </ResponsiveContainer>
@@ -537,27 +537,27 @@ export function ConversationOutcomesBarChart({
           <Bar
             dataKey="started"
             name="Started"
-            fill="#845C6C"
+            fill="var(--chart-1)"
             stackId="outcomes"
             maxBarSize={32}
-            activeBar={{ stroke: "#845C6C", strokeWidth: 2, opacity: 1 }}
+            activeBar={{ stroke: "var(--chart-1)", strokeWidth: 2, opacity: 1 }}
           />
           <Bar
             dataKey="resolved"
             name="Resolved"
-            fill="#10b981"
+            fill="var(--success)"
             stackId="outcomes"
             maxBarSize={32}
-            activeBar={{ stroke: "#10b981", strokeWidth: 2, opacity: 1 }}
+            activeBar={{ stroke: "var(--success)", strokeWidth: 2, opacity: 1 }}
           />
           <Bar
             dataKey="opened"
             name="Open"
-            fill="#f59e0b"
+            fill="var(--warning)"
             radius={[4, 4, 0, 0]}
             stackId="outcomes"
             maxBarSize={32}
-            activeBar={{ stroke: "#f59e0b", strokeWidth: 2, opacity: 1 }}
+            activeBar={{ stroke: "var(--warning)", strokeWidth: 2, opacity: 1 }}
           />
         </BarChart>
       </ResponsiveContainer>

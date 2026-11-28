@@ -91,7 +91,7 @@ function CopyField({ label, value }: { label: string; value: string }) {
           <button
             type="button"
             onClick={() => setExpanded(!expanded)}
-            className="text-[10px] font-semibold text-primary hover:underline transition-colors"
+            className="text-[10px] font-semibold text-primary-emphasis hover:underline transition-colors"
           >
             {expanded ? "Show Less" : "Show Full"}
           </button>
@@ -180,7 +180,7 @@ function DnsRecordsStep({
             return (
               <div key={i} className="p-4 space-y-3">
                 <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded bg-primary/10 text-primary font-mono font-bold text-xs">
+                  <span className="px-2 py-0.5 rounded-none bg-primary/10 text-primary-emphasis font-mono font-bold text-xs">
                     {rec.type}
                   </span>
                   {priority !== undefined && (

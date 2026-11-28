@@ -48,7 +48,7 @@ export class WidgetUI {
     fontStylesheet.id = 'InteraOne-fonts';
     fontStylesheet.rel = 'stylesheet';
     fontStylesheet.href =
-      'https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap';
+      'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap';
     document.head.appendChild(fontStylesheet);
   }
 
@@ -284,10 +284,10 @@ export class WidgetUI {
       whiteSpace: 'nowrap',
       textOverflow: 'clip',
       color: 'transparent',
-      background: 'linear-gradient(90deg, #1f2933 0%, #7b8fb3 48%, #c78768 100%)',
+      background: 'linear-gradient(90deg, #24252a 0%, #a9c0ff 48%, #f46d50 100%)',
       WebkitBackgroundClip: 'text',
       backgroundClip: 'text',
-      font: '700 15px/1.2 "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+      font: '700 15px/1.2 "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
       letterSpacing: '0',
       opacity: '1',
       transition: 'opacity 0.16s ease',
@@ -304,8 +304,8 @@ export class WidgetUI {
       border: '0',
       outline: '0',
       background: 'transparent',
-      color: '#1f2933',
-      font: '600 15px/1.2 "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+      color: '#24252a',
+      font: '600 15px/1.2 "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
       letterSpacing: '0',
       padding: '0 8px 0 14px',
       textAlign: 'left',
@@ -334,7 +334,7 @@ export class WidgetUI {
       justifyContent: 'center',
       color: '#ffffff',
       cursor: 'pointer',
-      background: 'linear-gradient(135deg, #e4a17f 0%, #9fb8d9 58%, #8397bf 100%)',
+      background: '#38201b',
       boxShadow: '0 10px 22px rgba(91, 112, 143, 0.24)',
       padding: '0',
       transition: 'transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease',
@@ -797,7 +797,7 @@ export class WidgetUI {
       WebkitUserSelect: 'none',
       backdropFilter: 'blur(16px)',
       WebkitBackdropFilter: 'blur(16px)',
-      fontFamily: '"Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+      fontFamily: '"DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
     });
 
     // Hover effects
@@ -895,7 +895,7 @@ export class WidgetUI {
         maxWidth: 'min(340px, calc(100vw - 64px))',
         overflow: 'visible',
         transition: 'all 0.22s cubic-bezier(0.22, 1, 0.36, 1)',
-        fontFamily: '"Hanken Grotesk", sans-serif',
+        fontFamily: '"DM Sans", sans-serif',
         display: 'inline-block',
         backdropFilter: 'blur(8px)',
         wordBreak: 'break-word',

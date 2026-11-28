@@ -7,6 +7,7 @@ const schema = new Schema({
   seenAt: Date,
   notificationEmail: String,
   following: { type: Boolean, default: false },
+  muted: { type: Boolean, default: false },
   voted: { type: Boolean, default: false },
 });
 schema.index(

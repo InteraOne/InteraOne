@@ -20,11 +20,6 @@ export const channelKeys = {
   list: (scope: string) => [...channelKeys.all, "list", scope] as const,
 };
 
-export const leadSourceKeys = {
-  all: ["lead-sources"] as const,
-  list: (scope: string) => [...leadSourceKeys.all, "list", scope] as const,
-};
-
 const channelListQuery = (scope: string) => ({
   queryKey: channelKeys.list(scope),
   queryFn: () => channelsApi.listChannels(),
@@ -220,107 +215,5 @@ export const useUpdateEmailChannelAddresses = () => {
       }
     },
     onSettled: () => invalidateChannelList(queryClient, scope),
-  });
-};
-
-export const useLeadSources = () => {
-  const scope = getChannelScope();
-  return useQuery({
-    queryKey: leadSourceKeys.list(scope),
-    queryFn: () => channelsApi.listLeadSources(),
-    select: (response) => response.data?.connections ?? [],
-    staleTime: 30 * 1000,
-  });
-};
-
-const useInvalidateLeadSources = () => {
-  const queryClient = useQueryClient();
-  const scope = getChannelScope();
-  return () =>
-    queryClient.invalidateQueries({ queryKey: leadSourceKeys.list(scope) });
-};
-
-export const useConnectFacebookLeadAds = () =>
-  useMutation({
-    mutationFn: () => channelsApi.beginFacebookLeadAdsOAuth(),
-    onSuccess: (response) => {
-      window.location.assign(response.data.authorizationUrl);
-    },
-  });
-
-export const useConnectGoogleForms = () =>
-  useMutation({
-    mutationFn: () => channelsApi.beginGoogleFormsOAuth(),
-    onSuccess: (response) => {
-      window.location.assign(response.data.authorizationUrl);
-    },
-  });
-
-export const useConnectGoogleCalendar = () =>
-  useMutation({
-    mutationFn: () => channelsApi.beginGoogleCalendarOAuth(),
-    onSuccess: (response) => {
-      window.location.assign(response.data.authorizationUrl);
-    },
-  });
-
-export const useSyncGoogleCalendars = () => {
-  const invalidate = useInvalidateLeadSources();
-  return useMutation({
-    mutationFn: (connectionId: string) =>
-      channelsApi.syncGoogleCalendars(connectionId),
-    onSettled: invalidate,
-  });
-};
-
-export const useConnectGoogleTasks = () =>
-  useMutation({
-    mutationFn: () => channelsApi.beginGoogleTasksOAuth(),
-    onSuccess: (response) => {
-      window.location.assign(response.data.authorizationUrl);
-    },
-  });
-
-export const useSyncGoogleTaskLists = () => {
-  const invalidate = useInvalidateLeadSources();
-  return useMutation({
-    mutationFn: (connectionId: string) =>
-      channelsApi.syncGoogleTaskLists(connectionId),
-    onSettled: invalidate,
-  });
-};
-
-export const useSyncFacebookLeadForms = () => {
-  const invalidate = useInvalidateLeadSources();
-  return useMutation({
-    mutationFn: (connectionId: string) =>
-      channelsApi.syncFacebookLeadForms(connectionId),
-    onSettled: invalidate,
-  });
-};
-
-export const useUpdateLeadSourceForm = () => {
-  const invalidate = useInvalidateLeadSources();
-  return useMutation({
-    mutationFn: ({
-      formId,
-      payload,
-    }: {
-      formId: string;
-      payload: {
-        status?: "active" | "paused";
-        defaults?: { createOpportunity?: boolean };
-      };
-    }) => channelsApi.updateLeadSourceForm(formId, payload),
-    onSettled: invalidate,
-  });
-};
-
-export const useDeleteLeadSource = () => {
-  const invalidate = useInvalidateLeadSources();
-  return useMutation({
-    mutationFn: (connectionId: string) =>
-      channelsApi.deleteLeadSource(connectionId),
-    onSettled: invalidate,
   });
 };

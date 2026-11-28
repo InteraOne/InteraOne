@@ -228,7 +228,7 @@ export function CustomActionEditorPage() {
             <div className="flex items-center justify-between gap-3 py-3"><span className="text-xs text-muted-foreground">Timeout</span><span className="text-xs">{form.timeoutMs / 1000}s</span></div>
           </div>
         </section>
-        <div className="rounded-xl border bg-card p-4"><p className="text-xs font-medium">Template variables</p><p className="mt-1.5 text-xs leading-5 text-muted-foreground">Use <code className="rounded bg-muted px-1 py-0.5">{"{{fieldName}}"}</code> in request fields. Values are read from the input schema.</p></div>
+        <div className="rounded-xl border bg-card p-4"><p className="text-xs font-medium">Template variables</p><p className="mt-1.5 text-xs leading-5 text-muted-foreground">Use <code className="rounded-none bg-muted px-1 py-0.5">{"{{fieldName}}"}</code> in request fields. Values are read from the input schema.</p></div>
       </aside>
       </div>
     </form>

@@ -8,7 +8,7 @@ import config from "@shared/infra/config";
 
 const ALGORITHM = "aes-256-gcm";
 
-function getKey(configured = config.leadSources.encryptionKey): Buffer {
+function getKey(configured = config.customActions?.encryptionKey): Buffer {
   if (!configured) {
     throw new Error(
       "CUSTOM_ACTION_ENCRYPTION_KEY is required to store integration credentials",
@@ -52,9 +52,7 @@ function decryptWithKey(value: string, configured?: string): string {
   ]).toString("utf8");
 }
 
-export const encryptCredential = (value: string) => encryptWithKey(value);
-export const decryptCredential = (value: string) => decryptWithKey(value);
 export const encryptCustomActionCredential = (value: string) =>
-  encryptWithKey(value, config.customActions?.encryptionKey || config.leadSources.encryptionKey);
+  encryptWithKey(value, config.customActions?.encryptionKey || config.customActions?.encryptionKey);
 export const decryptCustomActionCredential = (value: string) =>
-  decryptWithKey(value, config.customActions?.encryptionKey || config.leadSources.encryptionKey);
+  decryptWithKey(value, config.customActions?.encryptionKey || config.customActions?.encryptionKey);

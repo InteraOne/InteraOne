@@ -263,7 +263,7 @@ export function FilterableMemberTable({
                         </p>
                       </div>
                       {processing && (
-                        <div className="flex items-center gap-2 text-primary">
+                        <div className="flex items-center gap-2 text-primary-emphasis">
                           <Loader2 className="h-4 w-4 animate-spin" />
                           <span className="text-xs font-medium">{processingStatus}</span>
                         </div>
@@ -276,7 +276,7 @@ export function FilterableMemberTable({
                           ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-400 border border-emerald-500/20"
                           : member.inviteStatus === "pending"
                             ? "bg-amber-100 text-amber-800 dark:bg-amber-900/20 dark:text-amber-400 border border-amber-500/20"
-                            : "bg-zinc-100 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-300 border border-zinc-500/20"
+                            : "bg-muted text-foreground dark:bg-sidebar dark:text-muted-foreground border border-muted-foreground/20"
                         }`}
                     >
                       {member.inviteStatus === "accepted" ? "Active" : member.inviteStatus}

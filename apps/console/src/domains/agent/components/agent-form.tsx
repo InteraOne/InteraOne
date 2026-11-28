@@ -174,7 +174,7 @@ export function AgentForm({
         >
           {isLoading ? (
             <>
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-gray-300 border-t-white mr-2"></div>
+              <div className="h-4 w-4 animate-spin rounded-full border-2 border-border border-t-white mr-2"></div>
               {agent ? "Updating..." : "Inviting..."}
             </> 
           ) : agent ? (

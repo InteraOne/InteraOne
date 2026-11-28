@@ -83,9 +83,9 @@ export function BillingSuccessPage() {
           <div className="absolute inset-0 rounded-full bg-primary/20 blur-xl" />
           <div className="relative flex h-20 w-20 items-center justify-center rounded-full border-2 border-primary/30 bg-gradient-to-br from-primary/20 to-primary/5">
             {status === "polling" ? (
-              <Loader2 className="h-8 w-8 text-primary animate-spin" />
+              <Loader2 className="h-8 w-8 text-primary-emphasis animate-spin" />
             ) : (
-              <CheckCircle2 className="h-9 w-9 text-primary" />
+              <CheckCircle2 className="h-9 w-9 text-primary-emphasis" />
             )}
           </div>
         </div>
@@ -122,7 +122,7 @@ export function BillingSuccessPage() {
         {status !== "polling" && (
           <div className="mb-6 rounded-xl border bg-card p-4">
             <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              <Sparkles className="h-3 w-3 text-primary" />
+              <Sparkles className="h-3 w-3 text-primary-emphasis" />
               What's next
             </p>
             <ul className="space-y-2 text-sm">
@@ -132,7 +132,7 @@ export function BillingSuccessPage() {
                 "Invite more human agents on your new plan.",
               ].map((item) => (
                 <li key={item} className="flex items-start gap-2 text-muted-foreground">
-                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-emphasis" />
                   {item}
                 </li>
               ))}

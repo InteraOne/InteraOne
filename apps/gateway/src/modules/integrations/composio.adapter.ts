@@ -124,7 +124,7 @@ export const composioAdapter = {
             toolkit.meta.description ||
             `Connect ${toolkit.name} through Composio.`,
           logo: toolkit.meta.logo,
-          category: toolkit.meta.categories?.[0]?.name || "Productivity",
+          category: toolkit.meta.categories?.[0]?.name || "Other",
           toolsCount: toolkit.meta.toolsCount ?? 0,
         }));
     });
@@ -140,7 +140,7 @@ export const composioAdapter = {
           toolkit.meta.description ||
           `Connect ${toolkit.name} through Composio.`,
         logo: toolkit.meta.logo,
-        category: toolkit.meta.categories?.[0]?.name || "Productivity",
+        category: toolkit.meta.categories?.[0]?.name || "Other",
         toolsCount: toolkit.meta.toolsCount ?? 0,
       };
     });

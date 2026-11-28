@@ -42,7 +42,7 @@ export const ACTIVITY_WORKSPACE_TABS: readonly ActivityWorkspaceTabItem[] = [
   },
   { id: "call", label: "Call", icon: Phone, iconClass: "text-sky-600" },
   { id: "whatsapp", label: "WhatsApp", icon: WhatsAppIcon, iconClass: "" },
-  { id: "email", label: "Email", icon: Mail, iconClass: "text-rose-500" },
+  { id: "email", label: "Email", icon: Mail, iconClass: "text-destructive" },
   {
     id: "files",
     label: "Files",
@@ -53,7 +53,7 @@ export const ACTIVITY_WORKSPACE_TABS: readonly ActivityWorkspaceTabItem[] = [
     id: "documents",
     label: "Documents",
     icon: FileText,
-    iconClass: "text-indigo-600",
+    iconClass: "text-primary-emphasis",
   },
 ] as const;
 
@@ -125,7 +125,7 @@ export function ActivityWorkspaceSectionHeader({
             }`}
           >
             <span
-              className={`absolute left-0 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
+              className={`absolute left-0 top-0.5 h-4 w-4 rounded-full bg-card shadow-sm transition-transform ${
                 expanded ? "translate-x-[18px]" : "translate-x-0.5"
               }`}
             />

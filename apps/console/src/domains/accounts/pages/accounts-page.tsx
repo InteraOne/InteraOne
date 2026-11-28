@@ -389,7 +389,7 @@ export function AccountsPage() {
           <div className="overflow-x-auto">
             <div className="min-w-[1500px]">
               <div
-                className="grid items-stretch border-b-2 border-primary/20 bg-slate-100/90 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700 dark:bg-slate-900/80 dark:text-slate-200"
+                className="grid items-stretch border-b-2 border-primary/20 bg-muted/90 text-[11px] font-bold uppercase tracking-[0.08em] text-foreground dark:bg-sidebar/80 dark:text-card"
                 style={{
                   gridTemplateColumns: `48px ${columnGridTemplate} 48px`,
                 }}
@@ -438,7 +438,7 @@ export function AccountsPage() {
                       className={`group flex cursor-grab items-center gap-1 border-r border-border/60 px-2 py-3 active:cursor-grabbing ${draggedColumn === columnId ? "bg-primary/10 opacity-60" : "hover:bg-primary/[0.05]"}`}
                     >
                       <GripVertical className="h-4 w-4 shrink-0 text-muted-foreground/70" />
-                      <HeaderIcon className="h-3.5 w-3.5 shrink-0 text-primary" />
+                      <HeaderIcon className="h-3.5 w-3.5 shrink-0 text-primary-emphasis" />
                       <span className="min-w-0 flex-1 truncate">
                         {ORGANIZATION_COLUMNS[columnId].label}
                       </span>
@@ -447,7 +447,7 @@ export function AccountsPage() {
                           type="button"
                           disabled={index === 0}
                           onClick={() => moveColumn(columnId, index - 1)}
-                          className="rounded p-0.5 hover:bg-background disabled:opacity-20"
+                          className="rounded-none p-0.5 hover:bg-background disabled:opacity-20"
                           aria-label={`Move ${ORGANIZATION_COLUMNS[columnId].label} left`}
                         >
                           <ChevronLeft className="h-3.5 w-3.5" />
@@ -456,7 +456,7 @@ export function AccountsPage() {
                           type="button"
                           disabled={index === columnOrder.length - 1}
                           onClick={() => moveColumn(columnId, index + 1)}
-                          className="rounded p-0.5 hover:bg-background disabled:opacity-20"
+                          className="rounded-none p-0.5 hover:bg-background disabled:opacity-20"
                           aria-label={`Move ${ORGANIZATION_COLUMNS[columnId].label} right`}
                         >
                           <ChevronRight className="h-3.5 w-3.5" />
@@ -504,7 +504,7 @@ export function AccountsPage() {
                           {columnId === "name" ? (
                             <Link
                               to={`/dashboard/crm/organizations/${organization.id}`}
-                              className="min-w-0 font-medium text-primary hover:underline"
+                              className="min-w-0 font-medium text-primary-emphasis hover:underline"
                             >
                               <span className="block truncate font-semibold">
                                 {organization.name}

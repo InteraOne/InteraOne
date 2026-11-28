@@ -41,7 +41,7 @@ export function AgentsPage() {
         <h1 className="text-2xl font-bold">Agents</h1>
         <p className="text-muted-foreground">
           View and manage agent details. To invite new members, go to the{" "}
-          <a href="/dashboard/members" className="text-primary hover:underline">
+          <a href="/dashboard/members" className="text-primary-emphasis hover:underline">
             Members page
           </a>
           .

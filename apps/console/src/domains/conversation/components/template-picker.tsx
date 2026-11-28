@@ -332,7 +332,7 @@ export function TemplatePicker({
                                 {template.title}
                               </span>
                               {template.shortcut && (
-                                <span className="shrink-0 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                                <span className="shrink-0 rounded-none border border-border bg-background px-1.5 py-0.5 text-[10px] text-muted-foreground">
                                   /{normalizeShortcut(template.shortcut)}
                                 </span>
                               )}
@@ -543,8 +543,8 @@ export function TemplatePicker({
                         className="flex flex-col items-start text-left p-2 rounded-lg border border-border/50 bg-background hover:bg-muted hover:border-primary/30 transition-all duration-150 group cursor-pointer"
                         title={`Click to insert ${tag} into message`}
                       >
-                        <div className="flex items-center gap-1.5 font-mono text-[10.5px] font-semibold text-primary group-hover:text-primary/80 transition-colors">
-                          <span className="text-muted-foreground/80 group-hover:text-primary/80 transition-colors shrink-0">
+                        <div className="flex items-center gap-1.5 font-mono text-[10.5px] font-semibold text-primary-emphasis group-hover:text-primary-emphasis/80 transition-colors">
+                          <span className="text-muted-foreground/80 group-hover:text-primary-emphasis/80 transition-colors shrink-0">
                             {icon}
                           </span>
                           <span>{tag}</span>

@@ -1095,7 +1095,7 @@ export function ContactsPage() {
                           type="button"
                           disabled={index === 0}
                           onClick={() => moveColumn(columnId, index - 1)}
-                          className="rounded p-0.5 hover:bg-background disabled:opacity-20"
+                          className="rounded-none p-0.5 hover:bg-background disabled:opacity-20"
                           aria-label={`Move ${CONTACT_COLUMNS[columnId].label} left`}
                         >
                           <ChevronLeft className="h-3.5 w-3.5" />
@@ -1104,7 +1104,7 @@ export function ContactsPage() {
                           type="button"
                           disabled={index === columnOrder.length - 1}
                           onClick={() => moveColumn(columnId, index + 1)}
-                          className="rounded p-0.5 hover:bg-background disabled:opacity-20"
+                          className="rounded-none p-0.5 hover:bg-background disabled:opacity-20"
                           aria-label={`Move ${CONTACT_COLUMNS[columnId].label} right`}
                         >
                           <ChevronRight className="h-3.5 w-3.5" />
@@ -1419,7 +1419,7 @@ export function ContactsPage() {
         <DialogContent className="sm:max-w-[450px]">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Tag className="h-5 w-5 text-primary" />
+              <Tag className="h-5 w-5 text-primary-emphasis" />
               Add Tags in Bulk
             </DialogTitle>
             <DialogDescription>
@@ -1535,7 +1535,7 @@ export function ContactsPage() {
                         `/dashboard/conversations/inbox/chat/${conflict.conversationId}`,
                       );
                     }}
-                    className="text-xs text-primary hover:underline flex items-center gap-1 cursor-pointer bg-transparent border-0 p-0"
+                    className="text-xs text-primary-emphasis hover:underline flex items-center gap-1 cursor-pointer bg-transparent border-0 p-0"
                   >
                     View Chat Session
                   </button>

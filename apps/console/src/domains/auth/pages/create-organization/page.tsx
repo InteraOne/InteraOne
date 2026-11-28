@@ -58,7 +58,7 @@ export function CreateOrganizationPage() {
         <Card className="border-border bg-card">
           <CardHeader>
             <div className="inline-flex items-center justify-center size-10 rounded-lg bg-primary/10 border border-primary/20 mb-3">
-              <Building2 className="h-5 w-5 text-primary" />
+              <Building2 className="h-5 w-5 text-primary-emphasis" />
             </div>
             <CardTitle>Create Organization</CardTitle>
             <p className="text-sm text-muted-foreground">

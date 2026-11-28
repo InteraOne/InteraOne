@@ -34,10 +34,12 @@ type PortalQueriesInput = {
   token: string;
   threadId?: string;
   before?: string;
+  focus?: string;
   view: PortalView;
   query: string;
   page: number;
   sort: string;
+  status: string;
   category: string;
 };
 
@@ -47,10 +49,12 @@ export function usePortalQueries({
   token,
   threadId,
   before,
+  focus,
   view,
   query,
   page,
   sort,
+  status,
   category,
 }: PortalQueriesInput) {
   const prefix = threadKeys.portal(slug);
@@ -62,26 +66,42 @@ export function usePortalQueries({
   });
 
   const list = useQuery({
-    queryKey: [...prefix, "list", base, token, view, query, page, sort, category],
-    enabled: Boolean(brand.data) && !threadId,
+    queryKey: [
+      ...prefix,
+      "list",
+      base,
+      token,
+      view,
+      query,
+      page,
+      sort,
+      status,
+      category,
+    ],
+    enabled:
+      Boolean(brand.data) &&
+      !threadId &&
+      view !== "updates" &&
+      view !== "changelog",
     refetchInterval: PORTAL_REFRESH_INTERVAL_MS,
     retry: shouldRetry,
     queryFn: () => {
-      if (view === "updates") return threadsApi.getUpdates(base, token);
-
       const params = new URLSearchParams({
         q: query,
         sort,
-        ...(view === "feature"
+        ...(status ? { status } : {}),
+        ...(view === "roadmap"
           ? { category: "feature" }
           : category
             ? { category }
             : {}),
+        ...(view === "feature" ? { featured: "1" } : {}),
+        ...(["community", "roadmap"].includes(view) ? { publicOnly: "1" } : {}),
         page: String(page),
         ...(view === "mine" ? { mine: "1" } : {}),
         ...(view === "upvoted" ? { engagement: "upvoted" } : {}),
         ...(view === "following" ? { engagement: "following" } : {}),
-        ...(view === "feature" && category ? { progress: category } : {}),
+        ...(view === "roadmap" && category ? { progress: category } : {}),
       });
       return threadsApi.listThreads(base, token, params);
     },
@@ -108,15 +128,23 @@ export function usePortalQueries({
     queryFn: () => threadsApi.getUpdates(base, token),
   });
 
+  const releases = useQuery({
+    queryKey: [...prefix, "releases", base],
+    enabled: Boolean(brand.data) && !threadId && view === "changelog",
+    queryFn: () => threadsApi.getReleases(base),
+    retry: shouldRetry,
+    refetchInterval: PORTAL_REFRESH_INTERVAL_MS,
+  });
+
   const detail = useQuery({
-    queryKey: [...prefix, "thread", base, threadId, token, before],
+    queryKey: [...prefix, "thread", base, threadId, token, before, focus],
     enabled: Boolean(threadId) && Boolean(brand.data),
     refetchInterval: THREAD_REFRESH_INTERVAL_MS,
     retry: shouldRetry,
-    queryFn: () => threadsApi.getThread(base, threadId!, token, before),
+    queryFn: () => threadsApi.getThread(base, threadId!, token, before, focus),
   });
 
-  return { brand, list, myThreads, updates, detail };
+  return { brand, list, myThreads, updates, releases, detail };
 }
 
 export function useManageThreads(token: string, filters: ManageThreadsFilters) {

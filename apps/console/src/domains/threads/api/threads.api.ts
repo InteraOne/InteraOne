@@ -2,8 +2,11 @@ import type {
   ManageThreadsFilters,
   PortalBrand,
   Thread,
+  ThreadPage,
   ThreadDetail,
   ThreadManagement,
+  ThreadUpdateEvent,
+  ThreadRelease,
   ThreadsHttpMethod,
 } from "../types/types";
 
@@ -67,14 +70,25 @@ export const threadsApi = {
   getPortalBrand: (base: string) => request<PortalBrand>(base),
 
   listThreads: (base: string, token: string, params: URLSearchParams) =>
-    request<Thread[]>(`${base}/threads?${params}`, token),
+    request<ThreadPage>(`${base}/threads?${params}`, token),
 
   getUpdates: (base: string, token: string) =>
-    request<Thread[]>(`${base}/updates`, token),
+    request<ThreadUpdateEvent[]>(`${base}/updates`, token),
 
-  getThread: (base: string, threadId: string, token: string, before?: string) =>
+  getReleases: (base: string) => request<ThreadRelease[]>(`${base}/releases`),
+
+  markRead: (base: string, threadId: string, token: string) =>
+    request<void>(`${portalThreadPath(base, threadId)}/read`, token, "PUT"),
+
+  getThread: (
+    base: string,
+    threadId: string,
+    token: string,
+    before?: string,
+    focus?: string,
+  ) =>
     request<ThreadDetail>(
-      `${portalThreadPath(base, threadId)}${before ? `?before=${encodeURIComponent(before)}` : ""}`,
+      `${portalThreadPath(base, threadId)}${before ? `?before=${encodeURIComponent(before)}` : focus ? `?focus=${encodeURIComponent(focus)}` : ""}`,
       token,
     ),
 
@@ -246,10 +260,18 @@ export const threadsApi = {
       ...(filters.category ? { category: filters.category } : {}),
       ...(filters.status ? { status: filters.status } : {}),
       ...(filters.visibility ? { visibility: filters.visibility } : {}),
-      ...(filters.section === "moderation" ? { scope: "moderation" } : {}),
+      ...(["moderation", "featured", "changelog"].includes(filters.section)
+        ? { scope: filters.section }
+        : {}),
     });
     return request<ThreadManagement>(`/manage?${params}`, token);
   },
+
+  findLinkable: (token: string, query: string) =>
+    request<Array<{ id: string; title: string }>>(
+      `/manage/linkable?q=${encodeURIComponent(query.trim())}`,
+      token,
+    ),
 
   updateManagement: (
     token: string,

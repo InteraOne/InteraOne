@@ -3,7 +3,6 @@ import { accountsSchema } from "@modules/accounts/accounts.schema";
 import { customActionsSchema } from "@modules/custom-actions/custom-actions.schema";
 import { dealsSchema } from "@modules/deals/deals.schema";
 import { integrationsSchema } from "@modules/integrations/integrations.schema";
-import { leadSourcesSchema } from "@modules/lead-sources/lead-sources.schema";
 import { leadsSchema } from "@modules/leads/leads.schema";
 
 interface Operation {
@@ -79,23 +78,6 @@ const groups: Array<{ tag: string; prefixes: string[]; role: string; operations:
       { method: "post", path: "/{toolkit}/connect", summary: "Create toolkit authorization link", params: integrationsSchema.toolkitParams },
       { method: "get", path: "/{toolkit}/connection-status", summary: "Get toolkit connection status", params: integrationsSchema.toolkitParams },
       { method: "delete", path: "/connections/{connectionId}", summary: "Disconnect integration", params: integrationsSchema.connectionParams },
-    ],
-  },
-  {
-    tag: "Lead Sources", prefixes: ["/lead-sources"], role: "agent",
-    operations: [
-      { method: "get", path: "", summary: "List lead sources" },
-      { method: "get", path: "/facebook/connect", summary: "Begin Facebook authorization", role: "admin" },
-      { method: "get", path: "/google/connect", summary: "Begin Google authorization", role: "admin" },
-      { method: "get", path: "/google-calendar/connect", summary: "Begin Google Calendar authorization", role: "admin" },
-      { method: "get", path: "/google-tasks/connect", summary: "Begin Google Tasks authorization", role: "admin" },
-      { method: "post", path: "/{connectionId}/calendars/sync", summary: "Sync Google Calendars", params: leadSourcesSchema.connectionParams, role: "admin" },
-      { method: "post", path: "/{connectionId}/task-lists/sync", summary: "Sync Google Task Lists", params: leadSourcesSchema.connectionParams, role: "admin" },
-      { method: "post", path: "/{connectionId}/forms/sync", summary: "Sync Forms", params: leadSourcesSchema.connectionParams, role: "admin" },
-      { method: "patch", path: "/forms/{formId}", summary: "Update Form", params: leadSourcesSchema.formParams, body: leadSourcesSchema.updateForm, role: "admin" },
-      { method: "delete", path: "/{connectionId}", summary: "Delete Connection", params: leadSourcesSchema.connectionParams, role: "admin" },
-      { method: "get", path: "/submissions", summary: "List Submissions", query: leadSourcesSchema.listSubmissions },
-      { method: "post", path: "/submissions/{submissionId}/retry", summary: "Retry Submission", params: leadSourcesSchema.submissionParams, status: 202, role: "admin" },
     ],
   },
   {

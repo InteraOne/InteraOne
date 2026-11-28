@@ -24,13 +24,13 @@ export function WidgetInstallationCode({
       <div className="border-b border-border/60 px-6 py-5">
         <div className="flex items-center gap-3">
           <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-            <Code2 className="h-4 w-4 text-primary" />
+            <Code2 className="h-4 w-4 text-primary-emphasis" />
           </div>
           <div>
             <h2 className="text-base font-semibold text-foreground">Installation</h2>
             <p className="text-sm text-muted-foreground mt-0.5">
               Paste this snippet before the closing{" "}
-              <code className="text-xs bg-muted px-1.5 py-0.5 rounded font-mono">&lt;/body&gt;</code>{" "}
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded-none font-mono">&lt;/body&gt;</code>{" "}
               tag
             </p>
           </div>
@@ -55,7 +55,7 @@ export function WidgetInstallationCode({
                 type="button"
                 onClick={onCopy}
                 className={`ml-auto cursor-pointer inline-flex items-center gap-1.5 h-7 px-3 rounded-md text-[11px] font-semibold border transition-all duration-200 ${isCopied
-                    ? "bg-primary/15 border-primary/30 text-primary"
+                    ? "bg-primary/15 border-primary/30 text-primary-emphasis"
                     : "bg-background/70 border-border text-muted-foreground hover:bg-accent/70 hover:border-primary/20 hover:text-foreground"
                   }`}
               >
@@ -80,11 +80,11 @@ export function WidgetInstallationCode({
                 {snippet.split("\n").map((line, i) => (
                   <div key={i} className="whitespace-pre">
                     {line.startsWith("  ") ? (
-                      <><span className="text-muted-foreground/50">{"  "}</span><span className="text-primary/90">{line.trimStart()}</span></>
+                      <><span className="text-muted-foreground/50">{"  "}</span><span className="text-primary-emphasis/90">{line.trimStart()}</span></>
                     ) : line.startsWith("<script") ? (
-                      <><span className="text-info/90">&lt;</span><span className="text-primary">script</span></>
+                      <><span className="text-info/90">&lt;</span><span className="text-primary-emphasis">script</span></>
                     ) : line === "</script>" ? (
-                      <><span className="text-info/90">&lt;/</span><span className="text-primary">script</span><span className="text-info/90">&gt;</span></>
+                      <><span className="text-info/90">&lt;/</span><span className="text-primary-emphasis">script</span><span className="text-info/90">&gt;</span></>
                     ) : line === "  async>" ? (
                       <><span className="text-muted-foreground/50">{"  "}</span><span className="text-warning">async</span><span className="text-info/90">&gt;</span></>
                     ) : (
@@ -100,7 +100,7 @@ export function WidgetInstallationCode({
         {/* Steps panel — 2 cols */}
         <div className="space-y-5 p-5 sm:p-6 lg:col-span-2">
           <div className="flex items-center gap-2">
-            <Terminal className="h-4 w-4 text-primary" />
+            <Terminal className="h-4 w-4 text-primary-emphasis" />
             <h4 className="text-sm font-semibold text-foreground">How to install</h4>
           </div>
 
@@ -108,11 +108,11 @@ export function WidgetInstallationCode({
             {[
               { label: "Save your widget", desc: 'Click "Update Configuration" to save your current settings.' },
               { label: "Copy the snippet", desc: "Use the copy button in the code panel on the left." },
-              { label: "Paste into HTML", desc: <>Add it before the closing <code className="text-xs bg-muted px-1 rounded font-mono">&lt;/body&gt;</code> tag on every page.</> },
+              { label: "Paste into HTML", desc: <>Add it before the closing <code className="text-xs bg-muted px-1 rounded-none font-mono">&lt;/body&gt;</code> tag on every page.</> },
               { label: "You're live 🎉", desc: "Publish your site — the widget appears automatically." },
             ].map((step, i) => (
               <li key={i} className="flex gap-3">
-                <span className="flex-shrink-0 h-6 w-6 rounded-full bg-primary/10 border border-primary/20 text-primary text-[11px] font-bold flex items-center justify-center mt-0.5">
+                <span className="flex-shrink-0 h-6 w-6 rounded-full bg-primary/10 border border-primary/20 text-primary-emphasis text-[11px] font-bold flex items-center justify-center mt-0.5">
                   {i + 1}
                 </span>
                 <div>

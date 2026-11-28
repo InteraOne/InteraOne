@@ -111,7 +111,7 @@ function ToggleCard({
       <div
         className={`h-9 w-9 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors ${
           checked && !disabled
-            ? "bg-primary/15 text-primary"
+            ? "bg-primary/15 text-primary-emphasis"
             : "bg-muted text-muted-foreground group-hover:bg-muted/80"
         }`}
       >
@@ -133,7 +133,7 @@ function ToggleCard({
         }`}
       >
         <span
-          className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+          className={`absolute top-0.5 h-4 w-4 rounded-full bg-card shadow-sm transition-transform duration-200 ${
             checked && !disabled ? "translate-x-4" : "translate-x-0.5"
           }`}
         />
@@ -327,7 +327,7 @@ export function WidgetAdvancedConfigForm({
               }`}
             >
               <div className={`h-10 w-10 shrink-0 rounded-lg flex items-center justify-center ${
-                formData.appearance.theme === "light" ? "bg-primary/20 text-primary" : "bg-muted text-muted-foreground"
+                formData.appearance.theme === "light" ? "bg-primary/20 text-primary-emphasis" : "bg-muted text-muted-foreground"
               }`}>
                 <Sun className="h-5 w-5" />
               </div>
@@ -346,7 +346,7 @@ export function WidgetAdvancedConfigForm({
               }`}
             >
               <div className={`h-10 w-10 shrink-0 rounded-lg flex items-center justify-center ${
-                formData.appearance.theme === "dark" ? "bg-primary/20 text-primary" : "bg-muted text-muted-foreground"
+                formData.appearance.theme === "dark" ? "bg-primary/20 text-primary-emphasis" : "bg-muted text-muted-foreground"
               }`}>
                 <Moon className="h-5 w-5" />
               </div>
@@ -418,7 +418,7 @@ export function WidgetAdvancedConfigForm({
         />
 
         {(isSubscriptionExpired || isQuotaExhausted) && (
-          <div className="flex items-start gap-3 rounded-xl border border-rose-500/25 bg-rose-500/10 p-4 text-xs text-rose-600 dark:text-rose-400">
+          <div className="flex items-start gap-3 rounded-xl border border-destructive/25 bg-destructive/10 p-4 text-xs text-destructive dark:text-destructive">
             <span className="text-sm shrink-0">⚠️</span>
             <div className="space-y-1">
               <p className="font-semibold">AI Assistant Disabled</p>
@@ -622,7 +622,7 @@ export function WidgetAdvancedConfigForm({
         {!domainAccessAllowed ? (
           <div className="rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200/60 dark:border-blue-800/40 p-4">
             <p className="text-xs text-blue-700 dark:text-blue-300 leading-relaxed">
-              <span className="font-semibold">ℹ Domain Verification Required:</span> Host-page DOM access is highly privileged and can only be enabled on verified client domains. Please configure and verify your domain in the <button type="button" onClick={() => setActiveTab("domain")} className="font-bold underline cursor-pointer text-primary hover:text-primary/80">Domain</button> tab to unlock this feature.
+              <span className="font-semibold">ℹ Domain Verification Required:</span> Host-page DOM access is highly privileged and can only be enabled on verified client domains. Please configure and verify your domain in the <button type="button" onClick={() => setActiveTab("domain")} className="font-bold underline cursor-pointer text-primary-emphasis hover:text-primary-emphasis/80">Domain</button> tab to unlock this feature.
             </p>
           </div>
         ) : (
@@ -804,7 +804,7 @@ export function WidgetAdvancedConfigForm({
                         <input
                           readOnly
                           value={domain.verificationToken}
-                          className="min-w-0 flex-1 rounded border border-border/40 bg-background px-2.5 py-1.5 font-mono text-xs"
+                          className="min-w-0 flex-1 rounded-none border border-border/40 bg-background px-2.5 py-1.5 font-mono text-xs"
                         />
                         <Button
                           type="button"
@@ -880,7 +880,7 @@ export function WidgetAdvancedConfigForm({
                   >
                     <span
                       className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors ${
-                        active ? "bg-primary/10 text-primary" : "text-muted-foreground"
+                        active ? "bg-primary/10 text-primary-emphasis" : "text-muted-foreground"
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5" />

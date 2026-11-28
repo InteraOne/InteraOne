@@ -75,7 +75,7 @@ export function WidgetActionsPanel({
 
       <div className="space-y-2.5 border-t border-border/60 bg-muted/15 p-4">
         <div className="flex gap-2 rounded-lg border border-border/60 bg-background/60 p-3 text-xs leading-relaxed text-muted-foreground">
-          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-emphasis" />
           <p>Update the configuration after making changes for them to take effect.</p>
         </div>
 

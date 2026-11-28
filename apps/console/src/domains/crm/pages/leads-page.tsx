@@ -537,7 +537,7 @@ export function LeadsPage() {
                           type="button"
                           disabled={index === 0}
                           onClick={() => moveColumn(columnId, index - 1)}
-                          className="rounded p-0.5 hover:bg-background disabled:opacity-20"
+                          className="rounded-none p-0.5 hover:bg-background disabled:opacity-20"
                           aria-label={`Move ${LEAD_COLUMNS[columnId].label} left`}
                         >
                           <ChevronLeft className="h-3.5 w-3.5" />
@@ -546,7 +546,7 @@ export function LeadsPage() {
                           type="button"
                           disabled={index === columnOrder.length - 1}
                           onClick={() => moveColumn(columnId, index + 1)}
-                          className="rounded p-0.5 hover:bg-background disabled:opacity-20"
+                          className="rounded-none p-0.5 hover:bg-background disabled:opacity-20"
                           aria-label={`Move ${LEAD_COLUMNS[columnId].label} right`}
                         >
                           <ChevronRight className="h-3.5 w-3.5" />

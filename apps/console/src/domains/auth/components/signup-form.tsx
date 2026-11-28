@@ -211,7 +211,7 @@ export function SignupForm() {
 
         <h1 className="type-display-lg-mobile font-bold md:type-display-lg text-foreground">
           Create your
-          <span className="text-primary"> account</span>
+          <span className="text-primary-emphasis"> account</span>
         </h1>
         <p className="mt-2 type-body-md text-muted-foreground">
           Set up InteraOne for your team in minutes.
@@ -256,7 +256,7 @@ export function SignupForm() {
                   )}
                 </motion.div>
                 <span
-                  className={`type-label-caps text-[10px] transition-colors ${isActive ? "text-primary" : isCompleted ? "text-foreground/70" : "text-muted-foreground/50"
+                  className={`type-label-caps text-[10px] transition-colors ${isActive ? "text-primary-emphasis" : isCompleted ? "text-foreground/70" : "text-muted-foreground/50"
                     }`}
                 >
                   {step.label}
@@ -354,12 +354,12 @@ export function SignupForm() {
             >
               <div className="rounded-2xl bg-primary/5 border border-primary/15 p-5 text-center space-y-2">
                 <div className="h-12 w-12 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center mx-auto">
-                  <ShieldCheck className="h-6 w-6 text-primary" />
+                  <ShieldCheck className="h-6 w-6 text-primary-emphasis" />
                 </div>
                 <p className="text-sm font-semibold text-foreground">Check your inbox</p>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   We sent a 6-digit verification code to{" "}
-                  <span className="text-primary font-bold">{formData.email}</span>
+                  <span className="text-primary-emphasis font-bold">{formData.email}</span>
                 </p>
               </div>
               <OTPInput value={otp} onChange={setOtp} disabled={isVerifying} />
@@ -444,7 +444,7 @@ export function SignupForm() {
                   <motion.div
                     key={check.label}
                     animate={{ opacity: check.isValid ? 1 : 0.4 }}
-                    className={`flex items-center gap-1.5 ${check.isValid ? "text-primary" : "text-muted-foreground"}`}
+                    className={`flex items-center gap-1.5 ${check.isValid ? "text-primary-emphasis" : "text-muted-foreground"}`}
                   >
                     <CheckCircle2 className="h-3 w-3 shrink-0" />
                     <span className="text-[10px] font-semibold">{check.label}</span>
@@ -501,7 +501,7 @@ export function SignupForm() {
               <div className="space-y-1.5">
                 <div className="flex justify-between items-center">
                   <Label htmlFor="verifiedDomain" className="type-label-caps text-muted-foreground">Authorized Domain</Label>
-                  <span className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider bg-muted px-2 py-0.5 rounded">Optional</span>
+                  <span className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider bg-muted px-2 py-0.5 rounded-none">Optional</span>
                 </div>
                 <div className="relative">
                   <Globe className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
@@ -562,7 +562,7 @@ export function SignupForm() {
         {currentStep === 1 && (
           <p className="text-center text-sm text-muted-foreground font-medium">
             Already have an account?{" "}
-            <Link to="/auth/login" className="text-primary hover:underline font-bold">
+            <Link to="/auth/login" className="text-primary-emphasis hover:underline font-bold">
               Sign in
             </Link>
           </p>

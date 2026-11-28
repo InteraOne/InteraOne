@@ -38,7 +38,7 @@ export function ResendOTPTimer({ onResend, disabled }: ResendOTPTimerProps) {
         variant="link"
         onClick={handleResend}
         disabled={disabled || seconds > 0 || isResending}
-        className="h-auto p-0 text-primary font-bold hover:no-underline"
+        className="h-auto p-0 text-primary-emphasis font-bold hover:no-underline"
       >
         {isResending ? (
           <Loader2 className="h-3 w-3 animate-spin mr-1" />

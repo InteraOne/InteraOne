@@ -1,4 +1,9 @@
-export type ThreadCategory = "discussion" | "support" | "feature";
+export type ThreadCategory =
+  | "discussion"
+  | "support"
+  | "question"
+  | "bug"
+  | "feature";
 
 export type ThreadStatus = "open" | "resolved" | "closed";
 
@@ -18,6 +23,11 @@ export type Thread = {
   title: string;
   category: ThreadCategory;
   public: boolean;
+  featured: boolean;
+  featuredOrder?: number;
+  featuredKind?: "featured" | "pinned" | "announcement";
+  official?: boolean;
+  unreadCount?: number;
   status: ThreadStatus;
   humanSupport: boolean;
   votes?: number;
@@ -80,10 +90,43 @@ export type ThreadDetail = Thread & {
 export type PortalView =
   | "community"
   | "feature"
+  | "roadmap"
+  | "changelog"
   | "mine"
   | "upvoted"
   | "following"
   | "updates";
+
+export type ThreadPage = {
+  items: Thread[];
+  page: number;
+  pageSize: number;
+  total: number;
+  hasNextPage: boolean;
+};
+
+export type ThreadUpdateEvent = {
+  id: string;
+  type: "reply" | "solution" | "roadmap" | "status" | "release";
+  at: string;
+  messageId?: string;
+  progress?: ThreadProgress;
+  status?: ThreadStatus;
+  author?: string;
+  releaseId?: string;
+  releaseTitle?: string;
+  read: boolean;
+  thread: Thread;
+};
+
+export type ThreadRelease = {
+  id: string;
+  title: string;
+  description: string;
+  kind: "release" | "improvement" | "fix";
+  publishedAt?: string;
+  linkedThreads: Array<{ id: string; title: string }>;
+};
 
 export type ThreadSettings = {
   enabled: boolean;
@@ -134,6 +177,7 @@ export type ThreadManagement = ThreadSettings & {
   resultCount: number;
   recentThreads: Thread[];
   threads: Thread[];
+  releases: ThreadRelease[];
   domainConfiguration: {
     available: boolean;
     target?: string;
@@ -146,6 +190,8 @@ export type ManageThreadsSection =
   | "overview"
   | "discussions"
   | "moderation"
+  | "featured"
+  | "changelog"
   | "branding"
   | "domains"
   | "settings";

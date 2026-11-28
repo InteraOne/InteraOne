@@ -24,7 +24,7 @@ type EmailLayoutInput = {
 
 const BRAND = {
   name: "InteraOne",
-  primary: "#845c6c",
+  primary: "#994b37",
   ink: "#22212a",
   panel: "#342936",
   muted: "#6f6a73",

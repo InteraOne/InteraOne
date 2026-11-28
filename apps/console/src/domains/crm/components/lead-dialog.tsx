@@ -261,7 +261,7 @@ export function LeadDialog({ open, onOpenChange, onCreated }: LeadDialogProps) {
                       <button
                         type="button"
                         onClick={() => setPersonOpen(false)}
-                        className="flex w-full items-center gap-2 border-t px-4 py-3 text-left text-sm font-medium text-primary hover:bg-muted"
+                        className="flex w-full items-center gap-2 border-t px-4 py-3 text-left text-sm font-medium text-primary-emphasis hover:bg-muted"
                       >
                         <Plus className="h-4 w-4" /> Add “{personQuery.trim()}”
                         as a new contact
@@ -308,7 +308,7 @@ export function LeadDialog({ open, onOpenChange, onCreated }: LeadDialogProps) {
                       <button
                         type="button"
                         onClick={() => setOrganizationOpen(false)}
-                        className="flex w-full items-center gap-2 border-t px-4 py-3 text-left text-sm font-medium text-primary hover:bg-muted"
+                        className="flex w-full items-center gap-2 border-t px-4 py-3 text-left text-sm font-medium text-primary-emphasis hover:bg-muted"
                       >
                         <Plus className="h-4 w-4" /> Add “
                         {organizationQuery.trim()}” as a new organization
@@ -506,7 +506,7 @@ function SearchField({
           <button
             type="button"
             onClick={() => onChange("")}
-            className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:bg-muted"
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-none p-1 text-muted-foreground hover:bg-muted"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -605,7 +605,7 @@ function MethodList({
         type="button"
         variant="ghost"
         size="sm"
-        className="mt-2 text-primary"
+        className="mt-2 text-primary-emphasis"
         onClick={() => onChange([...items, emptyMethod()])}
       >
         <Plus className="mr-1.5 h-4 w-4" /> Add {label.toLowerCase()}

@@ -305,7 +305,7 @@ export default function QRCodeGeneratorPage() {
                   />
                 </div>
                 <div
-                  className="pointer-events-none absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-xl bg-white p-2"
+                  className="pointer-events-none absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-xl bg-card p-2"
                   style={{ width: QR_LOGO_BACKGROUND_SIZE, height: QR_LOGO_BACKGROUND_SIZE }}
                 >
                   <img
@@ -333,7 +333,7 @@ export default function QRCodeGeneratorPage() {
                       href={directLinkUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="mt-1 block break-all text-sm font-medium text-foreground hover:text-primary"
+                      className="mt-1 block break-all text-sm font-medium text-foreground hover:text-primary-emphasis"
                     >
                       {directLinkUrl}
                     </a>
@@ -383,7 +383,7 @@ export default function QRCodeGeneratorPage() {
                     Upload a PNG or JPG logo for the QR center. The InteraOne logo is used by default.
                   </p>
                 </div>
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-border bg-white p-1">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-border bg-card p-1">
                   <img
                     src={qrLogoUrl}
                     alt={organizationLogoUrl ? "Organization logo" : "InteraOne logo"}

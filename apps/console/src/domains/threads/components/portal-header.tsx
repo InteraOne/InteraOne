@@ -7,6 +7,8 @@ import {
   MessageCircle,
   Moon,
   Plus,
+  Map,
+  ScrollText,
   Search,
   Sparkles,
   Sun,
@@ -36,7 +38,8 @@ type PortalHeaderProps = {
 const navigation = [
   { key: "community", label: "Community", icon: Compass },
   { key: "feature", label: "Featured", icon: Sparkles },
-  { key: "mine", label: "My threads", icon: MessageCircle },
+  { key: "roadmap", label: "Roadmap", icon: Map },
+  { key: "changelog", label: "Changelog", icon: ScrollText },
 ] as const;
 
 export function PortalHeader(props: PortalHeaderProps) {
@@ -83,14 +86,14 @@ export function PortalHeader(props: PortalHeaderProps) {
       {open && (
         <button
           type="button"
-          className="fixed inset-0 z-40 bg-[#16121680] min-[901px]:hidden"
+          className="fixed inset-0 z-40 bg-sidebar/50 min-[901px]:hidden"
           aria-label="Close navigation"
           onClick={() => setOpen(false)}
         />
       )}
       <aside
         id="threads-portal-navigation"
-        className={`fixed inset-y-0 left-0 z-50 flex w-56 flex-col border-r border-[var(--threads-border)] bg-[var(--threads-surface-low)] px-4 pb-[18px] pt-[27px] max-[900px]:w-[min(280px,85vw)] max-[900px]:transition-transform max-[900px]:duration-200 ${open ? "max-[900px]:translate-x-0" : "max-[900px]:-translate-x-[101%]"}`}
+        className={`fixed inset-y-0 left-0 z-50 flex w-56 flex-col border border-sidebar-border bg-sidebar px-4 pb-[18px] pt-[27px] text-sidebar-foreground [--threads-surface:var(--sidebar)] [--threads-surface-low:var(--sidebar)] [--threads-surface-high:var(--sidebar-hover)] [--threads-text:var(--sidebar-foreground)] [--threads-muted:var(--sidebar-muted)] [--threads-border:var(--sidebar-border)] min-[901px]:top-4 min-[901px]:bottom-4 min-[901px]:left-4 min-[901px]:h-[calc(100vh-2rem)] min-[901px]:w-72 max-[900px]:w-[min(280px,85vw)] max-[900px]:transition-transform max-[900px]:duration-200 ${open ? "max-[900px]:translate-x-0" : "max-[900px]:-translate-x-[101%]"}`}
       >
         <div className="flex items-center justify-between gap-2 px-2">
           <Link
@@ -101,7 +104,7 @@ export function PortalHeader(props: PortalHeaderProps) {
               setOpen(false);
             }}
           >
-            <span className="grid size-[38px] shrink-0 place-items-center overflow-hidden rounded-[9px] bg-[var(--threads-action-bg)] text-white [&_img]:size-full [&_img]:object-contain">
+            <span className="grid size-[38px] shrink-0 place-items-center overflow-hidden rounded-none bg-[var(--threads-action-bg)] text-primary-foreground [&_img]:size-full [&_img]:object-contain">
               {props.brand?.logoUrl ? (
                 <img
                   src={props.brand.logoUrl}
@@ -129,7 +132,7 @@ export function PortalHeader(props: PortalHeaderProps) {
 
         <button
           type="button"
-          className="mt-6 flex h-10 w-full items-center gap-2.5 rounded-[7px] border border-[var(--threads-border)] bg-[var(--threads-surface)] px-2.5 text-left text-[13px] text-[var(--threads-muted)] hover:border-[var(--threads-primary)] hover:text-[var(--threads-text)] [&_span]:flex-1 [&_kbd]:rounded-[3px] [&_kbd]:border [&_kbd]:border-[var(--threads-border)] [&_kbd]:px-[5px] [&_kbd]:py-px [&_kbd]:text-[10px]"
+          className="mt-6 flex h-10 w-full items-center gap-2.5 rounded-none border border-[var(--threads-border)] bg-[var(--threads-surface)] px-2.5 text-left text-[13px] text-[var(--threads-muted)] hover:border-[var(--threads-primary)] hover:text-[var(--threads-text)] [&_span]:flex-1 [&_kbd]:rounded-none [&_kbd]:border [&_kbd]:border-[var(--threads-border)] [&_kbd]:px-[5px] [&_kbd]:py-px [&_kbd]:text-[10px]"
           onClick={() => {
             props.onSearch();
             setOpen(false);
@@ -155,11 +158,6 @@ export function PortalHeader(props: PortalHeaderProps) {
               >
                 <Icon size={18} strokeWidth={1.9} />
                 <span>{label}</span>
-                {key === "mine" && props.signedIn && props.myCount > 0 && (
-                  <span className="min-w-[22px] rounded bg-[var(--threads-surface)] px-[5px] py-0.5 text-center text-xs text-[var(--threads-muted)]">
-                    {props.myCount > 99 ? "99+" : props.myCount}
-                  </span>
-                )}
               </button>
             ))}
           </nav>
@@ -171,6 +169,20 @@ export function PortalHeader(props: PortalHeaderProps) {
           </p>
           <button
             type="button"
+            className={`flex min-h-[41px] w-full items-center gap-[11px] rounded-md px-[11px] text-left text-sm font-semibold hover:bg-[var(--threads-surface-high)] hover:text-[var(--threads-text)] ${active("mine") ? "bg-[color-mix(in_srgb,var(--threads-primary)_11%,var(--threads-surface))] text-[var(--threads-primary)]" : "text-[var(--threads-muted)]"}`}
+            aria-current={active("mine") ? "page" : undefined}
+            onClick={() => visit("mine")}
+          >
+            <MessageCircle size={18} strokeWidth={1.9} />
+            <span className="flex-1">My threads</span>
+            {props.signedIn && props.myCount > 0 && (
+              <span className="text-xs">
+                {props.myCount > 99 ? "99+" : props.myCount}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
             className={`flex min-h-[41px] w-full items-center gap-[11px] rounded-md px-[11px] text-left text-sm font-semibold hover:bg-[var(--threads-surface-high)] hover:text-[var(--threads-text)] [&_span:nth-child(2)]:flex-1 ${props.view === "updates" ? "bg-[color-mix(in_srgb,var(--threads-primary)_11%,var(--threads-surface))] text-[var(--threads-primary)]" : "text-[var(--threads-muted)]"}`}
             aria-current={props.view === "updates" ? "page" : undefined}
             onClick={() => visit("updates")}
@@ -178,7 +190,7 @@ export function PortalHeader(props: PortalHeaderProps) {
             <Bell size={18} strokeWidth={1.9} />
             <span>Updates</span>
             {props.signedIn && props.updateCount > 0 && (
-              <span className="min-w-[22px] rounded bg-[var(--threads-surface)] px-[5px] py-0.5 text-center text-xs text-[var(--threads-muted)]">
+              <span className="min-w-[22px] rounded-none bg-[var(--threads-surface)] px-[5px] py-0.5 text-center text-xs text-[var(--threads-muted)]">
                 {props.updateCount > 99 ? "99+" : props.updateCount}
               </span>
             )}
@@ -189,7 +201,7 @@ export function PortalHeader(props: PortalHeaderProps) {
           {!props.unavailable && (
             <button
               type="button"
-              className="inline-flex min-h-[39px] w-full items-center justify-center gap-2 rounded-md border border-[var(--threads-action-bg)] bg-[var(--threads-action-bg)] px-[15px] text-[13px] font-bold text-white hover:brightness-[0.92] min-[901px]:hidden"
+              className="inline-flex min-h-[39px] w-full items-center justify-center gap-2 rounded-md border border-[var(--threads-action-bg)] bg-[var(--threads-action-bg)] px-[15px] text-[13px] font-bold text-primary-foreground hover:brightness-[0.92] min-[901px]:hidden"
               onClick={() => {
                 props.onNewThread();
                 setOpen(false);
@@ -198,7 +210,7 @@ export function PortalHeader(props: PortalHeaderProps) {
               <Plus size={18} /> Start a thread
             </button>
           )}
-          <div className="mt-[18px] grid gap-0.5 border-t border-[var(--threads-border)] pt-[14px] [&_button]:flex [&_button]:min-h-[34px] [&_button]:items-center [&_button]:gap-[11px] [&_button]:rounded-[5px] [&_button]:px-[9px] [&_button]:text-left [&_button]:text-[13px] [&_button]:text-[var(--threads-muted)] [&_button:hover]:bg-[var(--threads-surface-high)] [&_button:hover]:text-[var(--threads-text)] [&_button:disabled]:opacity-50">
+          <div className="mt-[18px] grid gap-0.5 border-t border-[var(--threads-border)] pt-[14px] [&_button]:flex [&_button]:min-h-[34px] [&_button]:items-center [&_button]:gap-[11px] [&_button]:rounded-none [&_button]:px-[9px] [&_button]:text-left [&_button]:text-[13px] [&_button]:text-[var(--threads-muted)] [&_button:hover]:bg-[var(--threads-surface-high)] [&_button:hover]:text-[var(--threads-text)] [&_button:disabled]:opacity-50">
             <button type="button" onClick={toggleTheme}>
               {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
               <span>{theme === "dark" ? "Light mode" : "Dark mode"}</span>

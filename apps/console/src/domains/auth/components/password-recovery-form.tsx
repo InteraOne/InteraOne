@@ -108,7 +108,7 @@ export function PasswordRecoveryForm() {
     return (
       <div className="w-full text-center space-y-6">
         <div className="w-16 h-16 bg-primary/10 border border-primary/20 rounded-2xl flex items-center justify-center mx-auto">
-          <CheckCircle className="h-8 w-8 text-primary" />
+          <CheckCircle className="h-8 w-8 text-primary-emphasis" />
         </div>
         <div>
           <h2 className="type-headline-sm text-foreground mb-2">
@@ -130,15 +130,15 @@ export function PasswordRecoveryForm() {
       {/* Header */}
       <div className="mb-8">
         <div className="inline-flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-full px-3 py-1 mb-4">
-          <KeyRound className="h-3.5 w-3.5 text-primary" />
-          <span className="text-xs font-semibold text-primary">
+          <KeyRound className="h-3.5 w-3.5 text-primary-emphasis" />
+          <span className="text-xs font-semibold text-primary-emphasis">
             {step === "email" ? "Account recovery" : step === "otp" ? "Verification" : "New password"}
           </span>
         </div>
         <h1 className="type-display-lg-mobile md:type-display-lg text-foreground">
-          {step === "email" && (<>Reset your<br /><span className="text-primary">password</span></>)}
-          {step === "otp" && (<>Enter the<br /><span className="text-primary">code</span></>)}
-          {step === "reset" && (<>Create new<br /><span className="text-primary">password</span></>)}
+          {step === "email" && (<>Reset your<br /><span className="text-primary-emphasis">password</span></>)}
+          {step === "otp" && (<>Enter the<br /><span className="text-primary-emphasis">code</span></>)}
+          {step === "reset" && (<>Create new<br /><span className="text-primary-emphasis">password</span></>)}
         </h1>
         <p className="mt-2 type-body-md text-muted-foreground">
           {step === "email" && "Enter your email to receive a secure reset code."}
@@ -210,7 +210,7 @@ export function PasswordRecoveryForm() {
         <div className="space-y-6">
           <div className="rounded-2xl bg-primary/5 border border-primary/15 p-5 text-center space-y-2">
             <div className="h-12 w-12 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center mx-auto">
-              <ShieldCheck className="h-6 w-6 text-primary" />
+              <ShieldCheck className="h-6 w-6 text-primary-emphasis" />
             </div>
             <p className="text-xs text-muted-foreground">
               Code sent to <span className="font-bold text-foreground">{email}</span>
@@ -274,7 +274,7 @@ export function PasswordRecoveryForm() {
       )}
 
       <div className="mt-8 text-center">
-        <Link to="/auth/login" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors inline-flex items-center gap-1">
+        <Link to="/auth/login" className="text-sm font-medium text-muted-foreground hover:text-primary-emphasis transition-colors inline-flex items-center gap-1">
           <ArrowLeft className="h-4 w-4" /> Back to login
         </Link>
       </div>

@@ -63,7 +63,7 @@ export function AgentDetailModal({ agent, isOpen, onClose }: AgentDetailModalPro
                 <span
                   className={`px-3 py-1 rounded-full text-sm font-medium ${
                     agent.role === "admin"
-                      ? "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400"
+                      ? "bg-primary/15 text-primary-emphasis dark:bg-primary/30 dark:text-primary-emphasis"
                       : "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
                   }`}
                 >
@@ -73,7 +73,7 @@ export function AgentDetailModal({ agent, isOpen, onClose }: AgentDetailModalPro
                   className={`px-3 py-1 rounded-full text-sm font-medium ${
                     agent.status === "online"
                       ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400"
-                      : "bg-gray-100 text-gray-800 dark:bg-gray-800/50 dark:text-gray-400"
+                      : "bg-muted text-foreground dark:bg-sidebar/50 dark:text-muted-foreground"
                   }`}
                 >
                   {agent.status}
@@ -93,7 +93,7 @@ export function AgentDetailModal({ agent, isOpen, onClose }: AgentDetailModalPro
                       ? "bg-green-100 text-green-800"
                       : agent.inviteStatus === "pending"
                       ? "bg-yellow-100 text-yellow-800"
-                      : "bg-gray-100 text-gray-800"
+                      : "bg-muted text-foreground"
                   }`}
                 >
                   {agent.inviteStatus}

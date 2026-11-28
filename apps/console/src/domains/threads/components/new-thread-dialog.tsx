@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   ChevronRight,
   CircleHelp,
+  Bug,
   MessageSquare,
   Send,
   Sparkles,
@@ -38,6 +39,16 @@ const THREAD_TYPES = [
     icon: CircleHelp,
   },
   {
+    value: "question",
+    label: "Community question",
+    help: "Ask the community publicly",
+    heading: "Ask the community",
+    description: "Share a question for other members and the team.",
+    titlePlaceholder: "What would you like to know?",
+    detailsPlaceholder: "Share details that will help others answer…",
+    icon: CircleHelp,
+  },
+  {
     value: "feature",
     label: "Feature request",
     help: "Propose an improvement to the product",
@@ -59,6 +70,17 @@ const THREAD_TYPES = [
     detailsPlaceholder:
       "Add context, your perspective, or a question for the community…",
     icon: MessageSquare,
+  },
+  {
+    value: "bug",
+    label: "Bug report",
+    help: "Report a problem publicly",
+    heading: "Report a bug",
+    description: "Help the team reproduce and understand the issue.",
+    titlePlaceholder: "What is not working?",
+    detailsPlaceholder:
+      "Describe the steps, expected result, and what happened…",
+    icon: Bug,
   },
 ] satisfies Array<{
   value: ThreadCategory;
@@ -154,14 +176,20 @@ export function NewThreadDialog({
           </DialogDescription>
         </DialogHeader>
         {!selectedType ? (
-          <div className="threads-type-grid [display:grid] [gap:10px] [padding:20px_24px_24px] [&>button]:[display:grid] [&>button]:[min-height:76px] [&>button]:[grid-template-columns:38px_minmax(0,_1fr)_18px] [&>button]:[align-items:center] [&>button]:[gap:12px] [&>button]:[padding:12px_14px] [&>button]:[border:1px_solid_var(--threads-border)] [&>button]:[border-radius:9px] [&>button]:[text-align:left] [&>button]:[transition:border-color_120ms_ease,_background_120ms_ease,_transform_120ms_ease] [&>button:hover]:[border-color:color-mix(_in_srgb,_var(--threads-primary)_55%,_var(--threads-border)_)] [&>button:hover]:[background:color-mix(in_srgb,_var(--threads-primary)_4%,_var(--background))] [&>button:hover]:[transform:translateY(-1px)] [&>button:focus-visible]:[border-color:var(--threads-primary)] [&>button:focus-visible]:[outline:3px_solid_color-mix(in_srgb,_var(--threads-primary)_14%,_transparent)] [&>button:focus-visible]:[outline-offset:1px] [&>button>span:nth-child(2)]:[min-width:0] [&_strong]:[display:block] [&_strong]:[font-size:13px] [&_strong]:[font-weight:650] [&_strong]:[line-height:19px] [&_small]:[display:block] [&_small]:[margin-top:2px] [&_small]:[color:var(--muted-foreground)] [&_small]:[font-size:12px] [&_small]:[font-weight:400] [&_small]:[line-height:17px] [&>button>svg]:[width:16px] [&>button>svg]:[height:16px] [&>button>svg]:[color:var(--muted-foreground)] [&>button>svg]:[transition:transform_120ms_ease,_color_120ms_ease] [&>button:hover>svg]:[color:var(--threads-primary)] [&>button:hover>svg]:[transform:translateX(2px)] max-[767px]:[padding:16px]" aria-label="Thread types">
+          <div
+            className="threads-type-grid [display:grid] [gap:10px] [padding:20px_24px_24px] [&>button]:[display:grid] [&>button]:[min-height:76px] [&>button]:[grid-template-columns:38px_minmax(0,_1fr)_18px] [&>button]:[align-items:center] [&>button]:[gap:12px] [&>button]:[padding:12px_14px] [&>button]:[border:1px_solid_var(--threads-border)] [&>button]:[border-radius:9px] [&>button]:[text-align:left] [&>button]:[transition:border-color_120ms_ease,_background_120ms_ease,_transform_120ms_ease] [&>button:hover]:[border-color:color-mix(_in_srgb,_var(--threads-primary)_55%,_var(--threads-border)_)] [&>button:hover]:[background:color-mix(in_srgb,_var(--threads-primary)_4%,_var(--background))] [&>button:hover]:[transform:translateY(-1px)] [&>button:focus-visible]:[border-color:var(--threads-primary)] [&>button:focus-visible]:[outline:3px_solid_color-mix(in_srgb,_var(--threads-primary)_14%,_transparent)] [&>button:focus-visible]:[outline-offset:1px] [&>button>span:nth-child(2)]:[min-width:0] [&_strong]:[display:block] [&_strong]:[font-size:13px] [&_strong]:[font-weight:650] [&_strong]:[line-height:19px] [&_small]:[display:block] [&_small]:[margin-top:2px] [&_small]:[color:var(--muted-foreground)] [&_small]:[font-size:12px] [&_small]:[font-weight:400] [&_small]:[line-height:17px] [&>button>svg]:[width:16px] [&>button>svg]:[height:16px] [&>button>svg]:[color:var(--muted-foreground)] [&>button>svg]:[transition:transform_120ms_ease,_color_120ms_ease] [&>button:hover>svg]:[color:var(--threads-primary)] [&>button:hover>svg]:[transform:translateX(2px)] max-[767px]:[padding:16px]"
+            aria-label="Thread types"
+          >
             {THREAD_TYPES.map(({ value, label, help, icon: Icon }) => (
               <button
                 type="button"
                 key={value}
                 onClick={() => setCategory(value)}
               >
-                <span className="threads-type-icon [display:grid] [width:38px] [height:38px] [place-items:center] [border-radius:8px] [color:var(--threads-primary)] [background:color-mix(in_srgb,_var(--threads-primary)_9%,_var(--background))] [&_svg]:[width:17px] [&_svg]:[height:17px]" aria-hidden="true">
+                <span
+                  className="threads-type-icon [display:grid] [width:38px] [height:38px] [place-items:center] [border-radius:8px] [color:var(--threads-primary)] [background:color-mix(in_srgb,_var(--threads-primary)_9%,_var(--background))] [&_svg]:[width:17px] [&_svg]:[height:17px]"
+                  aria-hidden="true"
+                >
                   <Icon />
                 </span>
                 <span>

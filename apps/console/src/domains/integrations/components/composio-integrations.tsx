@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import {
   AlertCircle,
+  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
-  ExternalLink,
   SearchX,
   ShieldCheck,
 } from "lucide-react";
@@ -14,29 +14,23 @@ import {
   useComposioCatalog,
   useComposioConnections,
 } from "../hooks/use-composio";
+import type { IntegrationConnection } from "../api/composio.api";
 
-const CATEGORIES: Record<string, string> = {
-  gmail: "Communication",
-  slack: "Communication",
-  googlecalendar: "Productivity",
-  github: "Engineering",
-  jira: "Project management",
-  notion: "Knowledge",
-  hubspot: "CRM & sales",
-  googledrive: "File storage",
-  trello: "Project management",
-  asana: "Project management",
-  linear: "Project management",
-  googlesheets: "Productivity",
-  googledocs: "Productivity",
-  zendesk: "Customer support",
-  outlook: "Communication",
-  googlemeet: "Communication",
-  zoom: "Communication",
-  microsoft_teams: "Communication",
-  airtable: "Data & analytics",
-  shopify: "Commerce",
+type AppEntry = {
+  key: string;
+  slug: string;
+  name: string;
+  logo: string;
+  categoryLabel: string;
+  toolsCount?: number;
+  connection?: IntegrationConnection;
 };
+
+function appName(slug: string) {
+  return slug
+    .replace(/[_-]+/g, " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
 
 export function ComposioIntegrations({
   query = "",
@@ -47,15 +41,16 @@ export function ComposioIntegrations({
   category?: string;
   connectedOnly?: boolean;
 }) {
-  const [page, setPage] = useState(1);
+  const [paginationState, setPaginationState] = useState({ category, page: 1 });
+  const page = paginationState.category === category ? paginationState.page : 1;
   const [debouncedQuery, setDebouncedQuery] = useState(query);
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setDebouncedQuery(query);
-      setPage(1);
+      setPaginationState({ category, page: 1 });
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [query]);
+  }, [query, category]);
 
   const catalog = useComposioCatalog({
     page,
@@ -75,32 +70,57 @@ export function ComposioIntegrations({
     [connections.data],
   );
 
-  if (catalog.isLoading || connections.isLoading) {
+  if ((!connectedOnly && catalog.isLoading) || connections.isLoading) {
     return <Loader />;
   }
-  if (catalog.error || connections.error) {
+  if ((!connectedOnly && catalog.error) || connections.error) {
     return (
       <Alert variant="destructive">
         <AlertCircle className="h-4 w-4" />
         <AlertDescription>
-          {(catalog.error || connections.error)?.message ||
+          {(connectedOnly
+            ? connections.error
+            : catalog.error || connections.error
+          )?.message ||
             "The integration catalog could not be loaded. Try again shortly."}
         </AlertDescription>
       </Alert>
     );
   }
 
-  const toolkits = (catalog.data?.toolkits || []).filter((toolkit) => {
-    const connection = connectionMap.get(toolkit.slug);
-    return (
-      !connectedOnly || (connection && connection.status !== "disconnected")
-    );
-  });
+  const search = debouncedQuery.trim().toLowerCase();
+  const toolkits: AppEntry[] = connectedOnly
+    ? (connections.data || [])
+        .filter((connection) => connection.status !== "disconnected")
+        .filter(
+          (connection) =>
+            !search ||
+            `${connection.toolkitSlug} ${connection.displayLabel || ""}`
+              .toLowerCase()
+              .includes(search),
+        )
+        .map((connection) => ({
+          key: connection._id,
+          slug: connection.toolkitSlug,
+          name: appName(connection.toolkitSlug),
+          logo: `https://logos.composio.dev/api/${connection.toolkitSlug}`,
+          categoryLabel: connection.displayLabel || "Connected account",
+          connection,
+        }))
+    : (catalog.data?.toolkits || []).map((toolkit) => ({
+        key: toolkit.slug,
+        slug: toolkit.slug,
+        name: toolkit.name,
+        logo: toolkit.logo || `https://logos.composio.dev/api/${toolkit.slug}`,
+        categoryLabel: toolkit.category || "App",
+        toolsCount: toolkit.toolsCount,
+        connection: connectionMap.get(toolkit.slug),
+      }));
   const pagination = catalog.data?.pagination;
 
   return (
     <div className="space-y-4">
-      {!catalog.data?.available && (
+      {!connectedOnly && catalog.data && !catalog.data.available && (
         <Alert className="border-amber-500/20 bg-amber-500/[0.04]">
           <AlertDescription>
             {catalog.data?.enabled
@@ -110,35 +130,30 @@ export function ComposioIntegrations({
         </Alert>
       )}
       {toolkits.length > 0 ? (
-        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-border/70 bg-border/70 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-px overflow-hidden border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
           {toolkits.map((toolkit) => {
-            const connection = connectionMap.get(toolkit.slug);
-            const categoryLabel =
-              toolkit.category || CATEGORIES[toolkit.slug] || "Productivity";
+            const connection = toolkit.connection;
             const active = connection?.status === "active";
             return (
               <Link
-                key={toolkit.slug}
+                key={toolkit.key}
                 to={`/dashboard/integrations/composio/${toolkit.slug}`}
-                className="group relative flex min-h-36 flex-col bg-card p-4 transition-colors hover:bg-muted/40 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                className="group relative flex min-h-36 flex-col bg-card p-4 transition-colors hover:bg-muted/30 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-border/70 bg-background p-1.5 shadow-xs">
+                  <div className="flex h-9 w-9 items-center justify-center border border-border bg-background p-1.5">
                     <img
-                      src={
-                        toolkit.logo ||
-                        `https://logos.composio.dev/api/${toolkit.slug}`
-                      }
+                      src={toolkit.logo}
                       alt=""
                       className="h-6 w-6 object-contain"
                     />
                   </div>
                   {connection && (
                     <span
-                      className={`inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[10px] font-semibold ${active ? "bg-emerald-500/10 text-emerald-400" : "bg-amber-500/10 text-amber-400"}`}
+                      className={`inline-flex items-center gap-1.5 border px-2 py-1 text-[10px] font-semibold ${active ? "border-success/20 bg-success/10 text-success" : "border-warning/20 bg-warning/10 text-warning"}`}
                     >
                       <span
-                        className={`h-1.5 w-1.5 rounded-full ${active ? "bg-emerald-400" : "bg-amber-400"}`}
+                        className={`h-1.5 w-1.5 rounded-full ${active ? "bg-success" : "bg-warning"}`}
                       />
                       {active ? "Connected" : connection.status}
                     </span>
@@ -149,17 +164,19 @@ export function ComposioIntegrations({
                     {toolkit.name}
                   </h3>
                   <p className="mt-0.5 text-[11px] text-muted-foreground">
-                    {categoryLabel}
+                    {toolkit.categoryLabel}
                   </p>
                 </div>
                 <div className="mt-auto flex items-end justify-between gap-3 pt-3">
                   <span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
                     <ShieldCheck className="h-3.5 w-3.5" />
-                    {toolkit.toolsCount} tools
+                    {toolkit.toolsCount === undefined
+                      ? "Connected account"
+                      : `${toolkit.toolsCount} tools`}
                   </span>
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-foreground opacity-70 transition group-hover:opacity-100">
                     {connection ? "Manage" : "View"}
-                    <ExternalLink className="h-3 w-3" />
+                    <ArrowUpRight className="h-3 w-3" />
                   </span>
                 </div>
               </Link>
@@ -167,7 +184,7 @@ export function ComposioIntegrations({
           })}
         </div>
       ) : (
-        <div className="rounded-xl border border-dashed border-border/80 bg-card px-6 py-14 text-center">
+        <div className="border border-dashed border-border bg-card px-6 py-14 text-center">
           <SearchX className="mx-auto h-6 w-6 text-muted-foreground" />
           <p className="mt-3 text-sm font-medium">
             {connectedOnly
@@ -175,7 +192,9 @@ export function ComposioIntegrations({
               : "No integrations found"}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Try another search or choose a different category.
+            {connectedOnly
+              ? "Connect an app from Marketplace or try another search."
+              : "Try another search or choose a different category."}
           </p>
         </div>
       )}
@@ -189,8 +208,10 @@ export function ComposioIntegrations({
             <button
               type="button"
               disabled={pagination.page <= 1 || catalog.isFetching}
-              onClick={() => setPage((current) => Math.max(1, current - 1))}
-              className="inline-flex h-8 items-center gap-1 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-medium transition hover:bg-muted disabled:opacity-40"
+              onClick={() =>
+                setPaginationState({ category, page: Math.max(1, page - 1) })
+              }
+              className="inline-flex h-8 items-center gap-1 border border-border bg-card px-2.5 text-xs font-medium transition hover:bg-muted disabled:opacity-40"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
               Previous
@@ -201,11 +222,12 @@ export function ComposioIntegrations({
                 pagination.page >= pagination.totalPages || catalog.isFetching
               }
               onClick={() =>
-                setPage((current) =>
-                  Math.min(pagination.totalPages, current + 1),
-                )
+                setPaginationState({
+                  category,
+                  page: Math.min(pagination.totalPages, page + 1),
+                })
               }
-              className="inline-flex h-8 items-center gap-1 rounded-lg border border-border/70 bg-card px-2.5 text-xs font-medium transition hover:bg-muted disabled:opacity-40"
+              className="inline-flex h-8 items-center gap-1 border border-border bg-card px-2.5 text-xs font-medium transition hover:bg-muted disabled:opacity-40"
             >
               Next
               <ChevronRight className="h-3.5 w-3.5" />
