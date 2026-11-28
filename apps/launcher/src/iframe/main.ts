@@ -181,12 +181,7 @@ function setActiveTab(tab: WidgetTab) {
     document.documentElement.classList.add('is-history-open');
     document.body.classList.add('is-history-open');
     if (elements.historyBtn) elements.historyBtn.click();
-    const keepDesktopChatVisible = document.documentElement.classList.contains('is-desktop-standalone');
-    if (!keepDesktopChatVisible) {
-      if (inputArea) inputArea.style.display = 'none';
-      if (messagesContainer) messagesContainer.style.display = 'none';
-      if (elements.welcomeScreen) elements.welcomeScreen.style.display = 'none';
-    }
+    if (inputArea) inputArea.style.display = '';
     return;
   }
 

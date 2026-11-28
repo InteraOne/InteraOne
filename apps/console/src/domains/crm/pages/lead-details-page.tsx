@@ -122,11 +122,11 @@ const LEAD_WORKSPACE_TABS: readonly ActivityWorkspaceTabItem[] = [
     id: "activity",
     label: "Activity",
     icon: CalendarDays,
-    iconClass: "text-slate-600",
+    iconClass: "text-foreground",
   },
   { id: "whatsapp", label: "WhatsApp", icon: WhatsAppIcon, iconClass: "" },
-  { id: "email", label: "Email", icon: Mail, iconClass: "text-slate-600" },
-  { id: "files", label: "Files", icon: Paperclip, iconClass: "text-slate-600" },
+  { id: "email", label: "Email", icon: Mail, iconClass: "text-foreground" },
+  { id: "files", label: "Files", icon: Paperclip, iconClass: "text-foreground" },
 ] as const;
 
 const DEFAULT_LABELS = [
@@ -142,28 +142,28 @@ const DEFAULT_LABELS = [
 ];
 
 const LABEL_SWATCHES = [
-  { id: "blue", dot: "bg-blue-500", badge: "bg-blue-600 text-white" },
+  { id: "blue", dot: "bg-blue-200", badge: "bg-blue-50 text-blue-700" },
   {
     id: "mint",
-    dot: "bg-emerald-300",
-    badge: "bg-emerald-300 text-emerald-950",
+    dot: "bg-emerald-200",
+    badge: "bg-emerald-50 text-emerald-700",
   },
   {
     id: "yellow",
-    dot: "bg-yellow-400",
-    badge: "bg-yellow-300 text-yellow-950",
+    dot: "bg-amber-200",
+    badge: "bg-amber-50 text-amber-800",
   },
-  { id: "red", dot: "bg-red-500", badge: "bg-red-500 text-white" },
-  { id: "purple", dot: "bg-fuchsia-600", badge: "bg-fuchsia-600 text-white" },
-  { id: "gray", dot: "bg-gray-300", badge: "bg-gray-300 text-gray-900" },
-  { id: "brown", dot: "bg-amber-700", badge: "bg-amber-700 text-white" },
+  { id: "red", dot: "bg-rose-200", badge: "bg-rose-50 text-rose-700" },
+  { id: "purple", dot: "bg-violet-200", badge: "bg-violet-50 text-violet-700" },
+  { id: "gray", dot: "bg-slate-200", badge: "bg-slate-100 text-slate-700" },
+  { id: "brown", dot: "bg-stone-300", badge: "bg-stone-100 text-stone-700" },
   {
     id: "orange",
-    dot: "bg-orange-400",
-    badge: "bg-orange-400 text-orange-950",
+    dot: "bg-orange-200",
+    badge: "bg-orange-50 text-orange-700",
   },
-  { id: "slate", dot: "bg-slate-500", badge: "bg-slate-500 text-white" },
-  { id: "pink", dot: "bg-pink-400", badge: "bg-pink-400 text-pink-950" },
+  { id: "slate", dot: "bg-slate-300", badge: "bg-slate-100 text-slate-700" },
+  { id: "pink", dot: "bg-pink-200", badge: "bg-pink-50 text-pink-700" },
 ] as const;
 
 type EditableLeadField =
@@ -1386,13 +1386,13 @@ export function LeadDetailsPage({
                               </div>
                               <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                                 {overdue && (
-                                  <span className="rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">
+                                  <span className="rounded-none bg-red-600 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">
                                     Overdue
                                   </span>
                                 )}
                                 {!overdue && priority !== "none" && (
                                   <span
-                                    className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${priority === "high" ? "bg-red-600 text-white" : priority === "medium" ? "bg-yellow-300 text-yellow-950" : "bg-blue-600 text-white"}`}
+                                    className={`rounded-sm px-2 py-0.5 text-[11px] font-medium ${priority === "high" ? "bg-red-600 text-white" : priority === "medium" ? "bg-amber-50 text-amber-800" : "bg-blue-50 text-blue-700"}`}
                                   >
                                     {priority}
                                   </span>
@@ -1495,7 +1495,7 @@ export function LeadDetailsPage({
                               href={storageApi.getProxyFileUrl(item.fileKey)}
                               target="_blank"
                               rel="noreferrer"
-                              className="block truncate text-sm font-semibold text-primary hover:underline"
+                              className="block truncate text-sm font-semibold text-primary-emphasis hover:underline"
                             >
                               {item.fileName || item.title}
                             </a>
@@ -1618,7 +1618,7 @@ export function LeadDetailsPage({
                                 )}
                                 {isNote ? (
                                   <div
-                                    className="min-w-0 truncate font-semibold [&_a]:text-primary [&_a]:underline"
+                                    className="min-w-0 truncate font-semibold [&_a]:text-primary-emphasis [&_a]:underline"
                                     dangerouslySetInnerHTML={{
                                       __html: sanitizeNoteHtml(
                                         activity.content,
@@ -2214,7 +2214,7 @@ export function LeadActivityComposer({
                 >
                   {value === "none" ? "No priority" : value}
                   {priority === value && (
-                    <Check className="h-4 w-4 text-primary" />
+                    <Check className="h-4 w-4 text-primary-emphasis" />
                   )}
                 </button>
               ))}
@@ -2225,18 +2225,18 @@ export function LeadActivityComposer({
           <button
             type="button"
             onClick={() => setShowLocation((visible) => !visible)}
-            className="font-medium text-primary"
+            className="font-medium text-primary-emphasis"
           >
             Add Location,
           </button>
           <button
             type="button"
             onClick={() => setShowVideoCall((visible) => !visible)}
-            className="font-medium text-primary"
+            className="font-medium text-primary-emphasis"
           >
             Video call,
           </button>
-          <span className="font-medium text-primary">Description</span>
+          <span className="font-medium text-primary-emphasis">Description</span>
         </div>
         {showLocation && (
           <div className="relative">
@@ -2513,12 +2513,12 @@ function LabelBadgeList({ labels }: { labels: string[] }) {
     labelColors = {};
   }
   const fallbackColors = [
-    "bg-red-500 text-white",
-    "bg-emerald-300 text-emerald-950",
-    "bg-yellow-300 text-yellow-950",
-    "bg-blue-600 text-white",
-    "bg-violet-500 text-white",
-    "bg-cyan-300 text-cyan-950",
+    "bg-rose-50 text-rose-700",
+    "bg-emerald-50 text-emerald-700",
+    "bg-amber-50 text-amber-800",
+    "bg-blue-50 text-blue-700",
+    "bg-violet-50 text-violet-700",
+    "bg-cyan-50 text-cyan-700",
   ];
   const badgeClass = (label: string) =>
     LABEL_SWATCHES.find((swatch) => swatch.id === labelColors[label])?.badge ||
@@ -2536,7 +2536,7 @@ function LabelBadgeList({ labels }: { labels: string[] }) {
       {labels.map((label) => (
         <span
           key={label}
-          className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${badgeClass(label)}`}
+          className={`rounded-sm px-2 py-0.5 text-[11px] font-medium ${badgeClass(label)}`}
         >
           {label}
         </span>
@@ -2576,12 +2576,12 @@ function CustomLabelEditor({
     (label) => label.toLowerCase().includes(search.trim().toLowerCase()),
   );
   const fallbackColors = [
-    "bg-red-500 text-white",
-    "bg-emerald-300 text-emerald-950",
-    "bg-yellow-300 text-yellow-950",
-    "bg-blue-600 text-white",
-    "bg-violet-500 text-white",
-    "bg-cyan-300 text-cyan-950",
+    "bg-rose-50 text-rose-700",
+    "bg-emerald-50 text-emerald-700",
+    "bg-amber-50 text-amber-800",
+    "bg-blue-50 text-blue-700",
+    "bg-violet-50 text-violet-700",
+    "bg-cyan-50 text-cyan-700",
   ];
   const badgeClass = (label: string) =>
     LABEL_SWATCHES.find((swatch) => swatch.id === labelColors[label])?.badge ||
@@ -2617,13 +2617,13 @@ function CustomLabelEditor({
             selected.map((label) => (
               <span
                 key={label}
-                className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${badgeClass(label)}`}
+                className={`rounded-sm px-2 py-0.5 text-[11px] font-medium ${badgeClass(label)}`}
               >
                 {label}
               </span>
             ))
           ) : (
-            <span className="text-sm text-muted-foreground">Add labels</span>
+            <span className="inline-flex items-center gap-1 rounded-sm bg-blue-50 px-2 py-1 text-sm font-medium text-blue-700">Add labels</span>
           )}
         </div>
         <ChevronDown className="h-4 w-4 shrink-0 rotate-180 text-muted-foreground" />
@@ -2713,11 +2713,11 @@ function CustomLabelEditor({
                   className="flex w-full items-center justify-between rounded-md px-1.5 py-2 text-left hover:bg-muted"
                 >
                   <span
-                    className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${badgeClass(label)}`}
+                    className={`rounded-sm px-2 py-0.5 text-[11px] font-medium ${badgeClass(label)}`}
                   >
                     {label}
                   </span>
-                  {isSelected && <Check className="h-4 w-4 text-primary" />}
+                  {isSelected && <Check className="h-4 w-4 text-primary-emphasis" />}
                 </button>
               );
             })}
@@ -2734,7 +2734,7 @@ function CustomLabelEditor({
               setNewLabelColor("blue");
               setCreating(true);
             }}
-            className="flex w-full items-center gap-2 px-3 py-3 text-sm font-medium text-primary hover:bg-muted"
+            className="flex w-full items-center gap-2 px-3 py-3 text-sm font-medium text-primary-emphasis hover:bg-muted"
           >
             <Plus className="h-4 w-4" />
             Add label

@@ -92,28 +92,28 @@ function formatDealMoney(value: number, currency: string) {
 }
 
 const ORGANIZATION_LABEL_SWATCHES = [
-  { id: "blue", dot: "bg-blue-500", badge: "bg-blue-600 text-white" },
+  { id: "blue", dot: "bg-blue-200", badge: "bg-blue-50 text-blue-700" },
   {
     id: "mint",
-    dot: "bg-emerald-300",
-    badge: "bg-emerald-300 text-emerald-950",
+    dot: "bg-emerald-200",
+    badge: "bg-emerald-50 text-emerald-700",
   },
   {
     id: "yellow",
-    dot: "bg-yellow-400",
-    badge: "bg-yellow-300 text-yellow-950",
+    dot: "bg-amber-200",
+    badge: "bg-amber-50 text-amber-800",
   },
-  { id: "red", dot: "bg-red-500", badge: "bg-red-500 text-white" },
-  { id: "purple", dot: "bg-fuchsia-600", badge: "bg-fuchsia-600 text-white" },
-  { id: "gray", dot: "bg-gray-300", badge: "bg-gray-300 text-gray-900" },
-  { id: "brown", dot: "bg-amber-700", badge: "bg-amber-700 text-white" },
+  { id: "red", dot: "bg-rose-200", badge: "bg-rose-50 text-rose-700" },
+  { id: "purple", dot: "bg-violet-200", badge: "bg-violet-50 text-violet-700" },
+  { id: "gray", dot: "bg-slate-200", badge: "bg-slate-100 text-slate-700" },
+  { id: "brown", dot: "bg-stone-300", badge: "bg-stone-100 text-stone-700" },
   {
     id: "orange",
-    dot: "bg-orange-400",
-    badge: "bg-orange-400 text-orange-950",
+    dot: "bg-orange-200",
+    badge: "bg-orange-50 text-orange-700",
   },
-  { id: "slate", dot: "bg-slate-500", badge: "bg-slate-500 text-white" },
-  { id: "pink", dot: "bg-pink-400", badge: "bg-pink-400 text-pink-950" },
+  { id: "slate", dot: "bg-slate-300", badge: "bg-slate-100 text-slate-700" },
+  { id: "pink", dot: "bg-pink-200", badge: "bg-pink-50 text-pink-700" },
 ] as const;
 
 function sanitizeOrganizationHtml(value: string) {
@@ -232,7 +232,7 @@ function EditableOrganizationField({
             setDraft(value);
             setEditing(true);
           }}
-          className="flex min-h-9 items-center justify-between gap-2 rounded px-2 text-left text-sm hover:bg-muted/40"
+          className="flex min-h-9 items-center justify-between gap-2 rounded-none px-2 text-left text-sm hover:bg-muted/40"
         >
           <span className={value ? "break-words" : "text-muted-foreground"}>
             {value || "—"}
@@ -1165,7 +1165,7 @@ export function AccountDetailsPage() {
                 <button
                   type="button"
                   onClick={openLabels}
-                  className="flex items-center gap-3 text-sm font-medium text-primary"
+                  className="flex items-center gap-3 text-sm font-medium text-primary-emphasis"
                 >
                   <Tag className="h-4 w-4" />
                   {account.labels.length ? (
@@ -1178,7 +1178,7 @@ export function AccountDetailsPage() {
                         return (
                           <span
                             key={label}
-                            className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${color.badge}`}
+                            className={`rounded-sm px-2 py-0.5 text-[11px] font-medium ${color.badge}`}
                           >
                             {label}
                           </span>
@@ -1186,7 +1186,7 @@ export function AccountDetailsPage() {
                       })}
                     </span>
                   ) : (
-                    "Add labels"
+                    <span className="rounded-sm bg-blue-50 px-2 py-1 text-blue-700">Add labels</span>
                   )}
                 </button>
                 {labelsOpen && (
@@ -1277,15 +1277,15 @@ export function AccountDetailsPage() {
                                       : [...labels, label],
                                   )
                                 }
-                                className="flex w-full items-center justify-between rounded px-2 py-2 hover:bg-muted"
+                                className="flex w-full items-center justify-between rounded-none px-2 py-2 hover:bg-muted"
                               >
                                 <span
-                                  className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${color.badge}`}
+                                  className={`rounded-sm px-2 py-0.5 text-[11px] font-medium ${color.badge}`}
                                 >
                                   {label}
                                 </span>
                                 {selected && (
-                                  <Check className="h-4 w-4 text-primary" />
+                                  <Check className="h-4 w-4 text-primary-emphasis" />
                                 )}
                               </button>
                             );
@@ -1297,7 +1297,7 @@ export function AccountDetailsPage() {
                             setLabelDraft(labelSearch);
                             setNewLabelOpen(true);
                           }}
-                          className="flex w-full items-center gap-2 border-b px-4 py-3 text-sm font-medium text-primary hover:bg-muted"
+                          className="flex w-full items-center gap-2 border-b px-4 py-3 text-sm font-medium text-primary-emphasis hover:bg-muted"
                         >
                           <Plus className="h-4 w-4" />
                           Add label
@@ -1325,7 +1325,7 @@ export function AccountDetailsPage() {
                       .getElementById("organization-address-field")
                       ?.click()
                   }
-                  className="flex items-center gap-3 text-sm font-medium text-primary"
+                  className="flex items-center gap-3 text-sm font-medium text-primary-emphasis"
                 >
                   <MapPin className="h-4 w-4" />
                   {account.address || "Add address"}
@@ -1489,7 +1489,7 @@ export function AccountDetailsPage() {
                     <Link
                       key={contact.id}
                       to={`/dashboard/crm/contacts/${contact.id}`}
-                      className="flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+                      className="flex items-center gap-2 text-sm font-medium text-primary-emphasis hover:underline"
                     >
                       <UserRound className="h-4 w-4" />
                       {contact.name}
@@ -1533,7 +1533,7 @@ export function AccountDetailsPage() {
                   suppressContentEditableWarning
                   data-placeholder="Write a note…"
                   onInput={(event) => setNote(event.currentTarget.innerHTML)}
-                  className="min-h-36 max-h-96 overflow-y-auto p-5 text-[15px] leading-6 outline-none empty:before:text-muted-foreground empty:before:content-[attr(data-placeholder)] [&_a]:text-primary [&_a]:underline [&_img]:max-w-full [&_li]:ml-5 [&_ul]:list-disc"
+                  className="min-h-36 max-h-96 overflow-y-auto p-5 text-[15px] leading-6 outline-none empty:before:text-muted-foreground empty:before:content-[attr(data-placeholder)] [&_a]:text-primary-emphasis [&_a]:underline [&_img]:max-w-full [&_li]:ml-5 [&_ul]:list-disc"
                 />
                 <div className="relative flex flex-wrap items-center justify-between gap-3 border-t border-amber-200 bg-background/40 px-4 py-3 dark:border-amber-900/50">
                   {noteInsertKind && (
@@ -1780,7 +1780,7 @@ export function AccountDetailsPage() {
                           dangerouslySetInnerHTML={{
                             __html: sanitizeOrganizationHtml(item.content),
                           }}
-                          className="text-sm [&_a]:text-primary [&_a]:underline [&_li]:ml-5 [&_ul]:list-disc"
+                          className="text-sm [&_a]:text-primary-emphasis [&_a]:underline [&_li]:ml-5 [&_ul]:list-disc"
                         />
                       </div>
                     </div>
@@ -1809,7 +1809,7 @@ export function AccountDetailsPage() {
                         </div>
                         <div className="mt-1 flex flex-wrap gap-2 text-xs text-muted-foreground">
                           {item.priority && item.priority !== "none" && (
-                            <span className="rounded bg-red-600 px-1.5 py-0.5 text-[10px] uppercase text-white">
+                            <span className="rounded-none bg-red-600 px-1.5 py-0.5 text-[10px] uppercase text-white">
                               {item.priority}
                             </span>
                           )}
@@ -1886,7 +1886,7 @@ export function AccountDetailsPage() {
                                   )}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="truncate font-semibold text-primary hover:underline"
+                                  className="truncate font-semibold text-primary-emphasis hover:underline"
                                 >
                                   {item.fileName || item.title}
                                 </a>
@@ -1894,7 +1894,7 @@ export function AccountDetailsPage() {
                                 <button
                                   type="button"
                                   onClick={() => setEditingActivity(item)}
-                                  className="truncate text-left font-semibold hover:text-primary hover:underline"
+                                  className="truncate text-left font-semibold hover:text-primary-emphasis hover:underline"
                                 >
                                   {item.title || "Activity"}
                                 </button>
@@ -2049,7 +2049,7 @@ export function AccountDetailsPage() {
                             !isCompact &&
                             (isNote ? (
                               <div
-                                className="mt-2 text-sm [&_a]:text-primary [&_a]:underline [&_img]:max-w-full [&_li]:ml-5 [&_ul]:list-disc"
+                                className="mt-2 text-sm [&_a]:text-primary-emphasis [&_a]:underline [&_img]:max-w-full [&_li]:ml-5 [&_ul]:list-disc"
                                 dangerouslySetInnerHTML={{
                                   __html: sanitizeOrganizationHtml(
                                     item.content,
@@ -2062,7 +2062,7 @@ export function AccountDetailsPage() {
                           {item.opportunity && (
                             <Link
                               to={`/dashboard/crm/pipeline/${item.opportunity.id}`}
-                              className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+                              className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-primary-emphasis hover:underline"
                             >
                               {item.opportunity.title}
                             </Link>
@@ -2174,7 +2174,7 @@ export function AccountDetailsPage() {
                               <Link
                                 to={`/dashboard/crm/contacts/${contact.id}`}
                                 onClick={() => setPeopleDetailsOpen(false)}
-                                className="font-medium text-primary hover:underline"
+                                className="font-medium text-primary-emphasis hover:underline"
                               >
                                 {contact.name}
                               </Link>
@@ -2441,7 +2441,7 @@ export function AccountDetailsPage() {
                     onInput={(event) =>
                       setNoteEditDraft(event.currentTarget.innerHTML)
                     }
-                    className="min-h-32 rounded-md border border-amber-200 bg-amber-50/60 p-3 text-sm outline-none focus:ring-2 focus:ring-ring [&_a]:text-primary [&_a]:underline [&_li]:ml-5 [&_ul]:list-disc"
+                    className="min-h-32 rounded-md border border-amber-200 bg-amber-50/60 p-3 text-sm outline-none focus:ring-2 focus:ring-ring [&_a]:text-primary-emphasis [&_a]:underline [&_li]:ml-5 [&_ul]:list-disc"
                   />
                   <div className="mt-4 flex justify-end gap-2">
                     <Button

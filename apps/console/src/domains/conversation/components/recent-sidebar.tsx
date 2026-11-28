@@ -52,26 +52,26 @@ export function RecentConversationsSidebar() {
     const meta: Record<string, { label: string; style: string }> = {
       open: {
         label: "Open",
-        style: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25",
+        style: "bg-[#EDF4F0] text-[#245940] border-[#D3E4DA] dark:border-[#345947] dark:bg-[#263B30] dark:text-[#BDE3CB] before:bg-[#3B7A57]",
       },
       pending: {
         label: "Pending",
-        style: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/25",
+        style: "bg-[#FBF4E9] text-[#7C4A15] border-[#EAD9BD] dark:border-[#6A4C2A] dark:bg-[#433322] dark:text-[#F3D6A5] before:bg-[#B4691E]",
       },
       resolved: {
         label: "Resolved",
-        style: "bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/25",
+        style: "bg-[#EEF2F6] text-[#334E68] border-[#D8E0E8] dark:border-[#44586C] dark:bg-[#2C3946] dark:text-[#C4D8EA] before:bg-[#486581]",
       },
       closed: {
         label: "Closed",
-        style: "bg-muted text-muted-foreground border-border",
+        style: "bg-[#F2F0ED] text-[#57534E] border-[#E7E4DF] dark:border-[#514D48] dark:bg-[#35332F] dark:text-[#D1CCC5] before:bg-[#78716C]",
       },
     };
 
-    const current = meta[status.toLowerCase()] || { label: status, style: "bg-muted text-muted-foreground border-border" };
+    const current = meta[status.toLowerCase()] || { label: status, style: "bg-[#F2F0ED] text-[#57534E] border-[#E7E4DF] dark:border-[#514D48] dark:bg-[#35332F] dark:text-[#D1CCC5] before:bg-[#78716C]" };
 
     return (
-      <span className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-semibold border leading-none shrink-0 ${current.style}`}>
+      <span className={`inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold leading-none shrink-0 before:block before:size-[6px] before:rounded-full ${current.style}`}>
         {current.label}
       </span>
     );
@@ -80,7 +80,7 @@ export function RecentConversationsSidebar() {
   const getChannelBadge = (channel: string) => {
     const label = channel?.toLowerCase() === "widget" ? "web" : channel;
     return (
-      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/80 capitalize leading-none shrink-0">
+      <span className="inline-flex items-center gap-1 rounded-md border border-[#E7E4DF] bg-[#F1EFEC] dark:border-[#514D48] dark:bg-[#35332F] px-1.5 py-0.5 text-[10px] font-medium text-[#6B6661] dark:text-[#D1CCC5] capitalize leading-none shrink-0 [&_svg]:text-[#6B6661] dark:[&_svg]:text-[#D1CCC5]">
         {getChannelIcon(channel)}
         <span>{label}</span>
       </span>
@@ -107,7 +107,7 @@ export function RecentConversationsSidebar() {
         >
           <ChevronRight className="h-4 w-4" />
         </button>
-        
+
         <div className="flex-1 flex flex-col gap-3.5 items-center w-full overflow-y-auto px-2 scrollbar-none">
           {recents.map((conv) => {
             const initials = conv.visitorName
@@ -126,7 +126,7 @@ export function RecentConversationsSidebar() {
                   onClick={() => navigate(conversationUrl)}
                   className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold cursor-pointer border relative transition-all duration-200 hover:scale-105 active:scale-95 ${
                     isActive
-                      ? "bg-primary text-primary-foreground border-primary shadow-md ring-2 ring-primary/20"
+                      ? "bg-action-periwinkle text-[#24252a] border-action-periwinkle shadow-md ring-2 ring-primary/20"
                       : "bg-muted text-muted-foreground border-border hover:bg-muted/80"
                   }`}
                   title={`${conv.visitorName} (${conv.status || "open"})`}
@@ -134,16 +134,16 @@ export function RecentConversationsSidebar() {
                   {initials}
                 </button>
                 {/* Status Dot */}
-                <div 
+                <div
                   className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border border-background shadow-xs ${
                     conv.status === "open"
-                      ? "bg-emerald-500"
+                      ? "bg-[#3B7A57]"
                       : conv.status === "pending"
-                      ? "bg-amber-500"
+                      ? "bg-[#B4691E]"
                       : conv.status === "resolved"
-                      ? "bg-blue-500"
-                      : "bg-zinc-400"
-                  }`} 
+                      ? "bg-[#486581]"
+                      : "bg-[#78716C]"
+                  }`}
                   title={`Status: ${conv.status || "open"}`}
                 />
               </div>
@@ -155,10 +155,10 @@ export function RecentConversationsSidebar() {
   }
 
   return (
-    <div className="h-full w-[260px] flex flex-col rounded-lg border border-border bg-card shadow-sm transition-all duration-300 overflow-hidden">
+    <div className="h-full w-[260px] flex flex-col rounded-lg border border-[#E7E4DF] bg-white dark:border-[#45413C] dark:bg-[#242321] shadow-sm transition-all duration-300 overflow-hidden">
       {/* Header */}
-      <div className="h-14 px-4 border-b border-border flex items-center justify-between shrink-0 bg-card">
-        <h3 className="text-sm font-semibold text-foreground select-none">Recent Chats</h3>
+      <div className="h-12 px-4 border-b border-[#E7E4DF] dark:border-[#45413C] flex items-center justify-between shrink-0 bg-white dark:bg-[#242321]">
+        <div className="flex items-center gap-2"><h3 className="text-sm font-semibold text-foreground select-none">Recent Chats</h3><span className="rounded-md bg-[#F1EFEC] px-1.5 py-0.5 text-[10px] font-medium text-[#6B6661] dark:bg-[#35332F] dark:text-[#D1CCC5]">{recents.length}</span></div>
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => setIsCollapsed(true)}
@@ -197,44 +197,43 @@ export function RecentConversationsSidebar() {
               <button
                 key={conv._id}
                 onClick={() => navigate(conversationUrl)}
-                className={`w-full text-left flex items-start gap-3 p-3.5 transition-all border-b border-border/40 select-none cursor-pointer duration-200 relative ${
+                className={`w-full text-left flex items-start gap-3 border-b border-b-[#E7E4DF] border-l-2 p-3.5 transition-colors select-none cursor-pointer duration-200 dark:border-b-[#45413C] ${
                   isActive
-                    ? "bg-primary/[0.04] text-foreground"
-                    : "bg-transparent text-muted-foreground hover:bg-muted/20"
+                    ? "border-l-[#C84B31] bg-[#F6F5F2] text-foreground dark:bg-[#302D29]"
+                    : "border-l-transparent bg-transparent text-muted-foreground hover:bg-[#F6F5F2] dark:hover:bg-[#302D29]"
                 }`}
               >
-                {/* Active Indicator Line */}
-                {isActive && (
-                  <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-primary" />
-                )}
-
                  {/* Avatar */}
                 <div className="relative shrink-0">
-                  <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-semibold border transition-all duration-150 ${
-                    isActive 
-                      ? "bg-primary text-primary-foreground border-primary" 
-                      : "bg-muted text-muted-foreground border-border"
+                  <div className={`h-8 w-8 rounded-full flex items-center justify-center text-xs font-semibold transition-colors ${
+                    isActive
+                      ? "bg-[#FBF2F0] text-[#8C3523]"
+                      : "bg-[#F1EFEC] text-[#6B6661]"
                   }`}>
                     {initials}
                   </div>
+                  <span className="absolute -bottom-1 -right-1 flex size-3.5 items-center justify-center rounded-full border border-[#E7E4DF] bg-white text-[#6B6661] [&_svg]:size-2.5">{getChannelIcon(conv.channel)}</span>
                 </div>
 
                 {/* Info */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-1 mb-1">
-                    <p className="text-xs font-bold truncate text-foreground">
+                    <p className="truncate text-[13px] font-semibold text-[#1C1917] dark:text-[#F5F3F0]">
                       {conv.channel === "threads" ? conv.subject : conv.visitorName}
                     </p>
-                    <span className="text-[9px] text-muted-foreground/75 whitespace-nowrap">
+                    <span className="whitespace-nowrap text-[11px] tabular-nums text-[#6B6661] dark:text-[#C4BFB8]">
                       {formatRecentTime(conv.openedAt)}
                     </span>
                   </div>
-                  
+
+                  <p className="mb-1 truncate text-xs leading-normal text-[#6B6661] dark:text-[#D1CCC5]">
+                    {conv.lastMessage || "No messages yet"}
+                  </p>
                   {/* Source, Ticket and Status Row */}
-                  <div className="flex items-center gap-1.5 mb-1 flex-wrap">
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     {getChannelBadge(conv.channel)}
                     {conv.ticketId && (
-                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-semibold border bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/25 leading-none shrink-0">
+                      <span className="inline-flex items-center gap-1 rounded-md border border-[#E7E4DF] bg-[#F1EFEC] px-1.5 py-0.5 text-[10px] font-semibold text-[#1C1917] leading-none shrink-0 dark:border-[#514D48] dark:bg-[#35332F] dark:text-[#F5F3F0] [&_svg]:text-[#6B6661] dark:[&_svg]:text-[#D1CCC5]">
                         <Ticket className="h-2.5 w-2.5" />
                         {conv.ticketNumber || "Ticket"}
                       </span>
@@ -242,9 +241,6 @@ export function RecentConversationsSidebar() {
                     {getStatusBadge(conv.status)}
                   </div>
 
-                  <p className="text-[11px] text-muted-foreground truncate leading-normal">
-                    {conv.lastMessage || "No messages yet"}
-                  </p>
                 </div>
               </button>
             );

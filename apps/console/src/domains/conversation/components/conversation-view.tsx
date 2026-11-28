@@ -103,12 +103,12 @@ function parseMessageContentToHtml(content: string): string {
       // Inside form, parse input
       content = content.replace(
         /<interaone-input\s+name="([^"]+?)"\s+placeholder="([^"]+?)"\s*(?:\/)?>/g,
-        '<div class="mb-2"><label class="block text-[10px] font-semibold text-muted-foreground uppercase mb-1">$1</label><div class="w-full px-2.5 py-1.5 text-xs bg-muted/40 border border-border/80 rounded text-muted-foreground/80 select-none">$2</div></div>',
+        '<div class="mb-2"><label class="block text-[10px] font-semibold text-muted-foreground uppercase mb-1">$1</label><div class="w-full px-2.5 py-1.5 text-xs bg-muted/40 border border-border/80 rounded-none text-muted-foreground/80 select-none">$2</div></div>',
       );
       // Inside form, parse checkbox
       content = content.replace(
         /<interaone-checkbox\s+name="([^"]+?)">([\s\S]+?)<\/interaone-checkbox>/g,
-        '<div class="flex items-center gap-2 mb-2"><input type="checkbox" disabled class="rounded border-border text-primary pointer-events-none scale-90" /><span class="text-xs text-foreground/80">$2</span></div>',
+        '<div class="flex items-center gap-2 mb-2"><input type="checkbox" disabled class="rounded-none border-border text-primary-emphasis pointer-events-none scale-90" /><span class="text-xs text-foreground/80">$2</span></div>',
       );
       // Inside form, parse radio
       content = content.replace(
@@ -119,7 +119,7 @@ function parseMessageContentToHtml(content: string): string {
             .map(
               (opt: string) => `
         <div class="flex items-center gap-2">
-          <input type="radio" disabled class="text-primary pointer-events-none scale-90" />
+          <input type="radio" disabled class="text-primary-emphasis pointer-events-none scale-90" />
           <span class="text-xs text-foreground/80">${opt}</span>
         </div>
       `,
@@ -154,7 +154,7 @@ function parseMessageContentToHtml(content: string): string {
   // Parse stand-alone checkbox
   s = s.replace(
     /<interaone-checkbox\s+name="([^"]+?)">([\s\S]+?)<\/interaone-checkbox>/g,
-    '<div class="flex items-center gap-2 text-xs text-muted-foreground/90 my-2 select-none"><input type="checkbox" disabled class="rounded border-border text-primary scale-90" /><span>$2</span></div>',
+    '<div class="flex items-center gap-2 text-xs text-muted-foreground/90 my-2 select-none"><input type="checkbox" disabled class="rounded-none border-border text-primary-emphasis scale-90" /><span>$2</span></div>',
   );
 
   // Parse stand-alone radio
@@ -166,7 +166,7 @@ function parseMessageContentToHtml(content: string): string {
         .map(
           (opt: string) => `
       <div class="flex items-center gap-2">
-        <input type="radio" disabled class="text-primary scale-90" />
+        <input type="radio" disabled class="text-primary-emphasis scale-90" />
         <span>${opt}</span>
       </div>
     `,
@@ -184,13 +184,13 @@ function parseMessageContentToHtml(content: string): string {
   // Markdown: Code blocks
   s = s.replace(
     /```[\w]*\n?([\s\S]*?)```/g,
-    '<pre class="bg-muted p-2 rounded text-xs font-mono my-2 overflow-x-auto border border-border select-all">$1</pre>',
+    '<pre class="bg-muted p-2 rounded-none text-xs font-mono my-2 overflow-x-auto border border-border select-all">$1</pre>',
   );
 
   // Markdown: Inline code
   s = s.replace(
     /`([^`]+)`/g,
-    '<code class="bg-muted px-1.5 py-0.5 rounded text-[11px] font-mono border border-border/60">$1</code>',
+    '<code class="bg-muted px-1.5 py-0.5 rounded-none text-[11px] font-mono border border-border/60">$1</code>',
   );
 
   // Markdown: Bold + Italic
@@ -879,12 +879,12 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
     const isAgent = isAgentMessage(message);
 
     if (isAi) {
-      return "bg-violet-50/50 dark:bg-violet-950/20 border border-violet-100 dark:border-violet-900/40 text-foreground shadow-sm";
+      return "bg-blue-100 dark:bg-blue-900/40 text-foreground";
     }
     if (isAgent) {
-      return "bg-primary text-primary-foreground shadow-sm";
+      return "bg-blue-100 dark:bg-blue-900/40 text-foreground";
     }
-    return "bg-card border border-border text-foreground shadow-sm";
+    return "bg-[#eae9ed] dark:bg-slate-800 text-foreground";
   };
 
   const renderMessageHeader = (message: ConversationMessage) => {
@@ -894,7 +894,7 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
 
     if (isAi) {
       return (
-        <span className="flex items-center gap-1 text-[11px] font-semibold text-violet-600 dark:text-violet-400 select-none">
+        <span className="flex items-center gap-1 text-[11px] font-semibold text-blue-700 dark:text-blue-300 select-none">
           <Bot className="h-3.5 w-3.5" /> AI Assistant
         </span>
       );
@@ -902,7 +902,7 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
 
     if (isAgent) {
       return (
-        <span className="flex items-center gap-1 text-[11px] font-semibold text-primary-foreground/90 select-none">
+        <span className="flex items-center gap-1 text-[11px] font-semibold text-slate-600 dark:text-slate-200 select-none">
           <User className="h-3.5 w-3.5" />{" "}
           {message.metadata?.senderName || "Support"} (Agent)
         </span>
@@ -1148,7 +1148,7 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
             onClick={() => setActiveTab("chat")}
             className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors cursor-pointer ${
               activeTab === "chat"
-                ? "border-primary text-primary"
+                ? "border-primary text-primary-emphasis"
                 : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -1158,7 +1158,7 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
             onClick={() => setActiveTab("runs")}
             className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors cursor-pointer ${
               activeTab === "runs"
-                ? "border-primary text-primary"
+                ? "border-primary text-primary-emphasis"
                 : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -1186,7 +1186,7 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
                       }`}
                     >
                       <div
-                        className={`max-w-[70%] px-4 py-3 rounded-lg ${getBubbleClass(message)}`}
+                        className={`min-w-0 max-w-[85%] rounded-xl px-4 py-3 sm:max-w-[70%] ${getBubbleClass(message)}`}
                       >
                         <div className="flex justify-between items-center mb-1">
                           <div className="mr-4">
@@ -1211,7 +1211,7 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
               </div>
             )}
 
-            <div className="border-t border-border/70 bg-card px-4 py-3 text-slate-900 dark:text-zinc-100">
+            <div className="border-t border-border/70 bg-card px-4 py-3 text-foreground">
               <div className="overflow-visible">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-2">
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -1228,7 +1228,7 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
                       size="sm"
                       onClick={handleSuggestReply}
                       disabled={isSuggestLoading || messages.length === 0}
-                      className="border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-100 hover:text-violet-800 focus-visible:ring-violet-300 dark:border-violet-900/50 dark:bg-violet-950/30 dark:text-violet-400 dark:hover:bg-violet-900/40 dark:disabled:bg-violet-950/20 dark:disabled:text-violet-600 cursor-pointer"
+                      className="cursor-pointer rounded-xs border-0 bg-[#F1EFEC] text-[#1C1917] hover:bg-[#EAE7E2] hover:text-[#1C1917] focus-visible:ring-[#6B6661] dark:bg-[#35332F] dark:text-[#F5F3F0] dark:hover:bg-[#46433E] dark:hover:text-white [&_svg]:text-[#6B6661] dark:[&_svg]:text-[#D1CCC5]"
                     >
                       {isSuggestLoading ? (
                         <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
@@ -1243,7 +1243,7 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
                       size="sm"
                       onClick={() => handleDraftAssist("variations")}
                       disabled={isDraftAssistLoading || !newMessage.trim()}
-                      className="border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 hover:text-blue-800 focus-visible:ring-blue-300 disabled:bg-blue-50 disabled:text-blue-700 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-400 dark:hover:bg-blue-900/40 dark:disabled:bg-blue-950/20 dark:disabled:text-blue-600 cursor-pointer"
+                      className="cursor-pointer rounded-xs border-0 bg-[#F1EFEC] text-[#1C1917] hover:bg-[#EAE7E2] hover:text-[#1C1917] focus-visible:ring-[#6B6661] dark:bg-[#35332F] dark:text-[#F5F3F0] dark:hover:bg-[#46433E] dark:hover:text-white [&_svg]:text-[#6B6661] dark:[&_svg]:text-[#D1CCC5]"
                       title={
                         newMessage.trim()
                           ? "Generate draft variations"
@@ -1266,7 +1266,7 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
                       size="sm"
                       onClick={() => handleDraftAssist("reframe")}
                       disabled={isDraftAssistLoading || !newMessage.trim()}
-                      className="border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 hover:text-emerald-800 focus-visible:ring-emerald-300 disabled:bg-emerald-50 disabled:text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-400 dark:hover:bg-emerald-900/40 dark:disabled:bg-emerald-950/20 dark:disabled:text-emerald-600 cursor-pointer"
+                      className="cursor-pointer rounded-xs border-0 bg-[#F1EFEC] text-[#1C1917] hover:bg-[#EAE7E2] hover:text-[#1C1917] focus-visible:ring-[#6B6661] dark:bg-[#35332F] dark:text-[#F5F3F0] dark:hover:bg-[#46433E] dark:hover:text-white [&_svg]:text-[#6B6661] dark:[&_svg]:text-[#D1CCC5]"
                       title={
                         newMessage.trim()
                           ? "Reframe this draft"
@@ -1284,7 +1284,7 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
                     </Button>
                   </div>
                   {newMessage.trim() && (
-                    <span className="text-xs text-slate-600 dark:text-zinc-400">
+                    <span className="text-xs text-foreground dark:text-muted-foreground">
                       {newMessage.length} chars
                     </span>
                   )}
@@ -1321,7 +1321,7 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
                         <button
                           key={option}
                           type="button"
-                          className="w-full rounded-md border border-border bg-background px-3 py-2 text-left text-sm leading-5 text-foreground shadow-xs transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                          className="w-full rounded-md border border-border bg-background dark:bg-[#292724] px-3 py-2 text-left text-sm leading-5 text-foreground dark:text-[#F5F3F0] shadow-xs transition-colors hover:bg-muted dark:hover:bg-[#35332F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
                           onClick={() => {
                             setNewMessage(option);
                             setDraftAssistOptions([]);
@@ -1358,7 +1358,7 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
                         <button
                           key={suggestion}
                           type="button"
-                          className="min-h-10 w-full rounded-md border border-border bg-background px-3 py-2 text-left text-sm leading-5 text-foreground shadow-xs transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                          className="min-h-10 w-full rounded-md border border-border bg-background dark:bg-[#292724] px-3 py-2 text-left text-sm leading-5 text-foreground dark:text-[#F5F3F0] shadow-xs transition-colors hover:bg-muted dark:hover:bg-[#35332F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
                           onClick={() => {
                             setNewMessage(suggestion);
                             setTemplatePickerOpen(false);
@@ -1400,7 +1400,7 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
                                 {template.title}
                               </span>
                               {template.shortcut && (
-                                <span className="shrink-0 rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                                <span className="shrink-0 rounded-none border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground">
                                   {template.shortcut}
                                 </span>
                               )}
@@ -1416,7 +1416,7 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
                 )}
                 <div className="flex items-end gap-3 pt-3">
                   {/* Rounded text area wrapper */}
-                  <div className="flex-1 flex items-end bg-card border border-border/50 rounded-xl px-3.5 py-2 shadow-xs focus-within:ring-1 focus-within:ring-primary/20 focus-within:border-primary/30 transition-all duration-200">
+                  <div className="flex-1 flex items-end rounded-xl border border-border bg-card px-3.5 py-2 text-foreground shadow-xs transition-colors duration-200 focus-within:border-primary/50 focus-within:ring-1 focus-within:ring-primary/20">
                     <Textarea
                       ref={textareaRef}
                       value={newMessage}
@@ -1427,7 +1427,7 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
                           ? "Reply via email..."
                           : isThread ? "Reply in this thread…" : "Write a reply..."
                       }
-                      className="min-h-[76px] flex-1 resize-none cursor-text rounded-none border-0 bg-transparent p-0 shadow-none focus-visible:border-transparent focus-visible:ring-0 text-foreground placeholder:text-muted-foreground/60 text-sm leading-relaxed"
+                      className="min-h-[76px] flex-1 resize-none cursor-text rounded-none border-0 bg-transparent p-0 text-sm leading-relaxed text-foreground caret-foreground shadow-none placeholder:text-muted-foreground focus-visible:border-transparent focus-visible:ring-0 dark:text-foreground"
                       disabled={isLoading}
                     />
                   </div>
@@ -1443,7 +1443,7 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
                   </Button>
                 </div>
                 <div className="mt-1 flex justify-end">
-                  <span className="text-xs text-slate-600 dark:text-zinc-400">
+                  <span className="text-xs text-foreground dark:text-muted-foreground">
                     {isTicketReply
                       ? "Reply will be sent via email"
                       : isThread
@@ -1570,7 +1570,7 @@ function AgentRunsTab({ conversationId }: { conversationId: string }) {
                   {isSuccess ? (
                     <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0" />
                   ) : (
-                    <AlertCircle className="h-5 w-5 text-rose-500 shrink-0" />
+                    <AlertCircle className="h-5 w-5 text-destructive shrink-0" />
                   )}
                   <div className="min-w-0">
                     <p className="text-sm font-medium truncate text-foreground">
@@ -1613,7 +1613,7 @@ function AgentRunsTab({ conversationId }: { conversationId: string }) {
                         Status:{" "}
                       </span>
                       <span
-                        className={`font-semibold capitalize ${isSuccess ? "text-emerald-600" : "text-rose-600"}`}
+                        className={`font-semibold capitalize ${isSuccess ? "text-emerald-600" : "text-destructive"}`}
                       >
                         {run.status}
                       </span>
@@ -1641,7 +1641,7 @@ function AgentRunsTab({ conversationId }: { conversationId: string }) {
                   </div>
 
                   {!isSuccess && run.error && (
-                    <div className="text-xs bg-rose-50 border border-rose-100 text-rose-700 p-3 rounded-lg font-mono whitespace-pre-wrap">
+                    <div className="text-xs bg-destructive/10 border border-destructive/10 text-destructive p-3 rounded-lg font-mono whitespace-pre-wrap">
                       <span className="font-bold">Error:</span> {run.error}
                     </div>
                   )}
@@ -1678,11 +1678,11 @@ function AgentRunsTab({ conversationId }: { conversationId: string }) {
                                       {step.toolName}
                                     </span>
                                     {hasStepError ? (
-                                      <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-600 text-[10px] font-semibold border border-rose-100">
+                                      <span className="px-1.5 py-0.5 rounded-none bg-destructive/10 text-destructive text-[10px] font-semibold border border-destructive/10">
                                         Error
                                       </span>
                                     ) : (
-                                      <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-600 text-[10px] font-semibold border border-emerald-100">
+                                      <span className="px-1.5 py-0.5 rounded-none bg-emerald-50 text-emerald-600 text-[10px] font-semibold border border-emerald-100">
                                         Success
                                       </span>
                                     )}
@@ -1704,7 +1704,7 @@ function AgentRunsTab({ conversationId }: { conversationId: string }) {
                                 {isStepExpanded && (
                                   <div className="p-3 border-t border-border bg-muted/20 space-y-2 text-xs">
                                     {step.error && (
-                                      <div className="bg-rose-50 text-rose-700 p-2 rounded border border-rose-100 font-mono text-[11px]">
+                                      <div className="bg-destructive/10 text-destructive p-2 rounded-none border border-destructive/10 font-mono text-[11px]">
                                         <span className="font-bold">
                                           Execution Error:
                                         </span>{" "}
@@ -1715,7 +1715,7 @@ function AgentRunsTab({ conversationId }: { conversationId: string }) {
                                       <div className="font-semibold text-muted-foreground mb-1">
                                         Arguments:
                                       </div>
-                                      <pre className="p-2 rounded bg-muted/80 text-[11px] font-mono overflow-x-auto text-foreground">
+                                      <pre className="p-2 rounded-none bg-muted/80 text-[11px] font-mono overflow-x-auto text-foreground">
                                         {JSON.stringify(step.args, null, 2)}
                                       </pre>
                                     </div>
@@ -1724,7 +1724,7 @@ function AgentRunsTab({ conversationId }: { conversationId: string }) {
                                         <div className="font-semibold text-muted-foreground mb-1">
                                           Result:
                                         </div>
-                                        <pre className="p-2 rounded bg-muted/80 text-[11px] font-mono overflow-x-auto text-foreground">
+                                        <pre className="p-2 rounded-none bg-muted/80 text-[11px] font-mono overflow-x-auto text-foreground">
                                           {JSON.stringify(step.result, null, 2)}
                                         </pre>
                                       </div>

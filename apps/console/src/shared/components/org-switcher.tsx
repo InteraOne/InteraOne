@@ -108,20 +108,20 @@ export function OrgSwitcher({ isMinimized = false, onExpandSidebar }: OrgSwitche
   };
 
   const badgeColor: Record<string, string> = {
-    owner: "bg-primary/15 text-primary border-primary/30",
+    owner: "bg-[#FBF2F0] text-[#8C3523]",
     admin: "bg-secondary text-secondary-foreground border-border",
     agent: "bg-muted text-muted-foreground border-border",
   };
 
   if (loading) {
-    return <div className="animate-pulse h-10 bg-muted rounded-lg w-full"></div>;
+    return <div className="animate-pulse h-10 bg-sidebar-hover rounded-lg w-full"></div>;
   }
 
   // Show component even if we don't have org data - prevents blank UI
   if (!currentOrg && !storeOrg) {
     return (
       <div className="w-full p-2 text-center">
-        <p className="text-xs text-muted-foreground">No organization</p>
+        <p className="text-xs text-sidebar-foreground">No organization</p>
       </div>
     );
   }
@@ -145,15 +145,15 @@ export function OrgSwitcher({ isMinimized = false, onExpandSidebar }: OrgSwitche
           }
           setOpen((v) => !v);
         }}
-        className={`w-full flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-foreground bg-card hover:bg-accent border border-border transition-all duration-150 cursor-pointer ${isMinimized ? "justify-center" : "justify-between"}`}
+        className={`w-full flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-sidebar-foreground bg-sidebar-hover hover:bg-sidebar-accent hover:text-sidebar-accent-foreground border border-sidebar-border transition-all duration-150 cursor-pointer ${isMinimized ? "justify-center" : "justify-between"}`}
         title={isMinimized ? displayOrg.name : undefined}
       >
         <div className="flex items-center gap-2 overflow-hidden flex-1 min-w-0">
-          <Building2 size={14} className="text-primary shrink-0" />
+          <Building2 size={14} className="text-sidebar-primary shrink-0" />
           {!isMinimized && (
             <>
               <span className="truncate">{displayOrg.name}</span>
-              <span className={`text-[10px] px-1.5 py-0.5 rounded border font-semibold uppercase tracking-wide shrink-0 ${badgeColor[displayRole] || badgeColor.agent}`}>
+              <span className={`text-[10px] px-1.5 py-0.5 rounded-xs border-0 font-semibold uppercase tracking-wide shrink-0 ${badgeColor[displayRole] || badgeColor.agent}`}>
                 {displayRole}
               </span>
             </>
@@ -162,14 +162,14 @@ export function OrgSwitcher({ isMinimized = false, onExpandSidebar }: OrgSwitche
         {!isMinimized && (
           <ChevronDown
             size={14}
-            className={`text-muted-foreground transition-transform duration-200 shrink-0 ${open ? "rotate-180" : ""}`}
+            className={`text-sidebar-foreground transition-transform duration-200 shrink-0 ${open ? "rotate-180" : ""}`}
           />
         )}
       </button>
 
       {open && (
         <div className="absolute top-full left-0 mt-2 w-full rounded-xl bg-popover border border-border shadow-xl z-50 overflow-hidden">
-          <div className="p-1 max-h-75 overflow-y-auto">
+          <div className="max-h-75 overflow-y-auto p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <div className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               Your Organizations
             </div>
@@ -183,7 +183,7 @@ export function OrgSwitcher({ isMinimized = false, onExpandSidebar }: OrgSwitche
                 <p className="text-sm font-medium text-foreground truncate">{displayOrg.name}</p>
                 <p className="text-[11px] text-muted-foreground capitalize">{displayRole}</p>
               </div>
-              <Check size={14} className="text-primary shrink-0" />
+              <Check size={14} className="text-primary-emphasis shrink-0" />
             </div>
 
             {/* Other orgs */}
