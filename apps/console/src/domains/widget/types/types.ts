@@ -1,26 +1,20 @@
 export interface WidgetAppearanceSettings {
+  logoUrl?: string;
+  position?: "bottom-left" | "bottom-center" | "bottom-right";
   theme: "dark" | "light";
+  primaryColor?: string;
   welcomeMessage: string;
   pattern?:
-    | "none"
-    | "uiverse-alexruix"
-    | "dots"
-    | "grid"
-    | "island"
-    | "3d-cubes"
-    | "checkerboard"
-    | "hexagonal"
-    | "polka"
-    | "radial-stripes"
-    | "plaid"
-    | "diagonal-lines"
-    | "waves"
-    | "circuit"
-    | "blueprint"
-    | "carbon"
-    | "aurora"
-    | "confetti"
-    | "topography";
+    | "paper-sculpture"
+    | "architectural-forms"
+    | "conversation-canvas"
+    | "origami"
+    | "editorial-collage"
+    | "ink-and-grain"
+    | "digital-mosaic"
+    | "kinetic-ribbons"
+    | "constellation"
+    | "signature-emblem";
 }
 
 export interface WidgetBehaviorSettings {

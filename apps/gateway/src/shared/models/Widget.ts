@@ -9,30 +9,22 @@ export interface IWidget extends Document {
   displayName: string;
   logoUrl?: string;
   appearance: {
+    position?: "bottom-left" | "bottom-center" | "bottom-right";
     theme: "dark" | "light";
-    // primaryColor removed, using theme only
+    primaryColor?: string;
     welcomeMessage: string;
     logoUrl?: string;
     pattern?:
-      | "none"
-      | "uiverse-alexruix"
-      | "dots"
-      | "grid"
-      | "island"
-      | "3d-cubes"
-      | "checkerboard"
-      | "hexagonal"
-      | "polka"
-      | "radial-stripes"
-      | "plaid"
-      | "diagonal-lines"
-      | "waves"
-      | "circuit"
-      | "blueprint"
-      | "carbon"
-      | "aurora"
-      | "confetti"
-      | "topography";
+      | "paper-sculpture"
+      | "architectural-forms"
+      | "conversation-canvas"
+      | "origami"
+      | "editorial-collage"
+      | "ink-and-grain"
+      | "digital-mosaic"
+      | "kinetic-ribbons"
+      | "constellation"
+      | "signature-emblem";
   };
   // backgroundColor removed, using theme only
   behavior: {
@@ -106,8 +98,13 @@ const WidgetSchema = new Schema<IWidget>(
     displayName: { type: String, required: true },
     logoUrl: { type: String, required: false, default: "" },
     appearance: {
+      position: {
+        type: String,
+        enum: ["bottom-left", "bottom-center", "bottom-right"],
+        default: DEFAULT_WIDGET_CONFIG.appearance.position,
+      },
       theme: { type: String, enum: ["dark", "light"], default: "dark" },
-      // primaryColor removed, using theme only
+      primaryColor: { type: String, default: DEFAULT_WIDGET_CONFIG.appearance.primaryColor },
       welcomeMessage: {
         type: String,
         default: DEFAULT_WIDGET_CONFIG.appearance.welcomeMessage,
@@ -116,25 +113,16 @@ const WidgetSchema = new Schema<IWidget>(
       pattern: {
         type: String,
         enum: [
-          "none",
-          "uiverse-alexruix",
-          "dots",
-          "grid",
-          "island",
-          "3d-cubes",
-          "checkerboard",
-          "hexagonal",
-          "polka",
-          "radial-stripes",
-          "plaid",
-          "diagonal-lines",
-          "waves",
-          "circuit",
-          "blueprint",
-          "carbon",
-          "aurora",
-          "confetti",
-          "topography",
+          "paper-sculpture",
+          "architectural-forms",
+          "conversation-canvas",
+          "origami",
+          "editorial-collage",
+          "ink-and-grain",
+          "digital-mosaic",
+          "kinetic-ribbons",
+          "constellation",
+          "signature-emblem",
         ],
         default: DEFAULT_WIDGET_CONFIG.appearance.pattern,
       },

@@ -1,7 +1,5 @@
 import { parseMarkdown } from "./utils/markdown";
 import { PROTO_VERSION, state } from "./config";
-import { INTERAONE_LOGO_SVG } from "../shared/assets";
-export { INTERAONE_LOGO_SVG };
 
 // ── Pegtop 3D loader ─────────────────────────────────────────────────────────
 
@@ -154,7 +152,6 @@ export const elements = {
   welcomeScreen: document.getElementById("welcomeScreen"),
   greetingTitle: document.getElementById("vx-greeting"),
   greetingSubtext: document.getElementById("vx-subtext"),
-  brandAvatar: document.getElementById("vx-avatar"),
   suggestionsContainer: document.getElementById("suggestions"),
   messagesContainer: document.getElementById("messagesContainer"),
   messageInput: document.getElementById("messageInput") as HTMLTextAreaElement,
@@ -278,8 +275,8 @@ export function showAgentConnectedCard(name: string) {
 
 export function adjustTextareaHeight() {
   if (!elements.messageInput) return;
-  elements.messageInput.style.height = "100%";
-  elements.messageInput.style.maxHeight = "100%";
+  elements.messageInput.style.height = "22px";
+  elements.messageInput.style.maxHeight = "22px";
 }
 
 function reportConversationState(started: boolean) {
@@ -418,11 +415,7 @@ export function renderAgentResponseIcon(senderName?: string) {
       </div>
     `;
   }
-  return `
-    <div class="agent-response-icon" aria-hidden="true">
-      ${INTERAONE_LOGO_SVG}
-    </div>
-  `;
+  return "";
 }
 
 export function addMessage(

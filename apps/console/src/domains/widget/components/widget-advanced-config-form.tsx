@@ -31,6 +31,7 @@ import {
   useWidgetDomains,
 } from "../hooks";
 import { toast } from "sonner";
+import { storageApi } from "@/shared/lib/storage.api";
 import type { CreateWidgetData } from "../types";
 import { Label } from "@/shared/ui/label";
 import { DeleteConfirmDialog } from "@/shared/components/delete-confirm-dialog";
@@ -198,6 +199,7 @@ export function WidgetAdvancedConfigForm({
   isQuotaExhausted = false,
 }: WidgetAdvancedConfigFormProps) {
   const [activeTab, setActiveTab] = useState<TabId>("appearance");
+  const [isLogoUploading, setIsLogoUploading] = useState(false);
   const [pageRuleInput, setPageRuleInput] = useState("");
   const [pageRuleError, setPageRuleError] = useState("");
   const [newDomain, setNewDomain] = useState("");
@@ -223,6 +225,36 @@ export function WidgetAdvancedConfigForm({
 
   const updateAppearance = (field: keyof CreateWidgetData["appearance"], value: string) =>
     onChange({ ...formData, appearance: { ...formData.appearance, [field]: value } });
+
+  const uploadWidgetLogo = async (file?: File) => {
+    if (!file) return;
+    const isSvg = file.type === "image/svg+xml" || /\.svg$/i.test(file.name);
+    if (!isSvg && !["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      toast.error("Choose a PNG, JPEG, WebP, or SVG logo.");
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error("Logo must be 2 MB or smaller.");
+      return;
+    }
+    setIsLogoUploading(true);
+    try {
+      let logoUrl: string;
+      if (isSvg) {
+        logoUrl = await storageApi.uploadWidgetSvgLogo(file);
+      } else {
+        const { data } = await storageApi.generatePresignedUploadUrl(file.name, file.type, 3600);
+        await storageApi.uploadFileWithPresignedUrl(data.uploadUrl, file);
+        logoUrl = storageApi.getProxyFileUrl(data.fileKey);
+      }
+      updateAppearance("logoUrl", logoUrl);
+      toast.success("Logo uploaded. Save the widget configuration to use it.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Logo upload failed.");
+    } finally {
+      setIsLogoUploading(false);
+    }
+  };
 
   const updateBehavior = (
     field: keyof CreateWidgetData["behavior"],
@@ -367,9 +399,76 @@ export function WidgetAdvancedConfigForm({
           />
         </FieldRow>
 
+        <FieldRow label="Brand Color" htmlFor="widgetBrandColor">
+          <div className="flex items-center gap-3">
+            <Input
+              id="widgetBrandColor"
+              type="color"
+              value={/^#[0-9a-fA-F]{6}$/.test(formData.appearance.primaryColor || "") ? formData.appearance.primaryColor : "#F46D50"}
+              onChange={(e) => updateAppearance("primaryColor", e.target.value)}
+              className="h-10 w-14 cursor-pointer rounded-lg p-1"
+            />
+            <span className="text-sm text-muted-foreground">{formData.appearance.primaryColor || "#F46D50"}</span>
+          </div>
+        </FieldRow>
+
+        <FieldRow label="Widget Position">
+          <div className="grid grid-cols-3 gap-2" role="group" aria-label="Widget position">
+            {([
+              { value: "bottom-left", label: "Left", align: "justify-start" },
+              { value: "bottom-center", label: "Center", align: "justify-center" },
+              { value: "bottom-right", label: "Right", align: "justify-end" },
+            ] as const).map(({ value, label, align }) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={(formData.appearance.position || "bottom-center") === value}
+                onClick={() => updateAppearance("position", value)}
+                className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer ${
+                  (formData.appearance.position || "bottom-center") === value
+                    ? "border-primary/50 bg-primary/5 text-foreground"
+                    : "border-border/60 bg-background text-muted-foreground hover:border-border hover:text-foreground"
+                }`}
+              >
+                <span className={`flex h-6 w-11 shrink-0 items-end ${align} rounded border border-current/20 p-1`} aria-hidden="true">
+                  <span className="h-1.5 w-4 rounded-full bg-current" />
+                </span>
+                {label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">Places the launcher and open chat along the bottom of the page.</p>
+        </FieldRow>
+
+        <FieldRow label="Widget Logo" htmlFor="widgetLogo">
+          <div className="flex items-center gap-3">
+            {formData.appearance.logoUrl && (
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border bg-background p-1.5">
+                <img src={formData.appearance.logoUrl} alt="Current widget logo" className="h-full w-full object-contain" />
+              </div>
+            )}
+            <Input
+              id="widgetLogo"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/svg+xml"
+              disabled={isLogoUploading}
+              onChange={(event) => {
+                void uploadWidgetLogo(event.target.files?.[0]);
+                event.target.value = "";
+              }}
+              className="max-w-xs cursor-pointer"
+            />
+            {isLogoUploading && <Loader2 className="h-4 w-4 animate-spin" aria-label="Uploading logo" />}
+            {formData.appearance.logoUrl && (
+              <Button type="button" variant="outline" size="sm" onClick={() => updateAppearance("logoUrl", "")}>Remove</Button>
+            )}
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">Shown only in the outer input box. Leave empty for no logo. PNG, JPEG, WebP, or SVG up to 2 MB.</p>
+        </FieldRow>
+
         <FieldRow label="Background Pattern" htmlFor="backgroundPattern">
           <Select
-            value={formData.appearance.pattern || "aurora"}
+            value={formData.appearance.pattern && ['paper-sculpture', 'architectural-forms', 'conversation-canvas', 'origami', 'editorial-collage', 'ink-and-grain', 'digital-mosaic', 'kinetic-ribbons', 'constellation', 'signature-emblem'].includes(formData.appearance.pattern) ? formData.appearance.pattern : "paper-sculpture"}
             onValueChange={(value) => updateAppearance("pattern", value)}
           >
             <SelectTrigger
@@ -385,25 +484,16 @@ export function WidgetAdvancedConfigForm({
               avoidCollisions={false}
               className="max-h-72 shadow-none"
             >
-              <SelectItem value="none">None</SelectItem>
-              <SelectItem value="uiverse-alexruix">Geometric Pattern (Alexruix)</SelectItem>
-              <SelectItem value="dots">Dotted Pattern</SelectItem>
-              <SelectItem value="grid">Grid Pattern</SelectItem>
-              <SelectItem value="island">Island Noise</SelectItem>
-              <SelectItem value="3d-cubes">3D Cubes (Conic)</SelectItem>
-              <SelectItem value="checkerboard">Checkerboard</SelectItem>
-              <SelectItem value="hexagonal">Hexagonal Triangles</SelectItem>
-              <SelectItem value="polka">Purple Polka Dots</SelectItem>
-              <SelectItem value="radial-stripes">Radial Stripes</SelectItem>
-              <SelectItem value="plaid">Plaid Grid</SelectItem>
-              <SelectItem value="diagonal-lines">Diagonal Lines</SelectItem>
-              <SelectItem value="waves">Waves</SelectItem>
-              <SelectItem value="circuit">Circuit Board</SelectItem>
-              <SelectItem value="blueprint">Blueprint Grid</SelectItem>
-              <SelectItem value="carbon">Carbon Weave</SelectItem>
-              <SelectItem value="aurora">Aurora Glow</SelectItem>
-              <SelectItem value="confetti">Confetti Dots</SelectItem>
-              <SelectItem value="topography">Topography Lines</SelectItem>
+              <SelectItem value="paper-sculpture">Paper Sculpture</SelectItem>
+              <SelectItem value="architectural-forms">Architectural Forms</SelectItem>
+              <SelectItem value="conversation-canvas">Conversation Canvas</SelectItem>
+              <SelectItem value="origami">Origami</SelectItem>
+              <SelectItem value="editorial-collage">Editorial Collage</SelectItem>
+              <SelectItem value="ink-and-grain">Ink & Grain</SelectItem>
+              <SelectItem value="digital-mosaic">Digital Mosaic</SelectItem>
+              <SelectItem value="kinetic-ribbons">Kinetic Ribbons</SelectItem>
+              <SelectItem value="constellation">Constellation</SelectItem>
+              <SelectItem value="signature-emblem">Signature Emblem</SelectItem>
             </SelectContent>
           </Select>
         </FieldRow>

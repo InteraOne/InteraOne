@@ -14,7 +14,7 @@ export interface WidgetConfig {
   /** Optional explicit CDN origin (inferred from script src when absent). */
   cdnUrl?: string;
   /** Floating button position */
-  position?: 'bottom-right' | 'bottom-left';
+  position?: 'bottom-right' | 'bottom-center' | 'bottom-left';
   /** Override button accent color */
 
   /** Render the chat as a full-page experience instead of a floating dock. */
@@ -37,9 +37,10 @@ export interface WidgetConfig {
 }
 
 export interface WidgetServerAppearanceConfig {
+  logoUrl?: string;
   primaryColor?: string;
   textColor?: string;
-  position?: "bottom-right" | "bottom-left";
+  position?: "bottom-right" | "bottom-center" | "bottom-left";
   launcherText?: string;
   welcomeMessage?: string;
   pattern?: string;

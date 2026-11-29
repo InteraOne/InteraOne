@@ -13,11 +13,11 @@
   --vx-control-border: rgba(255, 255, 255, 0.12);
   --vx-control-muted: rgba(244, 244, 245, 0.58);
   --vx-form-surface: rgba(255, 255, 255, 0.035);
-  --vx-composer-bg: rgba(32, 32, 35, 0.96);
-  --vx-composer-border: rgba(255, 255, 255, 0.12);
-  --vx-composer-text: #f4f4f5;
-  --vx-composer-placeholder: rgba(244, 244, 245, 0.46);
-  --vx-composer-shadow: 0 12px 32px rgba(0, 0, 0, 0.26);
+  --vx-composer-bg: #f4f2f1;
+  --vx-composer-border: rgba(38, 38, 42, 0.1);
+  --vx-composer-text: #29292d;
+  --vx-composer-placeholder: #8e8c98;
+  --vx-composer-shadow: none;
   --font-sans: "DM Sans", Arial, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 }
@@ -34,11 +34,11 @@
   --vx-control-border: rgba(15, 23, 42, 0.13);
   --vx-control-muted: rgba(15, 23, 42, 0.55);
   --vx-form-surface: rgba(255, 255, 255, 0.78);
-  --vx-composer-bg: rgba(255, 255, 255, 0.97);
-  --vx-composer-border: rgba(148, 163, 184, 0.32);
-  --vx-composer-text: #1f2933;
-  --vx-composer-placeholder: rgba(31, 41, 51, 0.48);
-  --vx-composer-shadow: 0 12px 30px rgba(15, 23, 42, 0.1);
+  --vx-composer-bg: #f4f2f1;
+  --vx-composer-border: rgba(38, 38, 42, 0.1);
+  --vx-composer-text: #29292d;
+  --vx-composer-placeholder: #8e8c98;
+  --vx-composer-shadow: none;
 }
 
 .dark-theme {
@@ -53,11 +53,11 @@
   --vx-control-border: rgba(255, 255, 255, 0.12);
   --vx-control-muted: rgba(244, 244, 245, 0.58);
   --vx-form-surface: rgba(255, 255, 255, 0.035);
-  --vx-composer-bg: rgba(32, 32, 35, 0.96);
-  --vx-composer-border: rgba(255, 255, 255, 0.12);
-  --vx-composer-text: #f4f4f5;
-  --vx-composer-placeholder: rgba(244, 244, 245, 0.46);
-  --vx-composer-shadow: 0 12px 32px rgba(0, 0, 0, 0.26);
+  --vx-composer-bg: #f4f2f1;
+  --vx-composer-border: rgba(38, 38, 42, 0.1);
+  --vx-composer-text: #29292d;
+  --vx-composer-placeholder: #8e8c98;
+  --vx-composer-shadow: none;
 }
 
 .light-theme .widget-app {
@@ -69,27 +69,30 @@
 }
 
 .light-theme .suggestion-btn {
-  background: #ffffff;
-  border-color: rgba(15, 23, 42, 0.1);
-  color: #172033;
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(56, 32, 27, 0.16);
+  color: #282320;
+  box-shadow: 0 8px 24px rgba(56, 32, 27, 0.07), inset 0 1px rgba(255, 255, 255, 0.72);
 }
 
 .light-theme .suggestion-btn:hover {
-  background: #ffffff;
-  border-color: rgba(99, 102, 241, 0.28);
-  color: #0f172a;
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.1);
+  background: rgba(255, 255, 255, 0.82);
+  border-color: rgba(200, 75, 49, 0.28);
+  color: #38201b;
+  box-shadow: 0 10px 24px rgba(56, 32, 27, 0.11);
 }
 
 .light-theme .suggestion-btn::before {
-  background: rgba(99, 102, 241, 0.08);
-  border-color: rgba(99, 102, 241, 0.14);
-  color: #4f46e5;
+  border-color: rgba(56, 32, 27, 0.18);
+  color: #a94733;
 }
 
 .light-theme .suggestion-btn::after {
   color: rgba(15, 23, 42, 0.42);
+}
+.light-theme .suggestion-btn:hover::before {
+  border-color: rgba(56, 32, 27, 0.18);
+  color: #a94733;
 }
 
 .light-theme .message-bubble {
@@ -107,35 +110,8 @@
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 
-.light-theme .chat-input-box {
-  background: rgba(255, 255, 255, 0.96);
-  border: 0;
-  box-shadow: 0 14px 38px rgba(15, 23, 42, 0.2), 0 0 0 1px rgba(148, 163, 184, 0.36), 0 0 30px rgba(159, 184, 217, 0.34), 0 0 54px rgba(228, 161, 127, 0.18);
-}
-
-.light-theme .send-btn {
-  background: linear-gradient(135deg, #e4a17f 0%, #9fb8d9 58%, #8397bf 100%);
-  border: 0;
-  color: #ffffff;
-  box-shadow: 0 10px 22px rgba(91, 112, 143, 0.24);
-}
-
-.light-theme .send-btn:hover:not(:disabled) {
-  filter: brightness(1.03);
-}
-
-
 .light-theme .input-area {
   background: var(--vx-bg);
-}
-
-.light-theme .chat-input-box {
-  border: 0;
-}
-
-.light-theme .chat-input-box:focus-within {
-  border-color: transparent;
-  box-shadow: 0 14px 38px rgba(15, 23, 42, 0.2), 0 0 0 1px rgba(148, 163, 184, 0.36), 0 0 30px rgba(159, 184, 217, 0.34), 0 0 54px rgba(228, 161, 127, 0.18);
 }
 
 .light-theme .watermark {
@@ -929,337 +905,52 @@ body {
   gap: 24px;
 }
 
-/* Base Wavy Mask for all patterns */
-.welcome-container[class*="pattern-"]::before,
-.welcome-container[class*="pattern-"]::after {
-  content: "";
+/* Each illustration uses the live brand color, with quiet paper and ink tones. */
+.widget-pattern-art {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 65%;
-  pointer-events: none;
   z-index: 0;
-  -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'><defs><linearGradient id='g' x1='0%' y1='0%' x2='0%' y2='100%'><stop offset='40%' stop-color='%23000' stop-opacity='1'/><stop offset='100%' stop-color='%23000' stop-opacity='0'/></linearGradient></defs><path d='M0,0 V90 Q300,105 600,90 T1200,90 V0 Z' fill='url(%23g)'/></svg>");
-  mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'><defs><linearGradient id='g' x1='0%' y1='0%' x2='0%' y2='100%'><stop offset='40%' stop-color='%23000' stop-opacity='1'/><stop offset='100%' stop-color='%23000' stop-opacity='0'/></linearGradient></defs><path d='M0,0 V90 Q300,105 600,90 T1200,90 V0 Z' fill='url(%23g)'/></svg>");
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
+  top: 0;
+  right: 0;
+  width: min(100%, 420px);
+  height: 300px;
+  pointer-events: none;
+  overflow: hidden;
+  color: var(--vx-accent, #f46d50);
+  --art-face: color-mix(in srgb, currentColor 34%, var(--vx-bg));
+  --art-mid: color-mix(in srgb, currentColor 55%, var(--vx-bg));
+  --art-deep: color-mix(in srgb, currentColor 69%, var(--vx-bg));
+  --art-soft: color-mix(in srgb, currentColor 20%, var(--vx-bg));
+  --art-highlight: color-mix(in srgb, white 42%, var(--vx-bg));
+  --art-ink: color-mix(in srgb, currentColor 52%, var(--vx-text));
+  opacity: .62;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 100%);
 }
-
-.welcome-container.pattern-uiverse-alexruix::before {
-  --size: 80px; /* control the size */
-  --color: #fefae0;
-  --l: var(--color) 20%, #0000 0;
-  --bg: 35%, #606c38 0 45%, var(--color) 0;
-  background: linear-gradient(45deg, var(--l) 45%, var(--color) 0 70%, #0000 0),
-    linear-gradient(-45deg, var(--l) var(--bg) 70%, #0000 0),
-    linear-gradient(45deg, var(--color) var(--bg));
-  background-size: var(--size) var(--size);
-  opacity: 0.35; /* intense geometry pattern */
+.light-theme .widget-pattern-art {
+  opacity: .77;
+  --art-face: color-mix(in srgb, currentColor 25%, white);
+  --art-mid: color-mix(in srgb, currentColor 42%, white);
+  --art-deep: color-mix(in srgb, currentColor 57%, white);
+  --art-soft: color-mix(in srgb, currentColor 14%, white);
+  --art-highlight: #fffdfa;
+  --art-ink: color-mix(in srgb, currentColor 63%, #524138);
 }
-
-.light-theme .welcome-container.pattern-uiverse-alexruix::before {
-  opacity: 0.22; /* softer but visible in light mode */
+.widget-pattern-art svg { display: block; width: 100%; height: 100%; }
+.widget-pattern-art .art-shadow { filter: drop-shadow(0 9px 8px rgba(0,0,0,.14)); }
+.light-theme .widget-pattern-art .art-shadow { filter: drop-shadow(0 8px 8px rgba(65,39,29,.18)); }
+.widget-pattern-art .art-face { fill: var(--art-face); }
+.widget-pattern-art .art-mid { fill: var(--art-mid); }
+.widget-pattern-art .art-deep { fill: var(--art-deep); }
+.widget-pattern-art .art-soft { fill: var(--art-soft); }
+.widget-pattern-art .art-highlight-fill { fill: var(--art-highlight); opacity: .53; }
+.widget-pattern-art .art-highlight { fill: none; stroke: var(--art-highlight); stroke-width: 2; opacity: .62; }
+.widget-pattern-art .art-hairline { fill: none; stroke: currentColor; stroke-width: 1.2; opacity: .37; }
+.widget-pattern-art .art-ink { fill: none; stroke: var(--art-ink); stroke-width: 2; stroke-linecap: round; opacity: .46; }
+.widget-pattern-art .art-dot { fill: currentColor; opacity: .7; }
+@media (max-width: 440px) {
+  .widget-pattern-art { right: -55px; opacity: .49; }
+  .light-theme .widget-pattern-art { opacity: .63; }
 }
-
-.welcome-container.pattern-dots::before {
-  opacity: 0.65; /* intense dots pattern */
-  background-image: radial-gradient(rgba(255, 255, 255, 0.45) 1.5px, transparent 1.5px);
-  background-size: 24px 24px;
-}
-
-.light-theme .welcome-container.pattern-dots::before {
-  background-image: radial-gradient(rgba(15, 23, 42, 0.35) 1.5px, transparent 1.5px);
-  opacity: 0.55;
-}
-
-.welcome-container.pattern-grid::before {
-  opacity: 0.6; /* intense grid pattern */
-  background-image: 
-    linear-gradient(to right, rgba(255, 255, 255, 0.22) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.22) 1px, transparent 1px);
-  background-size: 30px 30px;
-}
-
-.light-theme .welcome-container.pattern-grid::before {
-  background-image: 
-    linear-gradient(to right, rgba(15, 23, 42, 0.15) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(15, 23, 42, 0.15) 1px, transparent 1px);
-  opacity: 0.5;
-}
-
-.welcome-container.pattern-island::before {
-  opacity: 0.75; /* intense island noise */
-  background: rgb(52, 65, 73);
-  filter: url(#octave1) brightness(2.2) contrast(1.2);
-}
-
-.light-theme .welcome-container.pattern-island::before {
-  background: rgb(226, 232, 240);
-  filter: url(#octave1) brightness(1.2) contrast(0.9);
-  opacity: 0.85;
-}
-
-.welcome-container.pattern-3d-cubes::before {
-  opacity: 0.35; /* intense 3D cubes */
-  --u: 3.5px;
-  --c1: #ededee;
-  --c2: #000000;
-  --c3: #1e1e1e;
-  --gp: 50% / calc(var(--u) * 16.9) calc(var(--u) * 12.8);
-  background: conic-gradient(from 122deg at 50% 85.15%, var(--c2) 0 58deg, var(--c3) 0 116deg, #fff0 0 100%) var(--gp),
-    conic-gradient(from 122deg at 50% 72.5%, var(--c1) 0 116deg, #fff0 0 100%) var(--gp),
-    conic-gradient(from 58deg at 82.85% 50%, var(--c3) 0 64deg, #fff0 0 100%) var(--gp),
-    conic-gradient(from 58deg at 66.87% 50%, var(--c1) 0 64deg, var(--c2) 0 130deg, #fff0 0 100%) var(--gp),
-    conic-gradient(from 238deg at 17.15% 50%, var(--c2) 0 64deg, #fff0 0 100%) var(--gp),
-    conic-gradient(from 172deg at 33.13% 50%, var(--c3) 0 66deg, var(--c1) 0 130deg, #fff0 0 100%) var(--gp),
-    linear-gradient(98deg, var(--c3) 0 15%, #fff0 calc(15% + 1px) 100%) var(--gp),
-    linear-gradient(-98deg, var(--c2) 0 15%, #fff0 calc(15% + 1px) 100%) var(--gp),
-    conic-gradient(from -58deg at 50.25% 14.85%, var(--c3) 0 58deg, var(--c2) 0 116deg, #fff0 0 100%) var(--gp),
-    conic-gradient(from -58deg at 50% 28.125%, var(--c1) 0 116deg, #fff0 0 100%) var(--gp),
-    linear-gradient(90deg, var(--c2) 0 50%, var(--c3) 0 100%) var(--gp);
-}
-
-.light-theme .welcome-container.pattern-3d-cubes::before {
-  --c1: #ffffff;
-  --c2: #d8d8d8;
-  --c3: #b0b0b0;
-  opacity: 0.45;
-}
-
-.welcome-container.pattern-checkerboard::before {
-  opacity: 0.28; /* intense checkerboard */
-  background: linear-gradient(45deg, rgba(255,255,255,0.15) 25%, transparent 25%),
-    linear-gradient(-135deg, rgba(255,255,255,0.15) 25%, transparent 25%, transparent 75%, rgba(255,255,255,0.15) 75%, rgba(255,255,255,0.15));
-  background-size: 40px 40px;
-}
-
-.light-theme .welcome-container.pattern-checkerboard::before {
-  background: linear-gradient(45deg, rgba(0,0,0,0.06) 25%, transparent 25%),
-    linear-gradient(-135deg, rgba(0,0,0,0.06) 25%, transparent 25%, transparent 75%, rgba(0,0,0,0.06) 75%, rgba(0,0,0,0.06));
-  background-size: 40px 40px;
-  opacity: 0.38;
-}
-
-.welcome-container.pattern-hexagonal::before {
-  opacity: 0.24; /* intense hexagonal */
-  --s: 150px;
-  --c1: #1d1d1d;
-  --c2: #4e4f51;
-  --c3: #3c3c3c;
-  background: repeating-conic-gradient(from 30deg, #0000 0 120deg, var(--c3) 0 180deg) calc(0.5 * var(--s)) calc(0.5 * var(--s) * 0.577),
-    repeating-conic-gradient(from 30deg, var(--c1) 0 60deg, var(--c2) 0 120deg, var(--c3) 0 180deg);
-  background-size: var(--s) calc(var(--s) * 0.577);
-}
-
-.light-theme .welcome-container.pattern-hexagonal::before {
-  --c1: #f3f3f3;
-  --c2: #e0e0e0;
-  --c3: #cdcdcd;
-  opacity: 0.35;
-}
-
-.welcome-container.pattern-polka::before {
-  opacity: 0.55; /* intense polka */
-  background-image: repeating-radial-gradient(rgba(248, 241, 241, 0.9) 88%, rgba(150, 63, 221, 0.6) 90%);
-  background-size: 50px 50px;
-}
-
-.light-theme .welcome-container.pattern-polka::before {
-  background-image: repeating-radial-gradient(rgba(15, 23, 42, 0.05) 88%, rgba(150, 63, 221, 0.3) 90%);
-  opacity: 0.45;
-}
-
-.welcome-container.pattern-radial-stripes::before {
-  opacity: 0.45; /* intense radial stripes */
-  --color1: rgba(115, 70, 82, 0.8);
-  --color2: rgba(217, 139, 175, 0.8);
-  --color3: rgba(191, 86, 125, 0.8);
-  background: radial-gradient(circle at top left, var(--color1), transparent 40%),
-    radial-gradient(circle at bottom right, var(--color2), transparent 40%),
-    linear-gradient(45deg, var(--color3) 25%, transparent 25%, transparent 75%, var(--color3) 75%, var(--color3));
-  background-size: 120px 120px, 150px 150px, 90px 90px;
-  background-position: 0 0, 100% 100%, 0 0;
-}
-
-.light-theme .welcome-container.pattern-radial-stripes::before {
-  --color1: rgba(115, 70, 82, 0.12);
-  --color2: rgba(217, 139, 175, 0.12);
-  --color3: rgba(191, 86, 125, 0.12);
-  opacity: 0.65;
-}
-
-.welcome-container.pattern-radial-stripes::after {
-  opacity: 0.55; /* intense stripes overlay */
-  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.12) 10px, transparent 10px, transparent 20px);
-}
-
-.light-theme .welcome-container.pattern-radial-stripes::after {
-  background: repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.06) 10px, transparent 10px, transparent 20px);
-  opacity: 0.45;
-}
-
-.welcome-container.pattern-plaid::before {
-  opacity: 0.45; /* intense plaid grid */
-  --s: 83px;
-  --o: 0.45;
-  --c1: rgba(244, 235, 208, var(--o));
-  --c2: rgba(194, 178, 163, var(--o));
-  background-image: linear-gradient(var(--c1) 50%, var(--c2) 50%),
-    linear-gradient(45deg, var(--c1) 50%, var(--c2) 50%),
-    linear-gradient(90deg, var(--c1) 50%, var(--c2) 50%),
-    linear-gradient(135deg, var(--c1) 50%, var(--c2) 50%);
-  background-size: var(--s) var(--s);
-}
-
-.light-theme .welcome-container.pattern-plaid::before {
-  --o: 0.25;
-  opacity: 0.55;
-}
-
-.welcome-container.pattern-diagonal-lines::before {
-  opacity: 0.42;
-  background:
-    repeating-linear-gradient(
-      135deg,
-      rgba(255, 255, 255, 0.2) 0 2px,
-      transparent 2px 14px
-    );
-  background-size: 42px 42px;
-}
-
-.light-theme .welcome-container.pattern-diagonal-lines::before {
-  background:
-    repeating-linear-gradient(
-      135deg,
-      rgba(15, 23, 42, 0.1) 0 2px,
-      transparent 2px 14px
-    );
-  opacity: 0.48;
-}
-
-.welcome-container.pattern-waves::before {
-  opacity: 0.5;
-  background:
-    radial-gradient(50% 18px at 50% 0, rgba(255, 255, 255, 0.2) 48%, transparent 52%) 0 0 / 56px 28px,
-    radial-gradient(50% 18px at 50% 100%, rgba(255, 255, 255, 0.16) 48%, transparent 52%) 28px 0 / 56px 28px;
-}
-
-.light-theme .welcome-container.pattern-waves::before {
-  background:
-    radial-gradient(50% 18px at 50% 0, rgba(15, 23, 42, 0.1) 48%, transparent 52%) 0 0 / 56px 28px,
-    radial-gradient(50% 18px at 50% 100%, rgba(15, 23, 42, 0.08) 48%, transparent 52%) 28px 0 / 56px 28px;
-  opacity: 0.58;
-}
-
-.welcome-container.pattern-circuit::before {
-  opacity: 0.5;
-  background:
-    radial-gradient(circle, rgba(255, 255, 255, 0.28) 0 2px, transparent 2.5px) 0 0 / 48px 48px,
-    linear-gradient(90deg, rgba(255, 255, 255, 0.14) 1px, transparent 1px) 0 24px / 48px 48px,
-    linear-gradient(0deg, rgba(255, 255, 255, 0.14) 1px, transparent 1px) 24px 0 / 48px 48px;
-}
-
-.light-theme .welcome-container.pattern-circuit::before {
-  background:
-    radial-gradient(circle, rgba(15, 23, 42, 0.16) 0 2px, transparent 2.5px) 0 0 / 48px 48px,
-    linear-gradient(90deg, rgba(15, 23, 42, 0.08) 1px, transparent 1px) 0 24px / 48px 48px,
-    linear-gradient(0deg, rgba(15, 23, 42, 0.08) 1px, transparent 1px) 24px 0 / 48px 48px;
-  opacity: 0.6;
-}
-
-.welcome-container.pattern-blueprint::before {
-  opacity: 0.52;
-  background:
-    linear-gradient(rgba(125, 211, 252, 0.16) 2px, transparent 2px),
-    linear-gradient(90deg, rgba(125, 211, 252, 0.16) 2px, transparent 2px),
-    linear-gradient(rgba(125, 211, 252, 0.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(125, 211, 252, 0.08) 1px, transparent 1px);
-  background-size: 80px 80px, 80px 80px, 16px 16px, 16px 16px;
-}
-
-.light-theme .welcome-container.pattern-blueprint::before {
-  background:
-    linear-gradient(rgba(14, 116, 144, 0.14) 2px, transparent 2px),
-    linear-gradient(90deg, rgba(14, 116, 144, 0.14) 2px, transparent 2px),
-    linear-gradient(rgba(14, 116, 144, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(14, 116, 144, 0.06) 1px, transparent 1px);
-  opacity: 0.64;
-}
-
-.welcome-container.pattern-carbon::before {
-  opacity: 0.34;
-  background:
-    linear-gradient(45deg, rgba(255, 255, 255, 0.1) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.1) 75%),
-    linear-gradient(45deg, rgba(255, 255, 255, 0.1) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.1) 75%);
-  background-position: 0 0, 12px 12px;
-  background-size: 24px 24px;
-}
-
-.light-theme .welcome-container.pattern-carbon::before {
-  background:
-    linear-gradient(45deg, rgba(15, 23, 42, 0.06) 25%, transparent 25%, transparent 75%, rgba(15, 23, 42, 0.06) 75%),
-    linear-gradient(45deg, rgba(15, 23, 42, 0.06) 25%, transparent 25%, transparent 75%, rgba(15, 23, 42, 0.06) 75%);
-  background-position: 0 0, 12px 12px;
-  background-size: 24px 24px;
-  opacity: 0.42;
-}
-
-.welcome-container.pattern-aurora::before {
-  opacity: 0.58;
-  background:
-    radial-gradient(circle at 18% 22%, rgba(228, 161, 127, 0.38), transparent 30%),
-    radial-gradient(circle at 72% 8%, rgba(159, 184, 217, 0.38), transparent 34%),
-    radial-gradient(circle at 42% 52%, rgba(132, 92, 108, 0.34), transparent 36%);
-  filter: blur(2px);
-}
-
-.light-theme .welcome-container.pattern-aurora::before {
-  opacity: 0.5;
-}
-
-.welcome-container.pattern-confetti::before {
-  opacity: 0.58;
-  background:
-    radial-gradient(circle at 10px 12px, rgba(228, 161, 127, 0.75) 0 2px, transparent 2.5px),
-    radial-gradient(circle at 30px 34px, rgba(159, 184, 217, 0.75) 0 2px, transparent 2.5px),
-    radial-gradient(circle at 48px 16px, rgba(255, 255, 255, 0.6) 0 1.5px, transparent 2px);
-  background-size: 64px 52px;
-}
-
-.light-theme .welcome-container.pattern-confetti::before {
-  background:
-    radial-gradient(circle at 10px 12px, rgba(228, 161, 127, 0.42) 0 2px, transparent 2.5px),
-    radial-gradient(circle at 30px 34px, rgba(59, 130, 246, 0.34) 0 2px, transparent 2.5px),
-    radial-gradient(circle at 48px 16px, rgba(15, 23, 42, 0.18) 0 1.5px, transparent 2px);
-  opacity: 0.62;
-}
-
-.welcome-container.pattern-topography::before {
-  opacity: 0.42;
-  background:
-    repeating-radial-gradient(
-      ellipse at 20% 30%,
-      transparent 0 10px,
-      rgba(255, 255, 255, 0.12) 11px 12px,
-      transparent 13px 22px
-    );
-  background-size: 180px 120px;
-}
-
-.light-theme .welcome-container.pattern-topography::before {
-  background:
-    repeating-radial-gradient(
-      ellipse at 20% 30%,
-      transparent 0 10px,
-      rgba(15, 23, 42, 0.08) 11px 12px,
-      transparent 13px 22px
-    );
-  opacity: 0.55;
-}
-
 
 .assistant-hero {
   position: relative;
@@ -1298,6 +989,8 @@ body {
   font-size: 24px;
   font-weight: 700;
 }
+.assistant-avatar:empty, .assistant-brand:has(.assistant-avatar:empty) { display: none; }
+.assistant-avatar img { display: block; width: 100%; height: 100%; object-fit: contain; }
 
 .assistant-greeting {
   font-size: 28px;
@@ -1325,6 +1018,7 @@ body {
   gap: 8px;
   width: 100%;
   padding: 2px 0 8px;
+  counter-reset: faq;
 }
 
 .suggestion-btn {
@@ -1335,43 +1029,48 @@ body {
   gap: 10px;
   width: 100%;
   min-height: 44px;
-  background: color-mix(in srgb, var(--vx-bg, #131314) 88%, #ffffff);
-  border: 1px solid color-mix(in srgb, var(--vx-text, #fafafa) 9%, transparent);
+  background: rgba(255, 255, 255, 0.075);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   padding: 9px 12px;
-  color: color-mix(in srgb, var(--vx-text, #fafafa) 90%, transparent);
+  color: #f5f1ee;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.3;
   cursor: pointer;
   text-align: left;
   border-radius: 10px;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+  box-shadow: 0 7px 22px rgba(0, 0, 0, 0.08), inset 0 1px rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
   transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease, transform 0.2s ease;
   animation: suggestionRise 0.28s ease both;
 }
 
 .suggestion-btn::before {
-  content: "✦";
-  flex: 0 0 24px;
-  width: 24px;
-  height: 24px;
-  border-radius: 8px;
+  counter-increment: faq;
+  content: counter(faq, decimal-leading-zero);
+  flex: 0 0 31px;
+  width: 31px;
+  height: 20px;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  background: color-mix(in srgb, var(--vx-text, #fafafa) 7%, transparent);
-  border: 1px solid color-mix(in srgb, var(--vx-text, #fafafa) 8%, transparent);
-  color: color-mix(in srgb, var(--vx-text, #fafafa) 58%, transparent);
-  font-size: 11px;
-  font-weight: 700;
+  justify-content: flex-start;
+  background: transparent;
+  border: 0;
+  border-right: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 0;
+  color: #f2b8a6;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
   line-height: 1;
  }
 
 .suggestion-btn::after {
-  content: "→";
+  content: "↗";
   margin-left: auto;
   flex: 0 0 auto;
-  color: color-mix(in srgb, var(--vx-text, #fafafa) 42%, transparent);
+  color: rgba(255, 255, 255, 0.62);
   font-size: 14px;
   line-height: 1;
   opacity: 0.74;
@@ -1379,9 +1078,9 @@ body {
 }
 
 .suggestion-btn:hover {
-  color: var(--vx-text, #ffffff);
-  background: color-mix(in srgb, var(--vx-bg, #131314) 78%, #ffffff);
-  border-color: color-mix(in srgb, var(--vx-accent, #F46D50) 34%, color-mix(in srgb, var(--vx-text, #fafafa) 18%, transparent));
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(244, 109, 80, 0.35);
   transform: translateY(-1px);
   box-shadow:
     0 12px 26px rgba(0, 0, 0, 0.18),
@@ -1389,9 +1088,9 @@ body {
 }
 
 .suggestion-btn:hover::before {
-  background: color-mix(in srgb, var(--vx-accent, #F46D50) 18%, transparent);
-  border-color: color-mix(in srgb, var(--vx-accent, #F46D50) 26%, transparent);
-  color: color-mix(in srgb, var(--vx-text, #ffffff) 88%, transparent);
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #f2b8a6;
 }
 
 .suggestion-btn:hover::after {
@@ -1875,7 +1574,7 @@ body {
   flex: 0 0 auto;
   width: 100%;
   min-width: 0;
-  padding: 10px 0 9px;
+  padding: 7px 0 6px;
   border-top: none;
   background: var(--vx-bg);
 }
@@ -1890,7 +1589,7 @@ body {
 }
 
 .input-area.is-disabled .chat-input-box {
-  border-color: color-mix(in srgb, var(--vx-accent) 28%, var(--vx-composer-border));
+  border-color: var(--vx-composer-border);
 }
 
 .chat-input-box {
@@ -1898,28 +1597,28 @@ body {
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  height: 48px;
-  width: min(660px, calc(100% - 40px));
-  max-width: 660px;
+  gap: 10px;
+  min-height: 54px;
+  height: 54px;
+  width: min(600px, calc(100% - 32px));
+  max-width: 600px;
   margin: 0 auto;
-  flex: 0 0 48px;
-  padding: 7px 7px 7px 0;
+  padding: 5px 6px 5px 16px;
   overflow: hidden;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.96);
-  border: 0;
-  box-shadow: 0 14px 38px rgba(15, 23, 42, 0.2), 0 0 0 1px rgba(148, 163, 184, 0.36), 0 0 30px rgba(159, 184, 217, 0.34), 0 0 54px rgba(228, 161, 127, 0.18);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease, background 0.2s ease;
+  background: var(--vx-composer-bg);
+  border: 1px solid var(--vx-composer-border);
+  box-shadow: var(--vx-composer-shadow);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
 }
 
-.chat-input-box:is(:hover, :focus-within) {
-  border-color: transparent;
-  box-shadow: 0 14px 38px rgba(15, 23, 42, 0.2), 0 0 0 1px rgba(148, 163, 184, 0.36), 0 0 30px rgba(159, 184, 217, 0.34), 0 0 54px rgba(228, 161, 127, 0.18);
-  transform: none;
+.chat-input-box:hover {
+  border-color: color-mix(in srgb, var(--vx-composer-text) 12%, transparent);
+}
+
+.chat-input-box:focus-within {
+  border-color: color-mix(in srgb, var(--vx-accent) 18%, var(--vx-composer-border));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--vx-accent) 8%, transparent);
 }
 
 /* ── Sparkle SVG (Uiverse style) ─────────────────── */
@@ -1958,22 +1657,22 @@ body {
 #messageInput {
   position: relative;
   z-index: 1;
-  width: 100%;
+  width: 0;
   flex: 1 1 auto;
   border: none;
   background: transparent;
-  color: #1f2933;
+  color: var(--vx-composer-text);
   font-size: 15px;
-  font-weight: 600;
-  line-height: 20px;
+  font-weight: 400;
+  line-height: 22px;
   resize: none;
   outline: none;
-  padding: 7px 54px 7px 14px;
+  padding: 0;
   font-family: inherit;
-  min-height: 34px;
-  height: 100%;
-  max-height: 100%;
-  caret-color: #8397bf;
+  min-height: 22px;
+  height: 22px;
+  max-height: 22px;
+  caret-color: var(--vx-accent, #f46d50);
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -1983,7 +1682,8 @@ body {
 }
 
 #messageInput::placeholder {
-  color: rgba(31, 41, 51, 0.58);
+  color: var(--vx-composer-placeholder);
+  opacity: 1;
 }
 
 #messageInput:disabled {
@@ -1991,59 +1691,56 @@ body {
 }
 
 .send-btn:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--vx-accent, #F46D50) 64%, #ffffff);
-  outline-offset: 2px;
+  outline: 2px solid var(--vx-accent, #f46d50);
+  outline-offset: 3px;
 }
 
 .send-btn {
-  width: 34px;
-  height: 34px;
-  min-width: 34px;
-  min-height: 34px;
-  flex: 0 0 34px;
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  min-height: 42px;
+  flex: 0 0 42px;
   align-self: center;
   border-radius: 50%;
   border: 0;
-  background: linear-gradient(135deg, #e4a17f 0%, #9fb8d9 58%, #8397bf 100%);
+  background: #252528;
   color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 10px 22px rgba(91, 112, 143, 0.24);
+  box-shadow: none;
   appearance: none;
   -webkit-appearance: none;
-  transition: transform 0.18s ease, filter 0.18s ease, opacity 0.18s ease;
+  transition: background 0.18s ease, transform 0.18s ease, opacity 0.18s ease;
   position: relative;
 }
 
 .send-btn:hover:not(:disabled) {
-  filter: brightness(1.03);
+  background: #3b3b40;
   transform: translateY(-1px);
-  box-shadow: 0 7px 17px color-mix(in srgb, var(--vx-accent) 36%, transparent);
 }
 
 .send-btn:disabled {
   opacity: 1 !important;
   cursor: not-allowed;
-  background: linear-gradient(135deg, #e4a17f 0%, #9fb8d9 58%, #8397bf 100%) !important;
+  background: #252528 !important;
   color: #ffffff !important;
-  filter: none !important;
-  box-shadow: 0 10px 22px rgba(91, 112, 143, 0.24);
+  box-shadow: none;
 }
 
 .send-btn.is-processing {
   opacity: 1 !important;
   cursor: wait;
-  filter: none;
   border-radius: 50%;
-  background: linear-gradient(135deg, #e4a17f 0%, #9fb8d9 58%, #8397bf 100%) !important;
-  box-shadow: 0 10px 22px rgba(91, 112, 143, 0.24);
+  background: #252528 !important;
+  box-shadow: none;
 }
 
 .send-btn svg {
-  width: 22px;
-  height: 22px;
+  width: 21px;
+  height: 21px;
   filter: none;
   text-shadow: none;
 }
@@ -2067,10 +1764,6 @@ body {
   to {
     transform: rotate(360deg);
   }
-}
-
-.send-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
 }
 
 .input-hint {
@@ -3337,8 +3030,8 @@ body {
   }
 
   .is-desktop-standalone .chat-input-box {
-    width: min(780px, 100%);
-    max-width: 780px;
+    width: min(700px, 100%);
+    max-width: 700px;
   }
 
   .is-desktop-standalone.is-new-chat .welcome-container {
@@ -3446,29 +3139,25 @@ body {
   50% { opacity: 0.92; transform: scale(1.06) rotate(4deg); }
 }
 
-/* Shift textarea padding when there is no sparkle icon */
+/* The input keeps a single centered line inside the capsule. */
 .chat-input-box textarea#messageInput {
-  padding-left: 14px;
-  padding-right: 54px;
+  padding: 0;
 }
 
 /* ── Input actions row ──────────────────────────────────────────────────── */
 .input-actions-row {
   display: flex;
   align-items: center;
-  position: absolute;
-  top: 50%;
-  right: 7px;
-  transform: translateY(-50%);
-  height: 34px;
-  z-index: 2;
-  margin-top: 0;
+  position: relative;
+  flex: 0 0 auto;
+  height: 42px;
+  margin-left: auto;
 }
 
 .right-actions {
   display: flex;
   align-items: center;
-  height: 34px;
+  height: 42px;
   flex: 0 0 auto;
   gap: 6px;
 }
@@ -3570,6 +3259,9 @@ body {
 
   .chat-input-box {
     border-radius: 999px;
+    width: calc(100% - 24px);
+    gap: 10px;
+    padding-left: 12px;
   }
 
   .welcome-container {

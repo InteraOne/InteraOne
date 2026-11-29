@@ -1,9 +1,11 @@
 export const DEFAULT_WIDGET_CONFIG = {
   appearance: {
+    position: "bottom-center" as const,
     theme: "dark" as const,
+    primaryColor: "#F46D50",
     welcomeMessage:
       "Need help? Ask here and we’ll point you in the right direction.",
-    pattern: "aurora" as const,
+    pattern: "paper-sculpture" as const,
   },
   behavior: {
     showWidget: true,

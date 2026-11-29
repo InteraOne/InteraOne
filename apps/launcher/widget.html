@@ -107,9 +107,6 @@
     <!-- Welcome & Suggestions (Shown initially) -->
     <div id="welcomeScreen" class="welcome-container">
       <div class="assistant-hero">
-        <div class="assistant-brand">
-          <div id="vx-avatar" class="assistant-avatar"></div>
-        </div>
         <h1 id="vx-greeting" class="assistant-greeting">What can I help you with?</h1>
         <p id="vx-subtext" class="assistant-subtext">Ask anything or pick a suggestion below to get started.</p>
       </div>
@@ -120,19 +117,19 @@
     <!-- Input Area -->
     <div class="input-area">
       <div class="chat-input-box" id="chatInputBox">
-        <textarea id="messageInput" placeholder="Ask anything..." rows="2"></textarea>
+        <textarea id="messageInput" placeholder="Ask anything..." rows="1" aria-label="Message"></textarea>
 
         <!-- Actions Row -->
         <div class="input-actions-row">
-          <div class="right-actions" style="margin-left:auto; position:relative;">
+          <div class="right-actions">
             <span id="charCounter" class="char-counter">0/1000</span>
 
 
 
-            <button id="sendBtn" class="send-btn" disabled type="button">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 19V5"></path>
-                <path d="M5 12l7-7 7 7"></path>
+            <button id="sendBtn" class="send-btn" disabled type="button" aria-label="Send message">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.842 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904z"/>
+                <path d="M6 12h16"/>
               </svg>
             </button>
           </div>
@@ -141,12 +138,7 @@
 
       <div class="watermark">
         <a href="https://github.com/InteraOne/InteraOne" target="_blank" rel="noopener noreferrer" style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: 6px; cursor: pointer;">
-          <span>Powered by <span class="watermark-inline-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path d="M12 2.8l1.78 5.42L19.2 10l-5.42 1.78L12 17.2l-1.78-5.42L4.8 10l5.42-1.78L12 2.8Z" fill="currentColor"></path>
-              <path d="M18.4 14.3l.74 2.05 2.06.75-2.06.74-.74 2.06-.75-2.06-2.05-.74 2.05-.75.75-2.05Z" fill="currentColor" opacity="0.78"></path>
-            </svg>
-          </span> InteraOne</span>
+          <span>Powered by InteraOne</span>
         </a>
       </div>
     </div>

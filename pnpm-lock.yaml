@@ -251,6 +251,9 @@ importers:
       express-validator:
         specifier: ^7.0.1
         version: 7.3.1
+      fast-xml-parser:
+        specifier: 5.7.3
+        version: 5.7.3
       helmet:
         specifier: ^7.1.0
         version: 7.2.0

@@ -22,9 +22,12 @@ const CDN_URL =
 const DEFAULT_WIDGET_FORM_DATA: CreateWidgetData = {
   displayName: "",
   appearance: {
+    logoUrl: "",
+    position: "bottom-center",
     theme: "dark",
     welcomeMessage: "Need help? Ask here and we’ll point you in the right direction.",
-    pattern: "aurora",
+    pattern: "paper-sculpture",
+    primaryColor: "#F46D50",
   },
   behavior: {
     showWidget: true,
