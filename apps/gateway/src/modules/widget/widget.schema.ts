@@ -1,25 +1,16 @@
 import Joi from "joi";
 
 const widgetPatternValues = [
-  "none",
-  "uiverse-alexruix",
-  "dots",
-  "grid",
-  "island",
-  "3d-cubes",
-  "checkerboard",
-  "hexagonal",
-  "polka",
-  "radial-stripes",
-  "plaid",
-  "diagonal-lines",
-  "waves",
-  "circuit",
-  "blueprint",
-  "carbon",
-  "aurora",
-  "confetti",
-  "topography",
+  "paper-sculpture",
+  "architectural-forms",
+  "conversation-canvas",
+  "origami",
+  "editorial-collage",
+  "ink-and-grain",
+  "digital-mosaic",
+  "kinetic-ribbons",
+  "constellation",
+  "signature-emblem",
 ] as const;
 
 const pageRuleSchema = Joi.string()
@@ -55,9 +46,12 @@ const pageRuleSchema = Joi.string()
   });
 
 const appearanceSchema = Joi.object({
+  position: Joi.string().valid("bottom-left", "bottom-center", "bottom-right").optional(),
+  logoUrl: Joi.string().trim().max(2048).allow("").pattern(/^https?:\/\/\S+$/i).optional(),
   theme: Joi.string().valid("dark", "light").required(),
+  primaryColor: Joi.string().pattern(/^#[0-9a-fA-F]{6}$/).optional(),
   welcomeMessage: Joi.string().min(1).max(500).required(),
-  pattern: Joi.string().valid(...widgetPatternValues).optional().default("aurora"),
+  pattern: Joi.string().valid(...widgetPatternValues).optional().default("paper-sculpture"),
 }).options({ stripUnknown: true });
 
 const behaviorSchema = Joi.object({

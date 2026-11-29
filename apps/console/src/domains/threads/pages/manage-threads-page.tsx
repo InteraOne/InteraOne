@@ -1,4 +1,10 @@
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { Link, useSearchParams } from "react-router";
 import { formatDistanceToNow } from "date-fns";
 import {
@@ -26,14 +32,18 @@ import {
   Settings2,
   ShieldCheck,
   Sparkles,
+  ScrollText,
+  Star,
   Trash2,
   UsersRound,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
+import { Textarea } from "@/shared/ui/textarea";
 import { storageApi } from "@/shared/lib/storage.api";
 import { useManageThreads, useUpdateManageThreads } from "../hooks";
+import { threadsApi } from "../api/threads.api";
 import type {
   ManageThreadsSection as Section,
   Thread,
@@ -41,12 +51,15 @@ import type {
   ThreadDomain as Domain,
   ThreadManagement as Management,
   ThreadProgress,
+  ThreadRelease,
   ThreadSettings as Settings,
 } from "../types/types";
 const sections = [
   ["overview", "Overview", LayoutDashboard],
   ["discussions", "Discussions", MessageSquare],
   ["moderation", "Moderation", ShieldCheck],
+  ["featured", "Featured", Star],
+  ["changelog", "Changelog", ScrollText],
   ["branding", "Branding", Palette],
   ["domains", "Domains", Globe2],
   ["settings", "Settings", Settings2],
@@ -54,6 +67,8 @@ const sections = [
 const labels = {
   support: "Private support",
   discussion: "Discussion",
+  question: "Question",
+  bug: "Bug report",
   feature: "Feature request",
 };
 
@@ -157,7 +172,7 @@ export function ManageThreads() {
     }
   }
   return (
-    <div className="min-h-full bg-background">
+    <div className="min-h-full bg-transparent">
       <div className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b pb-5">
           <div>
@@ -224,37 +239,87 @@ export function ManageThreads() {
             {active === "overview" && (
               <Overview portal={portal} navigate={section} copy={copy} />
             )}
-            {(active === "discussions" || active === "moderation") && (
-              <ThreadTable
-                mode={active}
+            {(active === "discussions" ||
+              active === "moderation" ||
+              active === "featured") && (
+              <>
+                {active === "featured" && (
+                  <AnnouncementEditor
+                    busy={edit.isPending}
+                    publish={(title, text, done) =>
+                      edit.mutate(
+                        {
+                          path: "/announcements",
+                          method: "POST",
+                          body: { title, text },
+                        },
+                        {
+                          onSuccess: () => {
+                            toast.success("Announcement published");
+                            done();
+                          },
+                        },
+                      )
+                    }
+                  />
+                )}
+                <ThreadTable
+                  mode={active}
+                  portal={portal}
+                  page={page}
+                  search={search}
+                  category={category}
+                  status={status}
+                  visibility={visibility}
+                  busy={edit.isPending}
+                  setPage={setPage}
+                  setSearch={(v) => {
+                    setPage(0);
+                    setSearch(v);
+                  }}
+                  setCategory={(v) => {
+                    setPage(0);
+                    setCategory(v);
+                  }}
+                  setStatus={(v) => {
+                    setPage(0);
+                    setStatus(v);
+                  }}
+                  setVisibility={(v) => {
+                    setPage(0);
+                    setVisibility(v);
+                  }}
+                  update={(thread, body) =>
+                    edit.mutate(
+                      { path: "/" + thread.id, body },
+                      { onSuccess: () => toast.success("Thread updated") },
+                    )
+                  }
+                  reorder={(thread, direction) =>
+                    edit.mutate(
+                      { path: `/${thread.id}/order`, body: { direction } },
+                      {
+                        onSuccess: () => toast.success("Featured order saved"),
+                      },
+                    )
+                  }
+                />
+              </>
+            )}
+            {active === "changelog" && (
+              <ReleaseEditor
                 portal={portal}
-                page={page}
-                search={search}
-                category={category}
-                status={status}
-                visibility={visibility}
+                token={token}
                 busy={edit.isPending}
-                setPage={setPage}
-                setSearch={(v) => {
-                  setPage(0);
-                  setSearch(v);
-                }}
-                setCategory={(v) => {
-                  setPage(0);
-                  setCategory(v);
-                }}
-                setStatus={(v) => {
-                  setPage(0);
-                  setStatus(v);
-                }}
-                setVisibility={(v) => {
-                  setPage(0);
-                  setVisibility(v);
-                }}
-                update={(thread, body) =>
+                save={(path, body, method, done) =>
                   edit.mutate(
-                    { path: "/" + thread.id, body },
-                    { onSuccess: () => toast.success("Thread updated") },
+                    { path, body, method },
+                    {
+                      onSuccess: () => {
+                        toast.success("Changelog saved");
+                        done();
+                      },
+                    },
                   )
                 }
               />
@@ -632,8 +697,288 @@ function Overview({
   );
 }
 
+function ReleaseEditor({
+  portal,
+  token,
+  busy,
+  save,
+}: {
+  portal: Management;
+  token: string;
+  busy: boolean;
+  save: (
+    path: string,
+    body: unknown,
+    method: "POST" | "PATCH",
+    done: () => void,
+  ) => void;
+}) {
+  const [editing, setEditing] = useState<ThreadRelease | null>(null);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [kind, setKind] = useState<ThreadRelease["kind"]>("release");
+  const [links, setLinks] = useState<Array<{ id: string; title: string }>>([]);
+  const [linkQuery, setLinkQuery] = useState("");
+  const [choices, setChoices] = useState<Array<{ id: string; title: string }>>(
+    [],
+  );
+  const [linkError, setLinkError] = useState("");
+  const [published, setPublished] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const timer = window.setTimeout(() => {
+      void threadsApi
+        .findLinkable(token, linkQuery)
+        .then((rows) => {
+          if (active) {
+            setChoices(rows);
+            setLinkError("");
+          }
+        })
+        .catch(() => {
+          if (active) setLinkError("Could not load feature requests");
+        });
+    }, 250);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [token, linkQuery]);
+  const select = (release: ThreadRelease | null) => {
+    setEditing(release);
+    setTitle(release?.title || "");
+    setDescription(release?.description || "");
+    setKind(release?.kind || "release");
+    setLinks(release?.linkedThreads || []);
+    setPublished(Boolean(release?.publishedAt));
+  };
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!title.trim() || !description.trim()) return;
+    save(
+      editing ? `/releases/${editing.id}` : "/releases",
+      {
+        title: title.trim(),
+        description: description.trim(),
+        kind,
+        linkedThreadIds: links.map((thread) => thread.id),
+        published,
+      },
+      editing ? "PATCH" : "POST",
+      () => select(null),
+    );
+  };
+  return (
+    <section>
+      <SectionHeader
+        title="Changelog"
+        description="Write official releases, improvements, and fixes. Publish when ready; linked feature followers are notified on first publication."
+      />
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(300px,0.8fr)]">
+        <form
+          onSubmit={submit}
+          className="grid content-start gap-4 border bg-card p-5"
+        >
+          <div className="flex items-center justify-between">
+            <h3 className="font-semibold">
+              {editing ? "Edit entry" : "New entry"}
+            </h3>
+            {editing && (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => select(null)}
+              >
+                New entry
+              </Button>
+            )}
+          </div>
+          <Field label="Title" hint="A short headline shown in the portal.">
+            <Input
+              value={title}
+              maxLength={180}
+              onChange={(event) => setTitle(event.target.value)}
+              required
+            />
+          </Field>
+          <Field label="Type" hint="How this change should be categorized.">
+            <select
+              className="h-9 w-full border border-border bg-background px-2 text-sm"
+              value={kind}
+              onChange={(event) =>
+                setKind(event.target.value as ThreadRelease["kind"])
+              }
+            >
+              <option value="release">Release</option>
+              <option value="improvement">Improvement</option>
+              <option value="fix">Bug fix</option>
+            </select>
+          </Field>
+          <Field label="Description" hint="Describe the change for customers.">
+            <Textarea
+              value={description}
+              maxLength={12000}
+              onChange={(event) => setDescription(event.target.value)}
+              className="min-h-32"
+              required
+            />
+          </Field>
+          <fieldset className="grid max-h-44 gap-1 overflow-y-auto border-t pt-3">
+            <legend className="text-sm font-medium">
+              Linked feature requests
+            </legend>
+            <Input
+              aria-label="Find feature requests"
+              placeholder="Find feature requests"
+              value={linkQuery}
+              onChange={(event) => setLinkQuery(event.target.value)}
+            />
+            {links.map((thread) => (
+              <button
+                key={thread.id}
+                type="button"
+                onClick={() =>
+                  setLinks((current) =>
+                    current.filter((item) => item.id !== thread.id),
+                  )
+                }
+                className="text-left text-xs font-semibold text-primary-emphasis"
+              >
+                ✓ {thread.title} · Remove
+              </button>
+            ))}
+            {choices
+              .filter((thread) => !links.some((item) => item.id === thread.id))
+              .map((thread) => (
+                <label key={thread.id} className="flex gap-2 py-1 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={false}
+                    onChange={(event) =>
+                      setLinks((current) =>
+                        event.target.checked
+                          ? [...current, thread]
+                          : current.filter((item) => item.id !== thread.id),
+                      )
+                    }
+                  />
+                  {thread.title}
+                </label>
+              ))}
+            {linkError && (
+              <p role="alert" className="text-xs text-destructive">
+                {linkError}
+              </p>
+            )}
+            {!choices.length && !linkError && (
+              <p className="text-xs text-muted-foreground">
+                No matching public feature requests.
+              </p>
+            )}
+          </fieldset>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={published}
+              onChange={(event) => setPublished(event.target.checked)}
+            />
+            Published
+          </label>
+          <Button
+            type="submit"
+            disabled={busy || !title.trim() || !description.trim()}
+          >
+            {editing ? "Save entry" : "Create entry"}
+          </Button>
+        </form>
+        <div className="border bg-card">
+          <div className="border-b px-4 py-3 text-sm font-semibold">
+            Entries
+          </div>
+          {portal.releases.map((release) => (
+            <button
+              key={release.id}
+              type="button"
+              className="block w-full border-b px-4 py-3 text-left hover:bg-muted/30"
+              onClick={() => select(release)}
+            >
+              <span className="text-xs text-muted-foreground">
+                {release.kind} · {release.publishedAt ? "Published" : "Draft"}
+              </span>
+              <strong className="mt-1 block text-sm">{release.title}</strong>
+            </button>
+          ))}
+          {!portal.releases.length && (
+            <p className="p-4 text-sm text-muted-foreground">
+              No changelog entries yet.
+            </p>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function AnnouncementEditor({
+  busy,
+  publish,
+}: {
+  busy: boolean;
+  publish: (title: string, text: string, done: () => void) => void;
+}) {
+  const [title, setTitle] = useState("");
+  const [text, setText] = useState("");
+  return (
+    <form
+      className="mb-5 grid gap-3 border bg-card p-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!title.trim() || !text.trim()) return;
+        publish(title.trim(), text.trim(), () => {
+          setTitle("");
+          setText("");
+        });
+      }}
+    >
+      <div>
+        <h3 className="text-sm font-semibold">Publish an announcement</h3>
+        <p className="text-xs text-muted-foreground">
+          Official community content appears in Featured and can be reordered
+          below.
+        </p>
+      </div>
+      <Input
+        aria-label="Announcement title"
+        placeholder="Announcement title"
+        value={title}
+        maxLength={180}
+        onChange={(event) => setTitle(event.target.value)}
+        required
+      />
+      <Textarea
+        aria-label="Announcement message"
+        placeholder="What should customers know?"
+        value={text}
+        maxLength={12000}
+        onChange={(event) => setText(event.target.value)}
+        className="min-h-24"
+        required
+      />
+      <Button
+        type="submit"
+        size="sm"
+        className="justify-self-start"
+        disabled={busy || !title.trim() || !text.trim()}
+      >
+        Publish announcement
+      </Button>
+    </form>
+  );
+}
+
 function ThreadTable(p: {
-  mode: "discussions" | "moderation";
+  mode: "discussions" | "moderation" | "featured";
   portal: Management;
   page: number;
   search: string;
@@ -648,19 +993,34 @@ function ThreadTable(p: {
   setVisibility: (v: string) => void;
   update: (
     t: Thread,
-    b: { public?: boolean; status?: string; progress?: ThreadProgress },
+    b: {
+      public?: boolean;
+      featured?: boolean;
+      featuredKind?: Thread["featuredKind"];
+      status?: string;
+      progress?: ThreadProgress;
+    },
   ) => void;
+  reorder: (thread: Thread, direction: "up" | "down") => void;
 }) {
   const start = p.portal.resultCount ? p.page * 30 + 1 : 0,
     end = Math.min((p.page + 1) * 30, p.portal.resultCount);
   return (
     <section>
       <SectionHeader
-        title={p.mode === "discussions" ? "Discussions" : "Moderation"}
+        title={
+          p.mode === "discussions"
+            ? "Discussions"
+            : p.mode === "featured"
+              ? "Featured"
+              : "Moderation"
+        }
         description={
           p.mode === "discussions"
             ? "Search, filter, and manage every support and community thread."
-            : "Review public visibility for discussions and feature requests."
+            : p.mode === "featured"
+              ? "Curate and order public conversations on the Featured page."
+              : "Review public visibility for discussions and feature requests."
         }
         action={
           <Button size="sm" variant="outline" asChild>
@@ -700,6 +1060,8 @@ function ThreadTable(p: {
               <option value="support">Private support</option>
             )}
             <option value="discussion">Discussions</option>
+            <option value="question">Questions</option>
+            <option value="bug">Bug reports</option>
             <option value="feature">Feature requests</option>
           </Filter>
           <Filter label="Status" value={p.status} change={p.setStatus}>
@@ -718,7 +1080,7 @@ function ThreadTable(p: {
             <option value="private">Private</option>
           </Filter>
         </div>
-        <div className="hidden grid-cols-[minmax(240px,1fr)_130px_105px_130px_105px_120px_110px] gap-4 border-b bg-muted/25 px-4 py-2.5 text-xs font-medium text-muted-foreground lg:grid">
+        <div className="hidden grid-cols-[minmax(240px,1fr)_130px_105px_130px_105px_120px_170px] gap-4 border-b bg-muted/25 px-4 py-2.5 text-xs font-medium text-muted-foreground lg:grid">
           <span>Thread</span>
           <span>Category</span>
           <span>Status</span>
@@ -731,15 +1093,37 @@ function ThreadTable(p: {
           {p.portal.threads.map((t) => (
             <div
               key={t.id}
-              className="grid gap-3 px-4 py-4 hover:bg-muted/20 lg:grid-cols-[minmax(240px,1fr)_130px_105px_130px_105px_120px_110px] lg:items-center lg:gap-4"
+              className="grid gap-3 px-4 py-4 hover:bg-muted/20 lg:grid-cols-[minmax(240px,1fr)_130px_105px_130px_105px_120px_170px] lg:items-center lg:gap-4"
             >
               <div className="min-w-0">
                 <Link
-                  className="font-medium hover:text-primary hover:underline"
+                  className="font-medium hover:text-primary-emphasis hover:underline"
                   to={`/dashboard/conversations/inbox/chat/${t.id}`}
                 >
                   {t.title}
                 </Link>
+                {t.featured && p.mode !== "discussions" && (
+                  <select
+                    aria-label={`Featured placement for ${t.title}`}
+                    className="mt-1 block border border-border bg-background px-1 py-0.5 text-xs text-muted-foreground"
+                    value={t.featuredKind || "featured"}
+                    disabled={p.busy}
+                    onChange={(event) =>
+                      p.update(t, {
+                        featuredKind: event.target
+                          .value as Thread["featuredKind"],
+                      })
+                    }
+                  >
+                    <option value="featured">Featured</option>
+                    <option value="pinned">Pinned</option>
+                    {t.official && (
+                      <option value="announcement">
+                        Official announcement
+                      </option>
+                    )}
+                  </select>
+                )}
                 <p className="mt-1 text-xs text-muted-foreground lg:hidden">
                   {labels[t.category]} ·{" "}
                   {formatDistanceToNow(new Date(t.updatedAt), {
@@ -777,17 +1161,65 @@ function ThreadTable(p: {
                   addSuffix: true,
                 })}
               </time>
-              <div className="flex justify-end">
-                {p.mode === "moderation" ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={p.busy}
-                    onClick={() => p.update(t, { public: !t.public })}
-                  >
-                    {t.public ? <EyeOff /> : <Eye />}
-                    {t.public ? "Hide" : "Publish"}
-                  </Button>
+              <div className="flex justify-end gap-1">
+                {p.mode === "featured" ? (
+                  <>
+                    <Button
+                      size="icon-sm"
+                      variant="outline"
+                      disabled={
+                        p.busy ||
+                        (p.page === 0 && p.portal.threads[0]?.id === t.id)
+                      }
+                      aria-label={`Move ${t.title} up`}
+                      onClick={() => p.reorder(t, "up")}
+                    >
+                      <ChevronLeft className="rotate-90" />
+                    </Button>
+                    <Button
+                      size="icon-sm"
+                      variant="outline"
+                      disabled={
+                        p.busy ||
+                        (p.portal.threads.at(-1)?.id === t.id &&
+                          (p.page + 1) * 30 >= p.portal.resultCount)
+                      }
+                      aria-label={`Move ${t.title} down`}
+                      onClick={() => p.reorder(t, "down")}
+                    >
+                      <ChevronRight className="rotate-90" />
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={p.busy}
+                      onClick={() => p.update(t, { featured: false })}
+                    >
+                      Unfeature
+                    </Button>
+                  </>
+                ) : p.mode === "moderation" ? (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={p.busy || !t.public}
+                      onClick={() => p.update(t, { featured: !t.featured })}
+                      aria-label={`${t.featured ? "Unfeature" : "Feature"} ${t.title}`}
+                    >
+                      <Star className={t.featured ? "fill-current" : ""} />
+                      {t.featured ? "Featured" : "Feature"}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={p.busy}
+                      onClick={() => p.update(t, { public: !t.public })}
+                    >
+                      {t.public ? <EyeOff /> : <Eye />}
+                      {t.public ? "Hide" : "Publish"}
+                    </Button>
+                  </>
                 ) : (
                   <>
                     <Button
@@ -822,7 +1254,9 @@ function ThreadTable(p: {
               text={
                 p.search || p.category || p.status || p.visibility
                   ? "Try adjusting the search or filters."
-                  : "New Threads activity will appear here."
+                  : p.mode === "featured"
+                    ? "Feature a public thread in Moderation or publish an announcement above."
+                    : "New Threads activity will appear here."
               }
             />
           )}
@@ -1316,7 +1750,7 @@ function Status({ value }: { value: string }) {
             ? "border-violet-600/35 text-violet-700 dark:text-violet-300"
             : value === "in_progress"
               ? "border-sky-600/35 text-sky-700 dark:text-sky-300"
-              : "border-primary/30 text-primary";
+              : "border-primary/30 text-primary-emphasis";
   const label =
     {
       open: "Open",
@@ -1489,7 +1923,7 @@ function Dns({
     <section className="border bg-background">
       <div className="flex items-center justify-between gap-3 border-b bg-muted/20 px-4 py-3">
         <p className="text-sm font-semibold">{type} record</p>
-        <span className="rounded border bg-background px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+        <span className="rounded-none border bg-background px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
           {type}
         </span>
       </div>

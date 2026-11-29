@@ -1,9 +1,10 @@
 import { state, PROTO_VERSION, API_BASE_URL, normalizeInteractionSource } from './config';
-import { elements, adjustTextareaHeight, renderMaximizeIcon, addMessage, showTyping, hideTyping, showOpenSkeleton, showWelcomeScreen, hideWelcomeScreen, INTERAONE_LOGO_SVG } from './ui';
+import { elements, adjustTextareaHeight, renderMaximizeIcon, addMessage, showTyping, hideTyping, showOpenSkeleton, showWelcomeScreen, hideWelcomeScreen } from './ui';
 import { bootstrapSession } from './api';
 import { initializeSocket } from './socket';
 import { setupEventListeners } from './events';
 import { clearStoredSession } from './utils/session';
+import { renderWidgetPattern, WIDGET_PATTERNS, type WidgetPattern } from './pattern-art';
 
 let selectedTitle = '';
 
@@ -44,7 +45,6 @@ function applyWidgetAppearance(cfg: any) {
   if (!cfg) return;
   state._uiConfig = cfg || { appearance: {} };
 
-  const avatar = elements.brandAvatar || document.getElementById('vx-avatar');
   const brandLabel = document.querySelector('.assistant-brand-label') as HTMLElement | null;
   const input = document.getElementById('messageInput') as HTMLInputElement;
   const appearance = cfg.appearance || {};
@@ -57,46 +57,29 @@ function applyWidgetAppearance(cfg: any) {
   document.body.classList.remove('light-theme', 'dark-theme');
   document.body.classList.add(normalizedTheme);
 
+  const brandColor = /^#[0-9a-fA-F]{6}$/.test(appearance.primaryColor || '')
+    ? appearance.primaryColor
+    : '#F46D50';
+  document.documentElement.style.setProperty('--vx-accent', brandColor);
+  document.body.style.setProperty('--vx-accent', brandColor);
+
   updateGreeting(state.userName, appearance.welcomeMessage);
   if (brandLabel && cfg.displayName) brandLabel.textContent = `${cfg.displayName} Assistant`;
 
   // Apply Background Pattern
   const welcomeScreen = document.getElementById('welcomeScreen');
   if (welcomeScreen) {
-    welcomeScreen.classList.remove(
-      'pattern-none',
-      'pattern-uiverse-alexruix',
-      'pattern-dots',
-      'pattern-grid',
-      'pattern-island',
-      'pattern-3d-cubes',
-      'pattern-checkerboard',
-      'pattern-hexagonal',
-      'pattern-polka',
-      'pattern-radial-stripes',
-      'pattern-plaid',
-      'pattern-diagonal-lines',
-      'pattern-waves',
-      'pattern-circuit',
-      'pattern-blueprint',
-      'pattern-carbon',
-      'pattern-aurora',
-      'pattern-confetti',
-      'pattern-topography',
-    );
-    const selectedPattern = appearance.pattern || 'aurora';
-    if (selectedPattern !== 'none') {
-      welcomeScreen.classList.add(`pattern-${selectedPattern}`);
-    }
+    welcomeScreen.classList.remove(...Array.from(welcomeScreen.classList).filter((name) => name.startsWith('pattern-')));
+    const selectedPattern: WidgetPattern = WIDGET_PATTERNS.includes(appearance.pattern)
+      ? appearance.pattern
+      : 'paper-sculpture';
+    welcomeScreen.classList.add(`pattern-${selectedPattern}`);
+    welcomeScreen.querySelector('.widget-pattern-art')?.remove();
+    welcomeScreen.insertAdjacentHTML('afterbegin', renderWidgetPattern(selectedPattern));
   }
 
   if (input && !input.value) {
-    input.placeholder = 'Ask anything';
-  }
-
-  if (avatar) {
-    avatar.innerHTML = '';
-    avatar.innerHTML = INTERAONE_LOGO_SVG;
+    input.placeholder = 'Ask anything...';
   }
 
 
@@ -245,7 +228,7 @@ async function handleInitWidget(payload: any) {
 
     if (elements.messageInput) {
       elements.messageInput.disabled = false;
-      elements.messageInput.placeholder = 'Ask anything';
+      elements.messageInput.placeholder = 'Ask anything...';
     }
   });
 }

@@ -1,6 +1,9 @@
 import { Request, Response } from "express";
 import StorageService from "./storage.service";
 import logger from "@shared/core/logger";
+import { randomUUID } from "node:crypto";
+import { siloClient, INTERAONE_BUCKET } from "@shared/infra/silo";
+import { sanitizeWidgetLogoSvg } from "./widget-logo-svg";
 import { AuthenticatedRequest } from "@shared/security/middleware/auth";
 
 const getOrgId = (req: Request): string => (req as AuthenticatedRequest).user.activeOrganizationId;
@@ -12,6 +15,32 @@ const getParamAsString = (param: string | string[] | undefined): string => {
 };
 
 export const storageController = {
+  async uploadWidgetLogoSvg(req: Request, res: Response): Promise<void> {
+    if (!Buffer.isBuffer(req.body)) {
+      res.status(415).json({ error: "Expected an SVG file" });
+      return;
+    }
+    try {
+      const sanitized = sanitizeWidgetLogoSvg(req.body.toString("utf8"));
+      const fileKey = `widget-logos/${getOrgId(req)}/${randomUUID()}.svg`;
+      const body = Buffer.from(sanitized, "utf8");
+      await siloClient.putObject(INTERAONE_BUCKET, fileKey, body, body.length, {
+        "Content-Type": "image/svg+xml",
+      });
+      res.status(201).json({ success: true, data: { fileKey } });
+    } catch (error) {
+      if (error instanceof Error && error.message.startsWith("SVG logo")) {
+        res.status(400).json({ error: error.message });
+        return;
+      }
+      if (error instanceof Error && error.message === "Invalid SVG logo") {
+        res.status(400).json({ error: error.message });
+        return;
+      }
+      logger.error("Failed to upload widget SVG logo", error);
+      res.status(500).json({ error: "Failed to upload SVG logo" });
+    }
+  },
   async getPublicUrl(req: Request, res: Response): Promise<void> {
     const objectKey = req.params.objectKey as string;
 
@@ -49,11 +78,12 @@ export const storageController = {
         "application/msword",
         "image/jpeg",
         "image/png",
+        "image/webp",
       ];
 
       if (!allowedMimeTypes.includes(mimeType)) {
         res.status(400).json({
-          error: "Only PDF, DOCX, JPEG, and PNG files are allowed",
+          error: "Only PDF, DOCX, JPEG, PNG, and WebP files are allowed",
         });
         return;
       }
@@ -197,7 +227,12 @@ export const storageController = {
     }
     try {
       const { contentType, stream } = await StorageService.getProxyFilePayload(fileKey);
-      res.setHeader("Content-Type", contentType);
+      const isWidgetSvgLogo = /^widget-logos\/[^/]+\/[a-f\d-]+\.svg$/i.test(fileKey);
+      res.setHeader("Content-Type", isWidgetSvgLogo ? "image/svg+xml" : contentType);
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      if (isWidgetSvgLogo) {
+        res.setHeader("Content-Security-Policy", "sandbox; default-src 'none'");
+      }
       res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
       // Allow cross-origin embedding (iframes on different origins loading this image).
       res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");

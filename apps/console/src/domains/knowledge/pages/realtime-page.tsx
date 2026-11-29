@@ -266,7 +266,7 @@ export function KnowledgeRealtimePage() {
                     href={selectedSource.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sm font-medium text-primary hover:underline break-all"
+                    className="text-sm font-medium text-primary-emphasis hover:underline break-all"
                   >
                     {selectedSource.url}
                   </a>

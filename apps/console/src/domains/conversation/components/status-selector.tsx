@@ -6,7 +6,6 @@ import {
   SelectTrigger,
 } from "@/shared/ui/select";
 import { toast } from "sonner";
-import { CheckCircle2, XCircle, Circle } from "lucide-react";
 import { useUpdateConversationStatus } from "../hooks";
 
 interface StatusSelectorProps {
@@ -16,9 +15,10 @@ interface StatusSelectorProps {
 }
 
 const statusConfig = {
-  open:     { label: "Open",     color: "bg-green-100 text-green-700" },
-  resolved: { label: "Resolved", color: "bg-blue-100 text-blue-700" },
-  closed:   { label: "Closed",   color: "bg-zinc-100 text-zinc-600" },
+  open:     { label: "Open", color: "bg-[#EDF4F0] text-[#245940]", dot: "bg-[#3B7A57]" },
+  resolved: { label: "Resolved", color: "bg-[#EEF2F6] text-[#334E68]", dot: "bg-[#486581]" },
+  pending:  { label: "Pending", color: "bg-[#FBF4E9] text-[#7C4A15]", dot: "bg-[#B4691E]" },
+  closed:   { label: "Closed", color: "bg-[#F2F0ED] text-[#57534E]", dot: "bg-[#78716C]" },
 };
 
 export function StatusSelector({
@@ -53,32 +53,22 @@ export function StatusSelector({
     }
   };
 
-  const getStatusIcon = (currentStat: string) => {
-    switch (currentStat) {
-      case "resolved":
-        return <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-blue-500" />;
-      case "closed":
-        return <XCircle className="h-3.5 w-3.5 shrink-0 text-zinc-500" />;
-      default: // open
-        return <Circle className="h-3.5 w-3.5 shrink-0 fill-emerald-500/20 text-emerald-500" />;
-    }
-  };
-
   return (
     <Select value={status} onValueChange={handleStatusChange} disabled={updating}>
       <SelectTrigger
-        className="h-8 w-auto min-w-[102px] gap-2 rounded-md border-0 bg-transparent px-2.5 text-xs font-semibold shadow-none hover:bg-muted focus:ring-0"
+        className={`h-8 w-auto min-w-[102px] gap-2 rounded-xs border-0 px-2.5 text-xs font-semibold shadow-none focus:ring-0 ${statusConfig[status as keyof typeof statusConfig]?.color || "bg-[#F2F0ED] text-[#57534E]"}`}
         title={`Change status (current: ${statusConfig[status as keyof typeof statusConfig]?.label || status})`}
       >
         <div className="flex items-center gap-1.5">
-          {getStatusIcon(status)}
+          <span className={`size-[6px] shrink-0 rounded-full ${statusConfig[status as keyof typeof statusConfig]?.dot || "bg-[#78716C]"}`} />
           <span>{statusConfig[status as keyof typeof statusConfig]?.label || status}</span>
         </div>
       </SelectTrigger>
       <SelectContent>
         {Object.entries(statusConfig).map(([key, config]) => (
           <SelectItem key={key} value={key}>
-            <span className={`px-2 py-1 rounded ${config.color}`}>
+            <span className={`inline-flex items-center gap-1.5 rounded-xs px-2 py-1 ${config.color}`}>
+              <span className={`size-[6px] rounded-full ${config.dot}`} />
               {config.label}
             </span>
           </SelectItem>

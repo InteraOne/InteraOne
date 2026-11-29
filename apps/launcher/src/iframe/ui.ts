@@ -1,7 +1,5 @@
 import { parseMarkdown } from "./utils/markdown";
 import { PROTO_VERSION, state } from "./config";
-import { INTERAONE_LOGO_SVG } from "../shared/assets";
-export { INTERAONE_LOGO_SVG };
 
 // ── Pegtop 3D loader ─────────────────────────────────────────────────────────
 
@@ -154,7 +152,6 @@ export const elements = {
   welcomeScreen: document.getElementById("welcomeScreen"),
   greetingTitle: document.getElementById("vx-greeting"),
   greetingSubtext: document.getElementById("vx-subtext"),
-  brandAvatar: document.getElementById("vx-avatar"),
   suggestionsContainer: document.getElementById("suggestions"),
   messagesContainer: document.getElementById("messagesContainer"),
   messageInput: document.getElementById("messageInput") as HTMLTextAreaElement,
@@ -278,8 +275,8 @@ export function showAgentConnectedCard(name: string) {
 
 export function adjustTextareaHeight() {
   if (!elements.messageInput) return;
-  elements.messageInput.style.height = "100%";
-  elements.messageInput.style.maxHeight = "100%";
+  elements.messageInput.style.height = "22px";
+  elements.messageInput.style.maxHeight = "22px";
 }
 
 function reportConversationState(started: boolean) {
@@ -404,7 +401,7 @@ export function renderAgentResponseIcon(senderName?: string) {
   if (isHuman && senderName) {
     if (senderName === "Support Team") {
       return `
-        <div class="human-agent-avatar" aria-hidden="true" style="background: var(--vx-accent, #845C6C); color: #ffffff;">
+        <div class="human-agent-avatar" aria-hidden="true" style="background: var(--vx-accent, #F46D50); color: var(--vx-accent-foreground, #38201B);">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display: block;">
             <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
           </svg>
@@ -418,11 +415,7 @@ export function renderAgentResponseIcon(senderName?: string) {
       </div>
     `;
   }
-  return `
-    <div class="agent-response-icon" aria-hidden="true">
-      ${INTERAONE_LOGO_SVG}
-    </div>
-  `;
+  return "";
 }
 
 export function addMessage(

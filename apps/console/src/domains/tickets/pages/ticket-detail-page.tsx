@@ -63,7 +63,7 @@ const STATUS_META: Record<TicketStatus, { label: string; color: string; soft: st
 };
 
 const PRIORITY_META: Record<TicketPriority, { label: string; color: string }> = {
-  low: { label: "Low", color: "text-slate-500" },
+  low: { label: "Low", color: "text-muted-foreground" },
   medium: { label: "Medium", color: "text-blue-500" },
   high: { label: "High", color: "text-orange-500" },
   urgent: { label: "Urgent", color: "text-red-500" },
@@ -159,7 +159,7 @@ function Avatar({
       ? "bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300"
       : variant === "system"
         ? "bg-muted text-muted-foreground"
-        : "bg-primary/12 text-primary";
+        : "bg-primary/12 text-primary-emphasis";
 
   return (
     <div
@@ -368,7 +368,7 @@ export function TicketDetailPage() {
               <button
                 type="button"
                 onClick={() => setComposerOpen(true)}
-                className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-foreground transition hover:text-primary"
+                className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-foreground transition hover:text-primary-emphasis"
               >
                 <Plus className="h-4 w-4 text-muted-foreground" />
                 Add internal note
@@ -517,7 +517,7 @@ export function TicketDetailPage() {
         <aside className="border-t border-border bg-muted/30 lg:border-l lg:border-t-0">
           <div className="border-b border-border px-4 py-3">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-3.5 w-3.5 text-primary" />
+              <Sparkles className="h-3.5 w-3.5 text-primary-emphasis" />
               <p className="text-xs font-bold text-foreground">Ticket intelligence</p>
             </div>
           </div>
@@ -557,7 +557,7 @@ export function TicketDetailPage() {
             {contactTags.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-1">
                 {contactTags.map((tag) => (
-                  <span key={tag} className="rounded border border-border bg-card px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                  <span key={tag} className="rounded-none border border-border bg-card px-1.5 py-0.5 text-[10px] text-muted-foreground">
                     {tag}
                   </span>
                 ))}

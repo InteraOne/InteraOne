@@ -44,7 +44,7 @@ export function ImportActionsDialog() {
       <DialogTrigger asChild><Button variant="outline"><Upload className="mr-2 h-4 w-4" />Import OpenAPI</Button></DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader className="pr-8">
-          <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10"><FileJson className="h-5 w-5 text-primary" /></div>
+          <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10"><FileJson className="h-5 w-5 text-primary-emphasis" /></div>
           <DialogTitle>Import API actions</DialogTitle>
           <DialogDescription>Paste an OpenAPI 3.x or Swagger 2.0 specification. Actions are reviewed and imported disabled by default.</DialogDescription>
         </DialogHeader>

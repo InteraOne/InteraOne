@@ -150,7 +150,7 @@ export function WidgetSuggestionsForm({
             <DialogTrigger asChild>
               <button
                 type="button"
-                className="flex items-center gap-2 text-sm font-medium text-primary hover:text-primary/80 transition-colors cursor-pointer border border-primary/25 bg-primary/5 hover:bg-primary/10 px-3.5 py-1.5 rounded-lg shrink-0"
+                className="flex items-center gap-2 text-sm font-medium text-primary-emphasis hover:text-primary-emphasis/80 transition-colors cursor-pointer border border-primary/25 bg-primary/5 hover:bg-primary/10 px-3.5 py-1.5 rounded-lg shrink-0"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 Configure FAQs
@@ -162,7 +162,7 @@ export function WidgetSuggestionsForm({
               {/* Header */}
               <DialogHeader className="px-6 pt-6 pb-4 border-b border-border/60">
                 <DialogTitle className="text-base font-semibold text-foreground flex items-center gap-2">
-                  <MessageSquareDashed className="h-4 w-4 text-primary" />
+                  <MessageSquareDashed className="h-4 w-4 text-primary-emphasis" />
                   Configure FAQ Suggestions
                 </DialogTitle>
                 <p className="text-xs text-muted-foreground mt-1">
@@ -248,7 +248,7 @@ export function WidgetSuggestionsForm({
                           {/* Status pill */}
                           <div className="mt-1.5">
                             <span
-                              className={`inline-flex text-[10px] font-semibold px-1.5 py-0.5 rounded uppercase tracking-wide ${
+                              className={`inline-flex text-[10px] font-semibold px-1.5 py-0.5 rounded-none uppercase tracking-wide ${
                                 faq.status === "indexed"
                                   ? "bg-green-500/10 text-green-500 border border-green-500/20"
                                   : faq.status === "queued"
@@ -308,7 +308,7 @@ export function WidgetSuggestionsForm({
                 className="flex items-center gap-3 bg-background px-4 py-3.5"
               >
                 {/* Number badge */}
-                <span className="flex items-center justify-center w-6 h-6 rounded-full bg-primary/10 text-primary text-xs font-bold shrink-0 border border-primary/20">
+                <span className="flex items-center justify-center w-6 h-6 rounded-full bg-primary/10 text-primary-emphasis text-xs font-bold shrink-0 border border-primary/20">
                   {index + 1}
                 </span>
 
@@ -337,7 +337,7 @@ export function WidgetSuggestionsForm({
                     }`}
                   >
                     <span
-                      className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                      className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-card shadow-sm transition-transform duration-200 ${
                         suggestion.showOutside
                           ? "translate-x-4"
                           : "translate-x-0"
@@ -360,7 +360,7 @@ export function WidgetSuggestionsForm({
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">
                 Click{" "}
-                <span className="font-semibold text-primary">
+                <span className="font-semibold text-primary-emphasis">
                   Configure FAQs
                 </span>{" "}
                 above to add suggestion buttons.

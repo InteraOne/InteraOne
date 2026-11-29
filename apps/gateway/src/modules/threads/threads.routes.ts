@@ -1,4 +1,5 @@
 import { Router, Request, Response } from "express";
+import { randomUUID } from "crypto";
 import Joi from "joi";
 import { Types } from "mongoose";
 import {
@@ -25,9 +26,10 @@ import { socketService } from "@sockets/services/socket.service";
 import StorageService from "@modules/storage/storage.service";
 import { categories, threadScope } from "./access";
 import { challenge, login, session } from "./customer";
-import { notifyThreadOwner } from "./notifications";
+import { notifyThreadOwner, recordThreadActivity } from "./notifications";
 import { handoffThread } from "./handoff";
 import { ThreadParticipation as Participation } from "./participation";
+import { ThreadRelease } from "./releases";
 import {
   createDomain,
   domainDto,
@@ -73,6 +75,7 @@ function summary(c: {
   subject?: string;
   status: string;
   updatedAt: Date;
+  createdAt?: Date;
   metadata: Record<string, any>;
 }) {
   return {
@@ -85,6 +88,10 @@ function summary(c: {
       c.metadata.thread.category === "support" &&
       Boolean(c.metadata.escalatedAt || c.metadata.humanJoinedAt),
     acceptedReplyId: c.metadata.thread.acceptedReplyId,
+    featured: c.metadata.thread.featured === true,
+    featuredOrder: c.metadata.thread.featuredOrder,
+    featuredKind: c.metadata.thread.featuredKind || "featured",
+    official: String(c.metadata.thread.owner || "").startsWith("staff:"),
     progress: c.metadata.thread.progress || "under_review",
     updatedAt: c.updatedAt,
   };
@@ -243,6 +250,7 @@ manage.get("/", async (req, res) => {
   const visibility =
     typeof req.query.visibility === "string" ? req.query.visibility : "";
   const moderation = req.query.scope === "moderation";
+  const featuredScope = req.query.scope === "featured";
   if (category && !categories.includes(category as (typeof categories)[number]))
     throw new AppError("Invalid thread category", 400);
   if (status && !["open", "resolved", "closed"].includes(status))
@@ -252,6 +260,7 @@ manage.get("/", async (req, res) => {
   const baseScope = { organizationId, channel: "threads" };
   const listScope = {
     ...baseScope,
+    "metadata.deleted": { $ne: true },
     ...search(req.query.q),
     ...(category ? { "metadata.thread.category": category } : {}),
     ...(status ? { status } : {}),
@@ -259,7 +268,20 @@ manage.get("/", async (req, res) => {
       ? { "metadata.thread.public": visibility === "public" }
       : {}),
     ...(moderation && !category
-      ? { "metadata.thread.category": { $in: ["discussion", "feature"] } }
+      ? {
+          "metadata.thread.category": {
+            $in: ["question", "discussion", "bug", "feature"],
+          },
+        }
+      : {}),
+    ...(featuredScope
+      ? {
+          "metadata.thread.public": true,
+          "metadata.thread.featured": true,
+          "metadata.thread.category": {
+            $in: ["question", "discussion", "bug", "feature"],
+          },
+        }
       : {}),
   };
   const org = await Organization.findById(staffOrg(req))
@@ -281,7 +303,11 @@ manage.get("/", async (req, res) => {
     featureVotes,
   ] = await Promise.all([
     Conversation.find(listScope)
-      .sort({ updatedAt: -1, _id: -1 })
+      .sort(
+        featuredScope
+          ? { "metadata.thread.featuredOrder": 1, updatedAt: -1, _id: -1 }
+          : { updatedAt: -1, _id: -1 },
+      )
       .skip(page(req.query.page) * 30)
       .limit(30),
     Conversation.countDocuments(listScope),
@@ -307,12 +333,16 @@ manage.get("/", async (req, res) => {
     Conversation.countDocuments({
       ...baseScope,
       "metadata.thread.public": true,
-      "metadata.thread.category": { $in: ["discussion", "feature"] },
+      "metadata.thread.category": {
+        $in: ["question", "discussion", "bug", "feature"],
+      },
     }),
     Conversation.countDocuments({
       ...baseScope,
       "metadata.thread.public": false,
-      "metadata.thread.category": { $in: ["discussion", "feature"] },
+      "metadata.thread.category": {
+        $in: ["question", "discussion", "bug", "feature"],
+      },
     }),
     Participation.countDocuments({ organizationId, voted: true }),
   ]);
@@ -352,6 +382,7 @@ manage.get("/", async (req, res) => {
     resultCount,
     recentThreads: await summaries(organizationId, recentRows),
     threads: await summaries(staffOrg(req), rows),
+    releases: await releaseDtos(organizationId, false),
   });
 });
 manage.patch("/", async (req, res) => {
@@ -404,10 +435,229 @@ manage.delete("/domains/:id", async (req, res) => {
   if (!removed.deletedCount) throw new AppError("Domain not found", 404);
   res.sendStatus(204);
 });
+const releaseSchema = Joi.object({
+  title: Joi.string().trim().max(180).required(),
+  description: Joi.string().trim().max(12000).required(),
+  kind: Joi.string().valid("release", "improvement", "fix").required(),
+  linkedThreadIds: Joi.array()
+    .items(Joi.string().hex().length(24))
+    .max(20)
+    .default([]),
+  published: Joi.boolean().strict().required(),
+});
+async function releaseLinks(organizationId: string, ids: string[]) {
+  const unique = [...new Set(ids)];
+  if (!unique.length) return [];
+  const threads = await Conversation.find({
+    _id: { $in: unique },
+    organizationId,
+    channel: "threads",
+    "metadata.thread.category": "feature",
+    "metadata.thread.public": true,
+    "metadata.deleted": { $ne: true },
+  })
+    .select("_id subject channel organizationId metadata")
+    .lean();
+  if (threads.length !== unique.length)
+    throw new AppError("Link only public feature requests", 400);
+  return threads;
+}
+async function releaseDtos(organizationId: string, publishedOnly: boolean) {
+  const releases = await ThreadRelease.find({
+    organizationId,
+    ...(publishedOnly ? { publishedAt: { $lte: new Date() } } : {}),
+  })
+    .sort({ publishedAt: -1, createdAt: -1 })
+    .lean();
+  const ids = releases.flatMap((release) => release.linkedThreadIds || []);
+  const links = await Conversation.find({
+    _id: { $in: ids },
+    organizationId,
+    channel: "threads",
+    "metadata.thread.category": "feature",
+    "metadata.thread.public": true,
+    "metadata.deleted": { $ne: true },
+  })
+    .select("_id subject")
+    .lean();
+  const byId = new Map(links.map((thread) => [String(thread._id), thread]));
+  return releases.map((release) => ({
+    id: String(release._id),
+    title: release.title,
+    description: release.description,
+    kind: release.kind,
+    publishedAt: release.publishedAt,
+    linkedThreads: (release.linkedThreadIds || []).flatMap((threadId) => {
+      const thread = byId.get(String(threadId));
+      return thread ? [{ id: String(thread._id), title: thread.subject }] : [];
+    }),
+  }));
+}
+manage.get("/releases", async (req, res) => {
+  res.json(await releaseDtos(staffOrg(req), false));
+});
+manage.get("/linkable", async (req, res) => {
+  const rows = await Conversation.find({
+    organizationId: staffOrg(req),
+    channel: "threads",
+    "metadata.thread.category": "feature",
+    "metadata.thread.public": true,
+    "metadata.deleted": { $ne: true },
+    ...search(req.query.q),
+  })
+    .sort({ updatedAt: -1 })
+    .limit(30)
+    .select("_id subject")
+    .lean();
+  res.json(
+    rows.map((thread) => ({ id: String(thread._id), title: thread.subject })),
+  );
+});
+manage.post("/releases", async (req, res) => {
+  const { value, error } = releaseSchema.validate(req.body);
+  if (error) throw new AppError("Check the release entry", 400);
+  const links = await releaseLinks(staffOrg(req), value.linkedThreadIds);
+  const release = await ThreadRelease.create({
+    organizationId: staffOrg(req),
+    title: value.title,
+    description: value.description,
+    kind: value.kind,
+    linkedThreadIds: links.map((thread) => thread._id),
+    ...(value.published ? { publishedAt: new Date() } : {}),
+  });
+  if (value.published) {
+    for (const thread of links) {
+      await recordThreadActivity(thread as any, "release", {
+        releaseId: String(release._id),
+        releaseTitle: value.title,
+      });
+      void notifyThreadOwner(thread as any, "release");
+    }
+  }
+  res.status(201).json({ id: String(release._id) });
+});
+manage.patch("/releases/:id", async (req, res) => {
+  const { value, error } = releaseSchema.validate(req.body);
+  if (error) throw new AppError("Check the release entry", 400);
+  const links = await releaseLinks(staffOrg(req), value.linkedThreadIds);
+  const existing = await ThreadRelease.findOne({
+    _id: id(req.params.id),
+    organizationId: staffOrg(req),
+  });
+  if (!existing) throw new AppError("Release not found", 404);
+  const firstPublication = value.published && !existing.publishedAt;
+  const previouslyLinked = new Set(existing.linkedThreadIds.map(String));
+  existing.set({
+    title: value.title,
+    description: value.description,
+    kind: value.kind,
+    linkedThreadIds: links.map((thread) => thread._id),
+    publishedAt: value.published
+      ? existing.publishedAt || new Date()
+      : undefined,
+  });
+  await existing.save();
+  if (value.published) {
+    for (const thread of links.filter(
+      (item) => firstPublication || !previouslyLinked.has(String(item._id)),
+    )) {
+      await recordThreadActivity(thread as any, "release", {
+        releaseId: String(existing._id),
+        releaseTitle: value.title,
+      });
+      void notifyThreadOwner(thread as any, "release");
+    }
+  }
+  res.json({ id: String(existing._id) });
+});
+manage.patch("/:id/order", async (req, res) => {
+  if (req.body?.direction !== "up" && req.body?.direction !== "down")
+    throw new AppError("Invalid order direction", 400);
+  const scope = {
+    organizationId: staffOrg(req),
+    channel: "threads",
+    "metadata.thread.public": true,
+    "metadata.thread.featured": true,
+    "metadata.thread.category": {
+      $in: ["question", "discussion", "bug", "feature"],
+    },
+    "metadata.deleted": { $ne: true },
+  };
+  const rows = await Conversation.find(scope)
+    .sort({ "metadata.thread.featuredOrder": 1, updatedAt: -1, _id: -1 })
+    .select("_id")
+    .lean();
+  const index = rows.findIndex((row) => String(row._id) === id(req.params.id));
+  if (index < 0) throw missing();
+  const other = index + (req.body.direction === "up" ? -1 : 1);
+  if (other < 0 || other >= rows.length) return res.json({ success: true });
+  const ordered = [...rows];
+  [ordered[index], ordered[other]] = [ordered[other], ordered[index]];
+  await Conversation.bulkWrite(
+    ordered.map((row, position) => ({
+      updateOne: {
+        filter: { _id: row._id, ...scope },
+        update: { $set: { "metadata.thread.featuredOrder": position } },
+      },
+    })),
+    { timestamps: false },
+  );
+  res.json({ success: true });
+});
+manage.post("/announcements", async (req, res) => {
+  const { value, error } = Joi.object({
+    title: Joi.string().trim().max(180).required(),
+    text: Joi.string().trim().max(12000).required(),
+  }).validate(req.body);
+  if (error) throw new AppError("Enter an announcement title and message", 400);
+  const user = (req as AuthenticatedRequest).user;
+  const order = await Conversation.countDocuments({
+    organizationId: staffOrg(req),
+    channel: "threads",
+    "metadata.thread.featured": true,
+  });
+  const row = await Conversation.create({
+    organizationId: staffOrg(req),
+    channel: "threads",
+    sessionId: `threads-announcement-${randomUUID()}`,
+    subject: value.title,
+    createdBy: user.userId,
+    metadata: {
+      source: "threads",
+      thread: {
+        owner: `staff:${user.userId}`,
+        category: "discussion",
+        public: true,
+        featured: true,
+        featuredOrder: order,
+        featuredKind: "announcement",
+      },
+    },
+  });
+  await Message.create({
+    organizationId: staffOrg(req),
+    conversationId: row._id,
+    senderId: user.userId,
+    type: "text",
+    content: value.text,
+    metadata: { source: "web", senderName: "Team" },
+  });
+  res.status(201).json(summary(row));
+});
 manage.patch("/:id", async (req, res) => {
   const visibility = req.body?.public;
   const status = req.body?.status;
   const progress = req.body?.progress;
+  const featured = req.body?.featured;
+  const featuredKind = req.body?.featuredKind;
+  const nextOrder =
+    featured === true
+      ? await Conversation.countDocuments({
+          organizationId: staffOrg(req),
+          channel: "threads",
+          "metadata.thread.featured": true,
+        })
+      : undefined;
   const validStatus = ["open", "resolved", "closed"].includes(status);
   const validProgress = [
     "under_review",
@@ -417,9 +667,18 @@ manage.patch("/:id", async (req, res) => {
   ].includes(progress);
   if (
     (visibility !== undefined && typeof visibility !== "boolean") ||
+    (featured !== undefined && typeof featured !== "boolean") ||
+    (featuredKind !== undefined &&
+      !["featured", "pinned", "announcement"].includes(featuredKind)) ||
+    (featured === false && featuredKind !== undefined) ||
+    (featured === true && visibility === false) ||
     (status !== undefined && !validStatus) ||
     (progress !== undefined && !validProgress) ||
-    (typeof visibility !== "boolean" && !validStatus && !validProgress)
+    (typeof visibility !== "boolean" &&
+      typeof featured !== "boolean" &&
+      featuredKind === undefined &&
+      !validStatus &&
+      !validProgress)
   )
     throw new AppError("Choose a valid thread update", 400);
   const row = await Conversation.findOneAndUpdate(
@@ -427,8 +686,23 @@ manage.patch("/:id", async (req, res) => {
       _id: id(req.params.id),
       organizationId: staffOrg(req),
       channel: "threads",
-      ...(typeof visibility === "boolean"
-        ? { "metadata.thread.category": { $in: ["feature", "discussion"] } }
+      ...(typeof visibility === "boolean" ||
+      featured === true ||
+      featuredKind !== undefined
+        ? {
+            "metadata.thread.category": {
+              $in: ["feature", "question", "discussion", "bug"],
+            },
+          }
+        : {}),
+      ...(featured === true || featuredKind !== undefined
+        ? { "metadata.thread.public": true, "metadata.deleted": { $ne: true } }
+        : {}),
+      ...(featuredKind !== undefined
+        ? { "metadata.thread.featured": true }
+        : {}),
+      ...(featuredKind === "announcement"
+        ? { "metadata.thread.owner": /^staff:/ }
         : {}),
       ...(validProgress ? { "metadata.thread.category": "feature" } : {}),
     },
@@ -437,13 +711,32 @@ manage.patch("/:id", async (req, res) => {
         ...(typeof visibility === "boolean"
           ? { "metadata.thread.public": visibility }
           : {}),
+        ...(typeof featured === "boolean" || visibility === false
+          ? {
+              "metadata.thread.featured":
+                visibility === false ? false : featured,
+            }
+          : {}),
+        ...(featured === true
+          ? { "metadata.thread.featuredOrder": nextOrder }
+          : {}),
+        ...(featuredKind !== undefined
+          ? { "metadata.thread.featuredKind": featuredKind }
+          : {}),
         ...(validStatus ? { status } : {}),
         ...(validProgress ? { "metadata.thread.progress": progress } : {}),
       },
     },
-    { new: true },
+    { new: true, timestamps: validStatus || validProgress },
   );
   if (!row) throw missing();
+  if (validProgress) {
+    await recordThreadActivity(row, "roadmap", { progress });
+    void notifyThreadOwner(row, "roadmap");
+  } else if (validStatus) {
+    await recordThreadActivity(row, "status", { status });
+    void notifyThreadOwner(row, "status");
+  }
   res.json(summary(row));
 });
 const portal = Router({ mergeParams: true });
@@ -486,6 +779,9 @@ portal.get("/", (_req, res) => {
     accent: threadsAccent || "#32685b",
   });
 });
+portal.get("/releases", async (_req, res) => {
+  res.json(await releaseDtos(res.locals.orgId, true));
+});
 portal.post("/code", authRateLimit, async (req, res) => {
   await challenge(res.locals.orgId, res.locals.org.name, req.body?.email);
   res.sendStatus(204);
@@ -508,21 +804,39 @@ function signed(res: Response) {
 }
 portal.get("/threads", async (req, res) => {
   const engagement = req.query.engagement;
+  const featured = req.query.featured;
+  if (featured && featured !== "1")
+    throw new AppError("Invalid featured filter", 400);
+  const publicOnly = req.query.publicOnly;
+  if (publicOnly && publicOnly !== "1")
+    throw new AppError("Invalid public filter", 400);
   if (engagement && !["upvoted", "following"].includes(String(engagement)))
     throw new AppError("Invalid engagement filter", 400);
   const actor = engagement ? signed(res) : res.locals.actor;
   const scope = threadScope(
     res.locals.orgId,
-    req.query.mine === "1" ? actor?.owner : undefined,
+    actor?.owner,
     req.query.mine === "1",
   );
   const category = req.query.category;
   if (category && !categories.some((k) => k === category))
     throw new AppError("Invalid category", 400);
   const progress = req.query.progress;
-  if (progress && !["under_review", "planned", "in_progress", "shipped"].includes(String(progress)))
+  if (
+    progress &&
+    !["under_review", "planned", "in_progress", "shipped"].includes(
+      String(progress),
+    )
+  )
     throw new AppError("Invalid progress", 400);
   const sort = req.query.sort || "latest";
+  const statusFilter = req.query.status;
+  if (
+    statusFilter &&
+    (typeof statusFilter !== "string" ||
+      !["open", "resolved", "closed"].includes(statusFilter))
+  )
+    throw new AppError("Invalid status filter", 400);
   if (!["latest", "unanswered", "trending", "solved"].includes(String(sort)))
     throw new AppError("Invalid sorting", 400);
   const engagedThreads = engagement
@@ -535,12 +849,31 @@ portal.get("/threads", async (req, res) => {
   const scopeFilter = {
     ...scope,
     ...search(req.query.q),
+    ...(publicOnly === "1" ? { "metadata.thread.public": true } : {}),
+    ...(featured === "1"
+      ? {
+          "metadata.thread.public": true,
+          "metadata.thread.featured": true,
+          "metadata.thread.category": {
+            $in: ["question", "discussion", "bug", "feature"],
+          },
+        }
+      : {}),
     ...(engagedThreads ? { _id: { $in: engagedThreads } } : {}),
     ...(sort === "solved" ? { status: "resolved" } : {}),
+    ...(statusFilter ? { status: statusFilter } : {}),
     ...(category ? { $and: [{ "metadata.thread.category": category }] } : {}),
-    ...(progress ? { "metadata.thread.progress": progress === "under_review" ? { $in: ["under_review", null] } : progress } : {}),
+    ...(progress
+      ? {
+          "metadata.thread.progress":
+            progress === "under_review"
+              ? { $in: ["under_review", null] }
+              : progress,
+        }
+      : {}),
   };
-  const rows = await Conversation.aggregate([
+  const requestedPage = page(req.query.page);
+  const [resultPage] = await Conversation.aggregate([
     {
       $match: {
         ...scopeFilter,
@@ -605,13 +938,21 @@ portal.get("/threads", async (req, res) => {
       : []),
     {
       $sort:
-        sort === "trending"
-          ? { voteCount: -1, messageCount: -1, updatedAt: -1, _id: -1 }
-          : { updatedAt: -1, _id: -1 },
+        featured === "1"
+          ? { "metadata.thread.featuredOrder": 1, updatedAt: -1, _id: -1 }
+          : sort === "trending"
+            ? { voteCount: -1, messageCount: -1, updatedAt: -1, _id: -1 }
+            : { updatedAt: -1, _id: -1 },
     },
-    { $skip: page(req.query.page) * 30 },
-    { $limit: 30 },
+    {
+      $facet: {
+        items: [{ $skip: requestedPage * 30 }, { $limit: 30 }],
+        total: [{ $count: "count" }],
+      },
+    },
   ]);
+  const rows: Parameters<typeof summary>[0][] = resultPage?.items ?? [];
+  const total = resultPage?.total?.[0]?.count ?? 0;
   const result = await summaries(res.locals.orgId, rows);
   const viewerVotes = actor
     ? await Participation.find({
@@ -626,12 +967,55 @@ portal.get("/threads", async (req, res) => {
   const votedIds = new Set(
     viewerVotes.map((vote) => String(vote.conversationId)),
   );
-  res.json(
-    result.map((thread) => ({
+  const seenRows = actor
+    ? await Participation.find({
+        organizationId: res.locals.orgId,
+        owner: actor.owner,
+        conversationId: { $in: rows.map((row) => row._id) },
+      })
+        .select("conversationId seenAt")
+        .lean()
+    : [];
+  const seenById = new Map(
+    seenRows.map((item) => [String(item.conversationId), item.seenAt]),
+  );
+  const unread =
+    actor && rows.length
+      ? await Message.aggregate<{ _id: Types.ObjectId; count: number }>([
+          {
+            $match: {
+              organizationId: new Types.ObjectId(res.locals.orgId),
+              $or: rows.map((row) => ({
+                conversationId: row._id,
+                createdAt: {
+                  $gt:
+                    seenById.get(String(row._id)) ||
+                    row.createdAt ||
+                    new Date(0),
+                },
+              })),
+              ...publicMessages,
+              "metadata.deleted": { $ne: true },
+              senderId: { $ne: actor.owner },
+            },
+          },
+          { $group: { _id: "$conversationId", count: { $sum: 1 } } },
+        ])
+      : [];
+  const unreadById = new Map(
+    unread.map((item) => [String(item._id), item.count]),
+  );
+  res.json({
+    items: result.map((thread) => ({
       ...thread,
       voted: votedIds.has(thread.id),
+      unreadCount: unreadById.get(thread.id) || 0,
     })),
-  );
+    page: requestedPage,
+    pageSize: 30,
+    total,
+    hasNextPage: (requestedPage + 1) * 30 < total,
+  });
 });
 portal.get("/similar", async (req, res) => {
   if (typeof req.query.title !== "string")
@@ -676,24 +1060,135 @@ portal.get("/similar", async (req, res) => {
 });
 portal.get("/updates", async (_req, res) => {
   const actor = signed(res);
-  const read = await Participation.find({
+  // Updates are eligible for threads the customer owns, follows, or has opened.
+  // `seenAt` remains the per-thread unread cutoff and advances when detail is viewed.
+  const participation = await Participation.find({
     organizationId: res.locals.orgId,
     owner: actor.owner,
-    $or: [{ seenAt: { $exists: true } }, { following: true }],
+    $or: [
+      { following: true },
+      { seenAt: { $exists: true }, muted: { $ne: true } },
+    ],
   })
     .sort({ seenAt: -1 })
-    .limit(100)
     .lean();
+  const owned = await Conversation.find({
+    organizationId: res.locals.orgId,
+    channel: "threads",
+    "metadata.thread.owner": actor.owner,
+    "metadata.deleted": { $ne: true },
+  })
+    .select("_id")
+    .lean();
+  const ids = [
+    ...new Set([
+      ...participation.map((item) => String(item.conversationId)),
+      ...owned.map((item) => String(item._id)),
+    ]),
+  ];
+  if (!ids.length) return res.json([]);
   const rows = await Conversation.find({
     ...threadScope(res.locals.orgId, actor.owner),
-    _id: { $in: read.map((r) => r.conversationId) },
-  }).sort({ updatedAt: -1 });
-  const times = new Map(read.map((r) => [String(r.conversationId), r.seenAt!]));
-  res.json(
-    rows
-      .filter((r) => r.updatedAt > (times.get(String(r._id)) || new Date(0)))
-      .map(summary),
+    _id: { $in: ids },
+  }).lean();
+  if (!rows.length) return res.json([]);
+  const seen = new Map(
+    participation.map((item) => [String(item.conversationId), item.seenAt]),
   );
+  const byId = new Map(rows.map((row) => [String(row._id), row]));
+  const candidates = await Message.find({
+    organizationId: res.locals.orgId,
+    $and: [
+      {
+        $or: rows.map((row) => ({
+          conversationId: row._id,
+          createdAt: { $gt: row.createdAt },
+        })),
+      },
+      {
+        $or: [
+          {
+            type: "text",
+            "metadata.source": { $in: ["threads", "web", "ai", "system"] },
+            "metadata.deleted": { $ne: true },
+          },
+          { type: "system", "metadata.source": "threads_activity" },
+        ],
+      },
+    ],
+  })
+    .sort({ createdAt: -1 })
+    .limit(100)
+    .lean();
+  const events = candidates.filter(
+    (message) =>
+      message.senderId !== actor.owner &&
+      message.metadata.actorOwner !== actor.owner,
+  );
+  const summariesById = new Map(
+    (
+      await summaries(
+        res.locals.orgId,
+        rows.filter((row) =>
+          events.some(
+            (message) => String(message.conversationId) === String(row._id),
+          ),
+        ),
+      )
+    ).map((thread) => [thread.id, thread]),
+  );
+  res.json(
+    events.flatMap((message) => {
+      const threadId = String(message.conversationId);
+      if (!byId.has(threadId)) return [];
+      const thread = summariesById.get(threadId);
+      if (!thread) return [];
+      return [
+        {
+          id: String(message._id),
+          type:
+            message.metadata.source === "threads_activity"
+              ? message.metadata.activityType
+              : "reply",
+          at: message.createdAt,
+          messageId:
+            message.type === "text"
+              ? String(message._id)
+              : message.metadata.replyId,
+          progress: message.metadata.progress,
+          status: message.metadata.status,
+          releaseId: message.metadata.releaseId,
+          releaseTitle: message.metadata.releaseTitle,
+          read: Boolean(
+            seen.get(threadId) && message.createdAt <= seen.get(threadId)!,
+          ),
+          author:
+            message.metadata.source === "ai"
+              ? "AI assistant"
+              : message.metadata.source === "threads_activity"
+                ? undefined
+                : message.metadata.source === "web"
+                  ? "Support team"
+                  : message.metadata.senderName || "Community member",
+          thread,
+        },
+      ];
+    }),
+  );
+});
+portal.put("/threads/:id/read", async (req, res) => {
+  const actor = signed(res);
+  const row = await readable(req, res);
+  await Participation.updateOne(
+    {
+      organizationId: res.locals.orgId,
+      conversationId: row._id,
+      owner: actor.owner,
+    },
+    { $max: { seenAt: new Date() } },
+    { upsert: true },
+  );
+  res.sendStatus(204);
 });
 async function readable(req: Request, res: Response) {
   const row = await Conversation.findOne({
@@ -746,12 +1241,17 @@ function reactions(message: { metadata: Record<string, any> }, owner?: string) {
   });
 }
 portal.get("/threads/:id", async (req, res) => {
+  const viewedAt = new Date();
   const row = await readable(req, res);
   const filter = { organizationId: res.locals.orgId, conversationId: row._id };
   const messages = await Message.find({
     ...filter,
     ...publicMessages,
-    ...(req.query.before ? { _id: { $lt: id(req.query.before) } } : {}),
+    ...(req.query.before
+      ? { _id: { $lt: id(req.query.before) } }
+      : req.query.focus
+        ? { _id: { $lte: id(req.query.focus) } }
+        : {}),
   })
     .sort({ _id: -1 })
     .limit(51);
@@ -787,7 +1287,7 @@ portal.get("/threads/:id", async (req, res) => {
   if (actor && !req.query.before)
     await Participation.updateOne(
       key,
-      { $max: { seenAt: row.updatedAt } },
+      { $max: { seenAt: viewedAt } },
       { upsert: true },
     );
   const [thread] = await summaries(res.locals.orgId, [row]);
@@ -903,14 +1403,24 @@ portal.put("/threads/:id/solution", async (req, res) => {
     row = await readable(req, res);
   if (row.metadata.thread.owner !== actor.owner)
     throw new AppError("Only the thread author can accept a solution", 403);
+  if (row.status !== "open")
+    throw new AppError("This thread is closed to answers", 409);
+  const opening = await Message.findOne({
+    organizationId: res.locals.orgId,
+    conversationId: row._id,
+    ...publicMessages,
+  })
+    .sort({ _id: 1 })
+    .select("_id");
   const message = await Message.findOne({
     _id: id(req.body?.replyId),
     organizationId: res.locals.orgId,
     conversationId: row._id,
+    senderId: { $ne: actor.owner },
     ...publicMessages,
     "metadata.deleted": { $ne: true },
   });
-  if (!message) throw missing();
+  if (!message || message.id === String(opening?._id)) throw missing();
   await Conversation.updateOne(
     { _id: row._id, organizationId: res.locals.orgId },
     {
@@ -920,6 +1430,11 @@ portal.put("/threads/:id/solution", async (req, res) => {
       },
     },
   );
+  await recordThreadActivity(row, "solution", {
+    replyId: message.id,
+    actorOwner: actor.owner,
+  });
+  void notifyThreadOwner(row, "solution", actor.email);
   res.sendStatus(204);
 });
 portal.put("/threads/:id/follow", async (req, res) => {
@@ -933,7 +1448,14 @@ portal.put("/threads/:id/follow", async (req, res) => {
       conversationId: row._id,
       owner: actor.owner,
     },
-    { $set: { following: req.body.following, notificationEmail: actor.email } },
+    {
+      $set: {
+        following: req.body.following,
+        muted: !req.body.following,
+        notificationEmail: actor.email,
+      },
+      $max: { seenAt: new Date() },
+    },
     { upsert: true },
   );
   res.sendStatus(204);
@@ -1274,6 +1796,11 @@ portal.patch("/threads/:id/status", async (req, res) => {
     );
     if (!changed.modifiedCount)
       throw new AppError("The thread status has changed", 409);
+    await recordThreadActivity(row, "status", {
+      status: desired,
+      actorOwner: actor.owner,
+    });
+    void notifyThreadOwner(row, "status", actor.email);
     const event = { conversationId: row.id, status: desired };
     socketService.emitToConversation(row.id, "status_updated", event);
     socketService.emitToOrg(res.locals.orgId, "status_updated", event);

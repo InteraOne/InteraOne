@@ -53,7 +53,6 @@ function withWidgetConfigDefaults(input: any, isUpdate = false): any {
       ...(input.appearance || {}),
     };
     delete output.logoUrl;
-    delete output.appearance.logoUrl;
   }
 
   if (!isUpdate || input.behavior !== undefined) {
@@ -202,8 +201,7 @@ export class WidgetService {
     const authorizedDomain = this.enforceVerifiedDomain(widget, requestOrigin);
 
     const defaults = buildDefaultWidgetConfig();
-    const { logoUrl: _ignoredLogoUrl, ...appearance } =
-      (widget as any).appearance || {};
+    const appearance = (widget as any).appearance || {};
 
     // Local development and self-hosted installs do not require DNS verification.
     const isDomainVerified =

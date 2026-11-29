@@ -3,7 +3,7 @@
   --tour-action-text: var(--primary-foreground);
   max-width: min(360px, calc(100vw - 32px));
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--popover);
   color: var(--popover-foreground);
   box-shadow: var(--shadow-xl);
@@ -49,7 +49,7 @@
   min-height: 34px;
   padding: 7px 13px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 0;
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
@@ -72,8 +72,8 @@
 .interaone-driver-popover .driver-popover-footer .driver-popover-next-btn:hover,
 .interaone-driver-popover .driver-popover-footer .driver-popover-next-btn:focus,
 .interaone-driver-popover .driver-popover-footer .driver-popover-next-btn:active {
-  border-color: var(--tour-action);
-  background: var(--tour-action);
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
   color: var(--tour-action-text);
   -webkit-text-fill-color: var(--tour-action-text);
   box-shadow: 0 2px 5px color-mix(in srgb, var(--tour-action) 32%, transparent);
@@ -85,30 +85,30 @@
 }
 
 .dark .interaone-driver-popover {
-  border-color: #52525b;
-  background: #27272a;
-  color: #fafafa;
+  border-color: var(--border);
+  background: var(--popover);
+  color: var(--popover-foreground);
 }
 
 .dark .interaone-driver-popover .driver-popover-title {
-  color: #fafafa;
+  color: var(--popover-foreground);
 }
 
 .dark .interaone-driver-popover .driver-popover-description,
 .dark .interaone-driver-popover .driver-popover-progress-text,
 .dark .interaone-driver-popover .driver-popover-close-btn {
-  color: #d4d4d8;
+  color: var(--muted-foreground);
   opacity: 1;
 }
 
 .dark .interaone-driver-popover .driver-popover-prev-btn {
-  border-color: #52525b;
-  background: #3f3f46;
-  color: #fafafa;
+  border-color: var(--border);
+  background: var(--accent);
+  color: var(--popover-foreground);
 }
 
 .dark .interaone-driver-popover .driver-popover-arrow {
-  border-color: #27272a;
+  border-color: var(--popover);
 }
 
 .dark .interaone-driver-popover .driver-popover-arrow-side-left {

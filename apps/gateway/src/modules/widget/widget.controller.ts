@@ -113,7 +113,6 @@ export const getWidgetConfig = asyncHandler(
 export const createWidget = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const body = { ...req.body };
   delete body.logoUrl;
-  if (body.appearance) delete body.appearance.logoUrl;
   const widget = await widgetService.createWidget(req.user.activeOrganizationId, body);
   sendResponse(res, 201, true, "Widget created successfully", widget);
 });
@@ -123,7 +122,6 @@ export const getWidget = asyncHandler(async (req: AuthenticatedRequest, res: Res
   if (!result) return sendError(res, 404, "Widget not found");
   const widgetData: any = result.toObject ? result.toObject() : { ...result };
   delete widgetData.logoUrl;
-  if (widgetData.appearance) delete widgetData.appearance.logoUrl;
 
   sendResponse(res, 200, true, "Widget retrieved successfully", widgetData);
 });
@@ -131,7 +129,6 @@ export const getWidget = asyncHandler(async (req: AuthenticatedRequest, res: Res
 export const updateWidget = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   const body = { ...req.body };
   delete body.logoUrl;
-  if (body.appearance) delete body.appearance.logoUrl;
   const widget = await widgetService.updateWidget(req.user.activeOrganizationId, body);
   sendResponse(res, 200, true, "Widget updated successfully", widget);
 });

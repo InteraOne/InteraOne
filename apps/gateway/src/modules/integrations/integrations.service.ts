@@ -797,26 +797,14 @@ export class IntegrationsService {
       : [];
     const search = input.search?.trim().toLowerCase();
     const category = input.category?.trim().toLowerCase();
-    const categoryTerms: Record<string, string[]> = {
-      communication: ["communication", "email", "messaging", "calendar"],
-      productivity: ["productivity", "collaboration", "office"],
-      "crm & sales": ["crm", "sales", "marketing"],
-      "project management": ["project", "task management"],
-      engineering: ["engineering", "developer", "development"],
-      "customer support": ["customer support", "support", "helpdesk"],
-      knowledge: ["knowledge", "documentation", "documents"],
-    };
-    const requestedCategories = category
-      ? categoryTerms[category] || [category]
-      : [];
+    const categories = [...new Set(directory.map((toolkit) => toolkit.category))]
+      .filter(Boolean)
+      .sort((left, right) => left.localeCompare(right));
     const filtered = directory.filter((toolkit) => {
       const searchable =
         `${toolkit.name} ${toolkit.description} ${toolkit.category}`.toLowerCase();
       const matchesSearch = !search || searchable.includes(search);
-      const toolkitCategory = toolkit.category.toLowerCase();
-      const matchesCategory =
-        requestedCategories.length === 0 ||
-        requestedCategories.some((term) => toolkitCategory.includes(term));
+      const matchesCategory = !category || toolkit.category.toLowerCase() === category;
       return matchesSearch && matchesCategory;
     });
     const totalPages = Math.max(1, Math.ceil(filtered.length / input.limit));
@@ -829,6 +817,7 @@ export class IntegrationsService {
     return {
       available: composioAdapter.isAvailable(),
       enabled: config.composio.enabled,
+      categories,
       toolkits: filtered.slice(start, start + input.limit).map((toolkit) => ({
         ...toolkit,
         policy: byToolkit.get(toolkit.slug) ?? {

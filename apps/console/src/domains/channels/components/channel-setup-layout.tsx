@@ -46,7 +46,7 @@ export function ChannelSetupLayout({
           <div className="mt-7 space-y-3">
             {benefits.map((benefit) => (
               <div key={benefit} className="flex items-start gap-2.5 text-sm text-foreground/85">
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary-emphasis">
                   <Check className="h-3 w-3" />
                 </span>
                 <span className="leading-5">{benefit}</span>
@@ -55,7 +55,7 @@ export function ChannelSetupLayout({
           </div>
 
           <div className="mt-8 flex items-start gap-2.5 rounded-lg border border-border/70 bg-background/80 p-3 text-xs leading-5 text-muted-foreground">
-            <LockKeyhole className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+            <LockKeyhole className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-emphasis" />
             Secret values are masked after setup and used only to operate this channel.
           </div>
         </aside>

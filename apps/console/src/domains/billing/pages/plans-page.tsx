@@ -272,7 +272,7 @@ function PlanCard({ plan, canBuy, loading, selectedPlan, isCurrentPlan, onUpgrad
           ) : (
             <Button
               variant={isFeatured ? "default" : "outline"}
-              className={`h-10 w-full cursor-pointer ${isFeatured ? "shadow-md shadow-primary/15" : "border-primary text-primary hover:bg-accent"}`}
+              className={`h-10 w-full cursor-pointer ${isFeatured ? "shadow-md shadow-primary/15" : "border-primary text-primary-emphasis hover:bg-accent"}`}
               disabled={!canBuy || loading}
               onClick={() => canBuy && onUpgrade(plan.plan as PaidPlan)}
             >
@@ -378,7 +378,7 @@ export function PlansPage() {
       <div className="mx-auto w-full max-w-6xl space-y-7">
         <header className="flex flex-col gap-5 border-b border-border/60 pb-6 pt-1 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">
+            <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-primary-emphasis">
               <span className="h-px w-5 bg-primary/60" />
               Workspace billing
             </div>

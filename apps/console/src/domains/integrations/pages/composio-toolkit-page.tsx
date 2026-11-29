@@ -289,7 +289,7 @@ export function ComposioToolkitPage() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div className="flex items-center gap-2">
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary-emphasis">
                   <ShieldCheck className="h-4 w-4" />
                 </span>
                 <div>
@@ -301,7 +301,7 @@ export function ComposioToolkitPage() {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="w-fit rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
+              <span className="w-fit rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary-emphasis">
                 {selectedToolSlugs.size} of {toolkitTools.length} selected
               </span>
               {hasPolicyChanges && (
@@ -380,7 +380,7 @@ export function ComposioToolkitPage() {
             >
               <span
                 aria-hidden="true"
-                className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${selectedToolSlugs.has(tool.slug) ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-transparent"}`}
+                className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-none border transition-colors ${selectedToolSlugs.has(tool.slug) ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-transparent"}`}
               >
                 <Check className="h-3.5 w-3.5" />
               </span>
@@ -416,7 +416,7 @@ export function ComposioToolkitPage() {
 
       {connection?.status === "active" && (
         <div className="flex items-start gap-2 rounded-xl border border-border/70 bg-muted/20 px-4 py-3 text-xs text-muted-foreground">
-          <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+          <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-emphasis" />
           <p>
             Reconnect this integration if newly enabled tools require additional
             provider OAuth scopes.

@@ -27,6 +27,7 @@ import {
 import { Button } from "@/shared/ui/button";
 import { Loader } from "@/shared/ui/loader";
 import { Input } from "@/shared/ui/input";
+import { FilterSelect } from "@/shared/ui/filter-select";
 import {
   Pagination,
   PaginationContent,
@@ -44,7 +45,7 @@ const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || "http://localhost:3002";
 type TicketSource = "ai" | "widget" | "email" | "whatsapp" | "telegram" | "agent" | "admin" | "owner";
 
 const SOURCE_META: Record<TicketSource, { label: string; icon: React.ReactNode }> = {
-  ai:       { label: "AI Assistant", icon: <Bot className="h-2.5 w-2.5" /> },
+  ai:       { label: "AI Agent", icon: <Bot className="h-3.5 w-3.5 shrink-0" /> },
   widget:   { label: "Widget",   icon: <ChannelIcon channel="web" className="h-2.5 w-2.5" /> },
   email:    { label: "Email",    icon: <ChannelIcon channel="email" className="h-2.5 w-2.5" /> },
   whatsapp: { label: "WhatsApp", icon: <ChannelIcon channel="whatsapp" className="h-2.5 w-2.5" /> },
@@ -57,7 +58,7 @@ const SOURCE_META: Record<TicketSource, { label: string; icon: React.ReactNode }
 function SourcePill({ source }: { source: string }) {
   const meta = SOURCE_META[source as TicketSource] ?? { label: source, icon: null };
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/80 capitalize">
+    <span className="inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-xs bg-[#F1EFEC] px-2.5 py-1 text-[11px] font-medium leading-none text-[#1C1917] [&_svg]:text-[#6B6661]">
       {meta.icon}
       {meta.label}
     </span>
@@ -70,35 +71,35 @@ const getStatusBadge = (status: string) => {
   switch (status) {
     case "open":
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-primary/10 border border-primary/20 text-primary dark:text-primary-foreground">
-          <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xs text-xs font-medium bg-[#EDF4F0] text-[#245940]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#3B7A57]" />
           Open
         </span>
       );
     case "in_progress":
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-warning/10 border border-warning/20 text-warning">
-          <span className="h-1.5 w-1.5 rounded-full bg-warning animate-pulse" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xs text-xs font-medium bg-[#FBF4E9] text-[#7C4A15]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#B4691E]" />
           In Progress
         </span>
       );
     case "resolved":
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-success/10 border border-success/20 text-success">
-          <span className="h-1.5 w-1.5 rounded-full bg-success" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xs text-xs font-medium bg-[#EEF2F6] text-[#334E68]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#486581]" />
           Resolved
         </span>
       );
     case "closed":
       return (
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-xs font-medium text-foreground">
-          <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground" />
+        <span className="inline-flex items-center gap-1.5 rounded-xs bg-[#F2F0ED] px-2.5 py-1 text-xs font-medium text-[#57534E]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#78716C]" />
           Closed
         </span>
       );
     default:
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-muted/40 border border-border text-muted-foreground capitalize">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xs bg-[#F2F0ED] text-xs font-medium text-[#57534E] capitalize">
           {status}
         </span>
       );
@@ -109,32 +110,31 @@ const getPriorityBadge = (priority: string) => {
   switch (priority) {
     case "low":
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-muted border border-border text-muted-foreground">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-xs bg-[#F1EFEC] text-xs font-medium text-[#1C1917]">
           Low
         </span>
       );
     case "medium":
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 border border-primary/20 text-primary dark:text-primary-foreground">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-xs bg-[#F1EFEC] text-xs font-medium text-[#1C1917]">
           Medium
         </span>
       );
     case "high":
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-warning/10 border border-warning/20 text-warning">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-xs bg-[#F1EFEC] text-xs font-medium text-[#1C1917]">
           High
         </span>
       );
     case "urgent":
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-destructive/10 border border-destructive/20 text-destructive animate-pulse">
-          <span className="h-1 w-1 rounded-full bg-destructive animate-ping mr-1" />
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-xs bg-[#F1EFEC] text-xs font-semibold text-[#1C1917]">
           Urgent
         </span>
       );
     default:
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-muted/40 border border-border text-muted-foreground capitalize">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-xs bg-[#F1EFEC] text-xs font-medium text-[#1C1917] capitalize">
           {priority}
         </span>
       );
@@ -266,7 +266,7 @@ export function TicketsPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between" data-tour-id="page-tickets-heading">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <TicketIcon className="h-6 w-6 text-primary" />
+            <TicketIcon className="h-6 w-6 text-primary-emphasis" />
             Tickets Management
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -294,7 +294,7 @@ export function TicketsPage() {
             label: "Total Tickets",
             value: totalTickets,
             icon: <ClipboardList className="h-5 w-5" />,
-            color: "text-primary bg-primary/10 border-primary/20",
+            color: "text-primary-emphasis bg-primary/10 border-primary/20",
           },
           {
             label: "Open Tickets",
@@ -366,30 +366,14 @@ export function TicketsPage() {
                 className="h-8 cursor-text pl-9 text-xs"
               />
             </div>
-            <select
-              value={priorityFilter}
-              onChange={(e) => { setPriorityFilter(e.target.value); setCurrentPage(1); }}
-              className="h-8 rounded-md border border-input bg-background px-3 py-1 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
-            >
-              <option value="">All Priorities</option>
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-              <option value="urgent">Urgent</option>
-            </select>
-            <select
-              value={assignedToFilter}
-              onChange={(e) => { setAssignedToFilter(e.target.value); setCurrentPage(1); }}
-              className="h-8 rounded-md border border-input bg-background px-3 py-1 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
-            >
-              <option value="">All Assignments</option>
-              <option value="unassigned">Unassigned</option>
-              {members.map((m) => (
-                <option key={m.user._id} value={m.user._id}>
-                  {m.user.name}
-                </option>
-              ))}
-            </select>
+            <FilterSelect ariaLabel="Priority" value={priorityFilter}
+              onValueChange={(value) => { setPriorityFilter(value); setCurrentPage(1); }}
+              options={[{ value: "", label: "All Priorities" }, { value: "low", label: "Low" }, { value: "medium", label: "Medium" }, { value: "high", label: "High" }, { value: "urgent", label: "Urgent" }]}
+              className="h-8 min-w-28 text-xs" />
+            <FilterSelect ariaLabel="Assignment" value={assignedToFilter}
+              onValueChange={(value) => { setAssignedToFilter(value); setCurrentPage(1); }}
+              options={[{ value: "", label: "All Assignments" }, { value: "unassigned", label: "Unassigned" }, ...members.map((m) => ({ value: m.user._id, label: m.user.name }))]}
+              className="h-8 min-w-36 text-xs" />
           </div>
         </div>
 
@@ -437,7 +421,7 @@ export function TicketsPage() {
                   <th className="p-3 w-[120px]">Status</th>
                   <th className="p-3 w-[110px]">Priority</th>
                   <th className="p-3 w-[180px]">Assigned Agent</th>
-                  <th className="p-3 w-[110px]">Source</th>
+                  <th className="p-3 w-[120px] min-w-[120px]">Source</th>
                   <th className="p-3 w-[80px] text-right">Actions</th>
                 </tr>
               </thead>
@@ -448,12 +432,12 @@ export function TicketsPage() {
                     onClick={() => navigate(`/dashboard/tickets/${ticket.id}`)}
                     className="hover:bg-muted/50 dark:hover:bg-muted/30 cursor-pointer select-none transition-all duration-150 group/row border-b border-border/40 last:border-0"
                   >
-                    <td className="p-3 font-mono text-xs font-semibold text-primary/80">
+                    <td className="p-3 font-mono text-xs font-semibold text-primary-emphasis/80">
                       #{ticket.ticketNumber || ticket.id.slice(-6).toUpperCase()}
                     </td>
                     <td className="p-3 font-medium text-foreground">
                       <div className="flex flex-col gap-1">
-                        <span className="text-sm font-semibold tracking-tight text-foreground group-hover/row:text-primary transition-colors">
+                        <span className="text-sm font-semibold tracking-tight text-foreground group-hover/row:text-primary-emphasis transition-colors">
                           {ticket.title}
                         </span>
                         {ticket.tags && ticket.tags.length > 0 && (
@@ -461,7 +445,7 @@ export function TicketsPage() {
                             {ticket.tags.map((tag) => (
                               <span
                                 key={tag}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-accent text-accent-foreground border border-primary/20"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-[11px] font-medium bg-action-sky/30 text-foreground border border-border"
                               >
                                 <Tag className="h-2.5 w-2.5 opacity-70" />
                                 {tag}
@@ -474,20 +458,12 @@ export function TicketsPage() {
                     <td className="p-3">{getStatusBadge(ticket.status)}</td>
                     <td className="p-3">{getPriorityBadge(ticket.priority)}</td>
                     <td className="p-3" onClick={(e) => e.stopPropagation()}>
-                      <select
-                        value={ticket.assignedTo?.id || ""}
-                        onChange={(e) => handleAssignTicket(ticket.id, e.target.value || null)}
-                        className="h-7 w-full cursor-pointer rounded-lg border border-border/80 bg-background/50 px-2 py-0.5 text-xs transition-colors hover:bg-background focus-visible:border-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
-                      >
-                        <option value="">Unassigned</option>
-                        {members.map((m) => (
-                          <option key={m.user._id} value={m.user._id}>
-                            {m.user.name}
-                          </option>
-                        ))}
-                      </select>
+                      <FilterSelect ariaLabel="Assigned agent" value={ticket.assignedTo?.id || ""}
+                        onValueChange={(value) => handleAssignTicket(ticket.id, value || null)}
+                        options={[{ value: "", label: "Unassigned" }, ...members.map((m) => ({ value: m.user._id, label: m.user.name }))]}
+                        className="h-7 w-full text-xs" />
                     </td>
-                    <td className="p-3">
+                    <td className="p-3 whitespace-nowrap">
                       <SourcePill source={ticket.source} />
                     </td>
                     <td className="p-3 text-right" onClick={(e) => e.stopPropagation()}>

@@ -16,9 +16,6 @@ import {
   ServerCog,
   Globe,
   Minus,
-  Megaphone,
-  Pause,
-  Play,
   Search,
   Settings2,
 } from "lucide-react";
@@ -36,11 +33,6 @@ import {
   useWhatsAppChannel,
   useTelegramChannel,
   useUpdateEmailChannelAddresses,
-  useConnectFacebookLeadAds,
-  useDeleteLeadSource,
-  useLeadSources,
-  useSyncFacebookLeadForms,
-  useUpdateLeadSourceForm,
 } from "../hooks/use-channels";
 import type { Channel, DnsRecord } from "../types/types";
 
@@ -148,7 +140,7 @@ function DnsRecordRow({
     <div className="space-y-4 rounded-lg border border-border bg-card p-4 shadow-xs">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="flex h-7 items-center rounded-md bg-primary/10 px-2.5 font-mono text-[11px] font-bold uppercase tracking-wide text-primary">
+          <span className="flex h-7 items-center rounded-md bg-primary/10 px-2.5 font-mono text-[11px] font-bold uppercase tracking-wide text-primary-emphasis">
             {record.type} record
           </span>
           {priority !== undefined && (
@@ -161,7 +153,7 @@ function DnsRecordRow({
           <button
             type="button"
             onClick={() => setExpanded(!expanded)}
-            className="cursor-pointer text-xs font-semibold text-primary transition-colors hover:underline"
+            className="cursor-pointer text-xs font-semibold text-primary-emphasis transition-colors hover:underline"
           >
             {expanded ? "Show Less" : "Show Full"}
           </button>
@@ -369,7 +361,7 @@ function ManageEmailsSection({
                 {email}
               </span>
               {email === primaryAddress ? (
-                <span className="inline-flex shrink-0 items-center rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary">
+                <span className="inline-flex shrink-0 items-center rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary-emphasis">
                   Main
                 </span>
               ) : null}
@@ -410,7 +402,7 @@ function ManageEmailsSection({
         className="mt-5 rounded-lg border border-dashed border-border bg-card/60 p-4"
       >
         <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-          <Plus className="h-4 w-4 text-primary" />
+          <Plus className="h-4 w-4 text-primary-emphasis" />
           {addresses.length === 0
             ? "Create an email address"
             : "Add another address"}
@@ -470,7 +462,7 @@ function DnsRecordsTable({
   return (
     <div className="-mx-5 -mb-5 mt-2 border-t border-border bg-muted/15 px-5 py-5 sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-6">
       <div className="flex items-start gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary-emphasis">
           <ServerCog className="h-4 w-4" />
         </span>
         <div>
@@ -507,14 +499,8 @@ export function ChannelsPage() {
     useWhatsAppChannel();
   const { data: telegramChannel, isLoading: telegramLoading } =
     useTelegramChannel();
-  const { data: leadSources = [], isLoading: leadSourcesLoading } =
-    useLeadSources();
   const verifyMutation = useVerifyChannel();
   const deleteMutation = useDeleteChannel();
-  const connectFacebookMutation = useConnectFacebookLeadAds();
-  const syncFacebookFormsMutation = useSyncFacebookLeadForms();
-  const updateLeadFormMutation = useUpdateLeadSourceForm();
-  const deleteLeadSourceMutation = useDeleteLeadSource();
 
   const [showDns, setShowDns] = useState(false);
   const [showEmailPanel, setShowEmailPanel] = useState(true);
@@ -525,7 +511,6 @@ export function ChannelsPage() {
 
   const [showTelegramInfo, setShowTelegramInfo] = useState(false);
   const [deleteTgConfirm, setDeleteTgConfirm] = useState(false);
-  const [deletingLeadSourceId, setDeletingLeadSourceId] = useState<string>();
   const [query, setQuery] = useState("");
   const [activeChannel, setActiveChannel] = useState<
     "email" | "whatsapp" | "telegram" | null
@@ -577,15 +562,6 @@ export function ChannelsPage() {
     whatsappChannel,
     telegramChannel,
   ].filter(Boolean).length;
-  const facebookLeadSources = leadSources.filter(
-    (source) => source.provider === "facebook_lead_ads",
-  );
-  const facebookOAuthResult = new URLSearchParams(window.location.search).get(
-    "facebook",
-  );
-  const facebookOAuthError = new URLSearchParams(window.location.search).get(
-    "message",
-  );
   const emailVerificationStatus =
     emailChannel?.config.email?.verificationStatus ?? "pending";
   const isEmailDomainVerified = emailVerificationStatus === "verified";
@@ -722,7 +698,7 @@ export function ChannelsPage() {
             })}
           </div>
         ) : (
-          <div className="rounded-[26px] border border-dashed bg-muted/20 px-6 py-16 text-center">
+          <div className="rounded-none border border-dashed bg-muted/20 px-6 py-16 text-center">
             <Search className="mx-auto h-6 w-6 text-muted-foreground" />
             <p className="mt-3 font-medium">No channels found</p>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -914,7 +890,7 @@ export function ChannelsPage() {
                   Use an address like support@yourcompany.com.
                 </p>
               </div>
-              <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-primary">
+              <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-primary-emphasis">
                 Connect{" "}
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </span>
@@ -1035,7 +1011,7 @@ export function ChannelsPage() {
                     <span className="text-muted-foreground font-medium block">
                       Twilio Webhook URL
                     </span>
-                    <div className="flex items-center gap-2 p-2 rounded bg-muted/65 font-mono">
+                    <div className="flex items-center gap-2 p-2 rounded-none bg-muted/65 font-mono">
                       <span className="flex-1 truncate text-foreground/75">
                         {`${hostBase}/api/v1/channels/whatsapp/inbound/${whatsappChannel._id}`}
                       </span>
@@ -1192,7 +1168,7 @@ export function ChannelsPage() {
                     <span className="text-muted-foreground font-medium block">
                       Webhook Status
                     </span>
-                    <div className="flex items-center gap-2 p-2 rounded bg-muted/65 font-mono">
+                    <div className="flex items-center gap-2 p-2 rounded-none bg-muted/65 font-mono">
                       <span className="flex-1 truncate text-foreground/75">
                         Active:{" "}
                         {`${hostBase}/api/v1/channels/telegram/inbound/${telegramChannel._id}`}
@@ -1233,246 +1209,6 @@ export function ChannelsPage() {
         </section>
       )}
 
-      {/* Facebook Lead Ads now lives on the dedicated Integrations page. */}
-      {false && (
-        <section
-          className="space-y-3"
-          data-tour-id="page-lead-sources-facebook"
-        >
-          <div className="px-1">
-            <h2 className="text-base font-semibold text-foreground">
-              Facebook Lead Ads
-            </h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Create CRM contacts automatically when someone submits a Facebook
-              instant form.
-            </p>
-          </div>
-
-          {facebookOAuthResult === "connected" && (
-            <div className="flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-400">
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
-              Facebook Pages connected and subscribed successfully.
-            </div>
-          )}
-          {facebookOAuthResult === "error" && (
-            <div className="flex items-center gap-2 rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-              <XCircle className="h-4 w-4 shrink-0" />
-              <span>
-                Facebook could not be connected.
-                {facebookOAuthError
-                  ? ` ${facebookOAuthError}`
-                  : " Check the Meta app permissions and try again."}
-              </span>
-            </div>
-          )}
-
-          {leadSourcesLoading ? (
-            <div className="h-32 animate-pulse rounded-xl border border-border bg-card p-6" />
-          ) : facebookLeadSources.length ? (
-            <div className="space-y-4">
-              {facebookLeadSources.map((source) => (
-                <div
-                  key={source.id}
-                  className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6"
-                >
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="flex min-w-0 items-center gap-4">
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-blue-500/20 bg-blue-500/5">
-                        <Megaphone className="h-6 w-6 text-blue-600 dark:text-blue-400" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="truncate font-semibold text-foreground">
-                            {source.name}
-                          </p>
-                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
-                            <CheckCircle2 className="h-3 w-3" /> Active
-                          </span>
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {source.forms.length} instant form
-                          {source.forms.length === 1 ? "" : "s"} connected
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() =>
-                          syncFacebookFormsMutation.mutate(source.id)
-                        }
-                        disabled={syncFacebookFormsMutation.isPending}
-                        className="gap-1.5"
-                      >
-                        <RefreshCw
-                          className={`h-3.5 w-3.5 ${
-                            syncFacebookFormsMutation.isPending
-                              ? "animate-spin"
-                              : ""
-                          }`}
-                        />
-                        Sync forms
-                      </Button>
-                      {deletingLeadSourceId === source.id ? (
-                        <Button
-                          size="sm"
-                          variant="destructive"
-                          disabled={deleteLeadSourceMutation.isPending}
-                          onClick={() =>
-                            deleteLeadSourceMutation.mutate(source.id, {
-                              onSuccess: () =>
-                                setDeletingLeadSourceId(undefined),
-                            })
-                          }
-                        >
-                          Confirm disconnect
-                        </Button>
-                      ) : (
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                          onClick={() => setDeletingLeadSourceId(source.id)}
-                          title="Disconnect Facebook Page"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="divide-y rounded-lg border border-border">
-                    {source.forms.length ? (
-                      source.forms.map((form) => (
-                        <div
-                          key={form.id}
-                          className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
-                        >
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-foreground">
-                              {form.externalFormName}
-                            </p>
-                            <p className="mt-0.5 text-xs text-muted-foreground">
-                              {form.status === "active"
-                                ? "New responses create CRM contacts"
-                                : "Lead imports are paused"}
-                              {form.defaults.createOpportunity
-                                ? " and deals"
-                                : ""}
-                            </p>
-                          </div>
-                          <div className="flex shrink-0 flex-wrap items-center gap-2">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              disabled={updateLeadFormMutation.isPending}
-                              onClick={() =>
-                                updateLeadFormMutation.mutate({
-                                  formId: form.id,
-                                  payload: {
-                                    defaults: {
-                                      createOpportunity:
-                                        !form.defaults.createOpportunity,
-                                    },
-                                  },
-                                })
-                              }
-                            >
-                              {form.defaults.createOpportunity
-                                ? "Contact + deal"
-                                : "Contact only"}
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              disabled={updateLeadFormMutation.isPending}
-                              className="gap-1.5"
-                              onClick={() =>
-                                updateLeadFormMutation.mutate({
-                                  formId: form.id,
-                                  payload: {
-                                    status:
-                                      form.status === "active"
-                                        ? "paused"
-                                        : "active",
-                                  },
-                                })
-                              }
-                            >
-                              {form.status === "active" ? (
-                                <Pause className="h-3.5 w-3.5" />
-                              ) : (
-                                <Play className="h-3.5 w-3.5" />
-                              )}
-                              {form.status === "active" ? "Pause" : "Resume"}
-                            </Button>
-                          </div>
-                        </div>
-                      ))
-                    ) : (
-                      <p className="px-4 py-5 text-center text-sm text-muted-foreground">
-                        No instant forms were returned for this Page.
-                      </p>
-                    )}
-                  </div>
-                </div>
-              ))}
-
-              <Button
-                variant="outline"
-                onClick={() => connectFacebookMutation.mutate()}
-                disabled={connectFacebookMutation.isPending}
-                className="gap-2"
-              >
-                {connectFacebookMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Plus className="h-4 w-4" />
-                )}
-                Connect another Facebook Page
-              </Button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => connectFacebookMutation.mutate()}
-              disabled={connectFacebookMutation.isPending}
-              className="group flex w-full cursor-pointer items-center gap-4 rounded-xl border border-border bg-card p-5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-blue-500/35 hover:shadow-md disabled:pointer-events-none disabled:opacity-60 sm:p-6"
-              id="btn-connect-facebook-leads"
-            >
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-blue-500/20 bg-blue-500/5">
-                {connectFacebookMutation.isPending ? (
-                  <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
-                ) : (
-                  <Megaphone className="h-6 w-6 text-blue-600 dark:text-blue-400" />
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold text-foreground">
-                  Connect Facebook Lead Ads
-                </p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Import instant-form submissions directly into Contacts.
-                </p>
-              </div>
-              <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-blue-600 dark:text-blue-400">
-                Connect
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-              </span>
-            </button>
-          )}
-
-          {connectFacebookMutation.isError && (
-            <p className="px-1 text-xs font-medium text-destructive">
-              {connectFacebookMutation.error?.message ||
-                "Could not start Facebook connection"}
-            </p>
-          )}
-        </section>
-      )}
     </div>
   );
 }

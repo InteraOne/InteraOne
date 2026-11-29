@@ -45,9 +45,9 @@ export function StatusIndicator({
       case "offline":
       default:
         return {
-          color: "bg-gray-500",
+          color: "bg-secondary",
           text: "Offline",
-          textColor: "text-gray-600",
+          textColor: "text-foreground",
         };
     }
   };

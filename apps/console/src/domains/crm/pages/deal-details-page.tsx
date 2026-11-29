@@ -472,7 +472,7 @@ export function DealDetailsPage() {
         <button
           type="button"
           onClick={() => navigate("/dashboard/crm/pipeline")}
-          className="mt-3 text-xs font-medium text-primary hover:underline"
+          className="mt-3 text-xs font-medium text-primary-emphasis hover:underline"
         >
           Sales pipeline&nbsp;&nbsp;→&nbsp;&nbsp;
           {currentStage?.label || deal.stage}
@@ -895,7 +895,7 @@ export function DealDetailsPage() {
                                   href={storageApi.getProxyFileUrl(fileKey)}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="block truncate text-sm font-semibold text-primary hover:underline"
+                                  className="block truncate text-sm font-semibold text-primary-emphasis hover:underline"
                                 >
                                   {fileName}
                                 </a>

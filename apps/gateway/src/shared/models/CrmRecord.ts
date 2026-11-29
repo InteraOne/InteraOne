@@ -55,7 +55,6 @@ export interface ICrmRecord extends Document {
   nextAction?: string;
   activities: ICrmRecordActivity[];
   customFields: Record<string, unknown>;
-  sourceSubmissionId?: Types.ObjectId | null;
   archivedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -171,11 +170,6 @@ const crmRecordSchema = new Schema<ICrmRecord>(
       default: [],
     },
     customFields: { type: Map, of: Schema.Types.Mixed, default: {} },
-    sourceSubmissionId: {
-      type: Schema.Types.ObjectId,
-      ref: "LeadSubmission",
-      default: null,
-    },
     archivedAt: { type: Date, default: null },
   },
   { timestamps: true },
@@ -187,15 +181,6 @@ crmRecordSchema.index({ organizationId: 1, contactId: 1 });
 crmRecordSchema.index({ organizationId: 1, primaryContactId: 1 });
 crmRecordSchema.index({ organizationId: 1, accountId: 1 });
 crmRecordSchema.index({ organizationId: 1, ownerId: 1 });
-crmRecordSchema.index(
-  { organizationId: 1, sourceSubmissionId: 1 },
-  {
-    unique: true,
-    partialFilterExpression: { sourceSubmissionId: { $type: "objectId" } },
-    name: "unique_opportunity_per_lead_submission",
-  },
-);
-
 // Keep the existing collection name so this terminology change does not
 // require a database migration.
 export const CrmRecord = mongoose.model<ICrmRecord>(

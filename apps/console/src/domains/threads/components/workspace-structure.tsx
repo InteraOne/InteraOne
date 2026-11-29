@@ -63,11 +63,11 @@ export function WorkspaceSectionHeading({
   return (
     <div
       className={cn(
-        "flex min-h-[68px] items-center justify-between gap-4 py-4",
+        "flex min-h-[68px] flex-wrap items-center justify-between gap-4 py-4",
         className,
       )}
     >
-      <div>
+      <div className="min-w-0">
         <h2 className="text-base font-bold text-[var(--threads-text)]">
           {title}
         </h2>
@@ -75,7 +75,7 @@ export function WorkspaceSectionHeading({
           <p className="mt-0.5 text-xs text-[var(--threads-muted)]">{detail}</p>
         )}
       </div>
-      {action && <div className="shrink-0">{action}</div>}
+      {action && <div className="max-w-full">{action}</div>}
     </div>
   );
 }
@@ -99,7 +99,7 @@ export function WorkspaceTabs({
   return (
     <Element
       className={cn(
-        "flex overflow-x-auto border-b border-[var(--threads-border)]",
+        "flex overflow-x-auto border-b border-[var(--threads-border)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         variant === "navigation" ? "mt-[17px] gap-6" : "gap-1 pb-2.5",
         className,
       )}
@@ -114,7 +114,7 @@ export function WorkspaceTabs({
             "shrink-0 text-[13px] font-semibold text-[var(--threads-muted)] hover:text-[var(--threads-text)]",
             variant === "navigation"
               ? "relative px-px pb-[13px] after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-transparent"
-              : "min-h-[30px] rounded px-2.5 hover:bg-[var(--threads-surface-low)]",
+              : "min-h-[30px] rounded-none px-2.5 hover:bg-[var(--threads-surface-low)]",
             value === key &&
               (variant === "navigation"
                 ? "text-[var(--threads-text)] after:bg-[var(--threads-primary)]"

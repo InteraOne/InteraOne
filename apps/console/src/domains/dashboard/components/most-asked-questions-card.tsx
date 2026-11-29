@@ -48,7 +48,7 @@ export function MostAskedQuestionsCard({ questions = [] }: MostAskedQuestionsCar
                 className="rounded-md border border-border/80 bg-background/40 p-3 transition-colors hover:bg-muted/30"
               >
                 <div className="flex items-start gap-3">
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 font-mono text-xs font-semibold text-primary">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 font-mono text-xs font-semibold text-primary-emphasis">
                     {index + 1}
                   </div>
                   <div className="min-w-0 flex-1">

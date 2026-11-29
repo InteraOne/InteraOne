@@ -259,7 +259,7 @@ export function FileUpload({
           variant={buttonVariant}
           onClick={() => fileInputRef.current?.click()}
           disabled={disabled || isUploading}
-          className="w-full h-12 rounded-xl border-white/10 bg-white/5 hover:bg-white/10 backdrop-blur-sm cursor-pointer transition-all"
+          className="w-full h-12 rounded-xl border-border bg-card hover:bg-muted backdrop-blur-sm cursor-pointer transition-all"
         >
           {isUploading ? (
             <>
@@ -286,17 +286,17 @@ export function FileUpload({
 
       {/* Error Message */}
       {error && (
-        <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
+        <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm">
           {error}
         </div>
       )}
 
       {/* Preview */}
       {showPreview && previewUrl && (
-        <div className="p-4 rounded-xl border border-white/10 bg-white/5 backdrop-blur-sm">
+        <div className="p-4 rounded-xl border border-border bg-card backdrop-blur-sm">
           <div className="flex items-center gap-3">
             {/* Preview Image or File Icon */}
-            <div className="w-16 h-16 rounded-lg bg-white/10 flex items-center justify-center overflow-hidden border border-white/10">
+            <div className="w-16 h-16 rounded-lg bg-muted flex items-center justify-center overflow-hidden border border-border">
               {isImage(displayFileName) ? (
                 <img
                   src={previewUrl}
@@ -334,7 +334,7 @@ export function FileUpload({
               size="sm"
               onClick={handleRemove}
               disabled={isUploading}
-              className="cursor-pointer hover:bg-white/10 flex-shrink-0"
+              className="cursor-pointer hover:bg-muted flex-shrink-0"
             >
               <X className="h-4 w-4" />
             </Button>

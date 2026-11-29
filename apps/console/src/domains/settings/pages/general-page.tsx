@@ -56,7 +56,7 @@ export function GeneralSettingsPage() {
         <div className="rounded-2xl border border-border bg-card/60 backdrop-blur-xl p-6 space-y-4">
           <div className="flex items-center gap-3 pb-3 border-b border-border/60">
             <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-              <Building2 className="h-4 w-4 text-primary" />
+              <Building2 className="h-4 w-4 text-primary-emphasis" />
             </div>
             <div>
               <h2 className="text-sm font-semibold text-foreground">Organization</h2>

@@ -31,6 +31,7 @@ export interface IntegrationCatalogResponse {
   data: {
     available: boolean;
     enabled: boolean;
+    categories: string[];
     toolkits: IntegrationToolkitSummary[];
     pagination: {
       page: number;

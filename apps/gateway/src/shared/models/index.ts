@@ -82,23 +82,6 @@ export {
   DEFAULT_PIPELINE_STAGES,
 } from "./SalesPipeline";
 export {
-  LeadSourceConnection,
-  ILeadSourceConnection,
-  LeadSourceProvider,
-  LeadSourceConnectionStatus,
-} from "./LeadSourceConnection";
-export {
-  LeadSourceForm,
-  ILeadSourceForm,
-  ILeadSourceFormDefaults,
-} from "./LeadSourceForm";
-export {
-  LeadSubmission,
-  ILeadSubmission,
-  LeadSubmissionStatus,
-} from "./LeadSubmission";
-export { FacebookOAuthState, IFacebookOAuthState } from "./FacebookOAuthState";
-export {
   IntegrationConnection,
   IIntegrationConnection,
   IntegrationConnectionStatus,

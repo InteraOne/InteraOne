@@ -135,7 +135,7 @@ export function KnowledgeTable({
         );
       case "pending":
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-gray-500/10 text-gray-500 text-xs font-medium">
+          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-secondary/10 text-muted-foreground text-xs font-medium">
             <Clock className="h-3 w-3" />
             Pending
           </span>

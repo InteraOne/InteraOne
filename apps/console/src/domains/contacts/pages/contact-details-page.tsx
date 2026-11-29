@@ -114,28 +114,28 @@ type OrganizationField =
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || "http://localhost:3002";
 
 const LABEL_SWATCHES = [
-  { id: "blue", dot: "bg-blue-500", badge: "bg-blue-600 text-white" },
+  { id: "blue", dot: "bg-blue-200", badge: "bg-blue-50 text-blue-700" },
   {
     id: "mint",
-    dot: "bg-emerald-300",
-    badge: "bg-emerald-300 text-emerald-950",
+    dot: "bg-emerald-200",
+    badge: "bg-emerald-50 text-emerald-700",
   },
   {
     id: "yellow",
-    dot: "bg-yellow-400",
-    badge: "bg-yellow-300 text-yellow-950",
+    dot: "bg-amber-200",
+    badge: "bg-amber-50 text-amber-800",
   },
-  { id: "red", dot: "bg-red-500", badge: "bg-red-500 text-white" },
-  { id: "purple", dot: "bg-fuchsia-600", badge: "bg-fuchsia-600 text-white" },
-  { id: "gray", dot: "bg-gray-300", badge: "bg-gray-300 text-gray-900" },
-  { id: "brown", dot: "bg-amber-700", badge: "bg-amber-700 text-white" },
+  { id: "red", dot: "bg-rose-200", badge: "bg-rose-50 text-rose-700" },
+  { id: "purple", dot: "bg-violet-200", badge: "bg-violet-50 text-violet-700" },
+  { id: "gray", dot: "bg-slate-200", badge: "bg-slate-100 text-slate-700" },
+  { id: "brown", dot: "bg-stone-300", badge: "bg-stone-100 text-stone-700" },
   {
     id: "orange",
-    dot: "bg-orange-400",
-    badge: "bg-orange-400 text-orange-950",
+    dot: "bg-orange-200",
+    badge: "bg-orange-50 text-orange-700",
   },
-  { id: "slate", dot: "bg-slate-500", badge: "bg-slate-500 text-white" },
-  { id: "pink", dot: "bg-pink-400", badge: "bg-pink-400 text-pink-950" },
+  { id: "slate", dot: "bg-slate-300", badge: "bg-slate-100 text-slate-700" },
+  { id: "pink", dot: "bg-pink-200", badge: "bg-pink-50 text-pink-700" },
 ] as const;
 interface HistoryItem {
   id: string;
@@ -175,9 +175,9 @@ function activityPriority(priority?: string) {
   if (priority === "high")
     return { label: "High", className: "bg-red-600 text-white" };
   if (priority === "medium")
-    return { label: "Medium", className: "bg-yellow-300 text-yellow-950" };
+    return { label: "Medium", className: "bg-amber-50 text-amber-800" };
   if (priority === "low")
-    return { label: "Low", className: "bg-blue-600 text-white" };
+    return { label: "Low", className: "bg-blue-50 text-blue-700" };
   return { label: "None", className: "bg-muted text-muted-foreground" };
 }
 
@@ -742,12 +742,12 @@ function ContactInformationPanel({
         .includes(organizationLabelSearch.trim().toLowerCase()),
   );
   const labelColors = [
-    "bg-red-500 text-white",
-    "bg-emerald-300 text-emerald-950",
-    "bg-yellow-300 text-yellow-950",
-    "bg-blue-600 text-white",
-    "bg-violet-500 text-white",
-    "bg-cyan-300 text-cyan-950",
+    "bg-rose-50 text-rose-700",
+    "bg-emerald-50 text-emerald-700",
+    "bg-amber-50 text-amber-800",
+    "bg-blue-50 text-blue-700",
+    "bg-violet-50 text-violet-700",
+    "bg-cyan-50 text-cyan-700",
   ];
   const labelColor = (label: string) =>
     LABEL_SWATCHES.find((swatch) => swatch.id === savedLabelColors[label])
@@ -776,7 +776,7 @@ function ContactInformationPanel({
   return (
     <Card className="gap-0 overflow-visible rounded-2xl border border-border/70 bg-card py-0 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_12px_36px_rgba(0,0,0,0.035)] ring-0 xl:sticky xl:top-6">
       <div className="flex items-center gap-3 px-5 py-5">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/10 bg-primary/[0.09] text-sm font-semibold text-primary">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/10 bg-primary/[0.09] text-sm font-semibold text-primary-emphasis">
           {initials}
         </div>
         <div className="min-w-0 flex-1">
@@ -803,7 +803,7 @@ function ContactInformationPanel({
                       key={tag}
                       type="button"
                       onClick={openLabels}
-                      className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${labelColor(tag)}`}
+                      className={`rounded-sm px-2 py-0.5 text-[11px] font-medium ${labelColor(tag)}`}
                     >
                       {tag}
                     </button>
@@ -812,7 +812,7 @@ function ContactInformationPanel({
                 <button
                   type="button"
                   onClick={openLabels}
-                  className={`${contact.tags.length ? "mt-2" : ""} text-xs font-medium text-primary hover:underline`}
+                  className={`${contact.tags.length ? "mt-2" : ""} inline-flex items-center gap-1 rounded-sm bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100`}
                 >
                   {contact.tags.length ? "Edit labels" : "Add labels"}
                 </button>
@@ -873,12 +873,12 @@ function ContactInformationPanel({
                                 className="flex w-full items-center justify-between rounded-md px-1.5 py-2 text-left hover:bg-muted"
                               >
                                 <span
-                                  className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${labelColor(label)}`}
+                                  className={`rounded-sm px-2 py-0.5 text-[11px] font-medium ${labelColor(label)}`}
                                 >
                                   {label}
                                 </span>
                                 {selected && (
-                                  <Check className="h-4 w-4 text-primary" />
+                                  <Check className="h-4 w-4 text-primary-emphasis" />
                                 )}
                               </button>
                             );
@@ -892,7 +892,7 @@ function ContactInformationPanel({
                         <button
                           type="button"
                           onClick={() => openNewLabelForm("contact")}
-                          className="flex w-full items-center gap-2 border-b border-border px-3 py-3 text-sm text-primary hover:bg-muted"
+                          className="flex w-full items-center gap-2 border-b border-border px-3 py-3 text-sm text-primary-emphasis hover:bg-muted"
                         >
                           <Plus className="h-4 w-4" />
                           Add label
@@ -930,7 +930,7 @@ function ContactInformationPanel({
           <div className="overflow-hidden rounded-xl border border-border/60 bg-background/50">
             <a
               href={contact.email ? `mailto:${contact.email}` : undefined}
-              className="flex min-h-10 items-center gap-3 border-b border-border/60 px-3 py-2 text-primary hover:bg-muted/40"
+              className="flex min-h-10 items-center gap-3 border-b border-border/60 px-3 py-2 text-primary-emphasis hover:bg-muted/40"
             >
               <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
               <span className="min-w-0 truncate">
@@ -939,7 +939,7 @@ function ContactInformationPanel({
             </a>
             <a
               href={contact.phone ? `tel:${contact.phone}` : undefined}
-              className="flex min-h-10 items-center gap-3 border-b border-border/60 px-3 py-2 text-primary hover:bg-muted/40"
+              className="flex min-h-10 items-center gap-3 border-b border-border/60 px-3 py-2 text-primary-emphasis hover:bg-muted/40"
             >
               <Phone className="h-4 w-4 shrink-0 text-muted-foreground" />
               <span className="min-w-0 truncate">
@@ -952,7 +952,7 @@ function ContactInformationPanel({
                 contact.account &&
                 navigate(`/dashboard/crm/organizations/${contact.account.id}`)
               }
-              className="flex min-h-10 w-full items-center gap-3 px-3 py-2 text-left text-primary hover:bg-muted/40"
+              className="flex min-h-10 w-full items-center gap-3 px-3 py-2 text-left text-primary-emphasis hover:bg-muted/40"
             >
               <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" />
               <span className="min-w-0 truncate">
@@ -995,7 +995,7 @@ function ContactInformationPanel({
       </PanelSection>
       <PanelSection
         title="Organization"
-        icon={<Building2 className="h-4 w-4 text-primary" />}
+        icon={<Building2 className="h-4 w-4 text-primary-emphasis" />}
       >
         <div className="overflow-hidden rounded-xl border border-border/60 bg-background/50">
           {(
@@ -1028,13 +1028,13 @@ function ContactInformationPanel({
                       (account?.labels || []).map((tag) => (
                         <span
                           key={tag}
-                          className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${labelColor(tag)}`}
+                          className={`rounded-sm px-2 py-0.5 text-[11px] font-medium ${labelColor(tag)}`}
                         >
                           {tag}
                         </span>
                       ))
                     ) : (
-                      <span className="text-sm text-muted-foreground">
+                      <span className="rounded-sm bg-blue-50 px-2 py-1 text-sm font-medium text-blue-700">
                         Add labels
                       </span>
                     )}
@@ -1099,12 +1099,12 @@ function ContactInformationPanel({
                                 className="flex w-full items-center justify-between rounded-md px-1.5 py-2 text-left hover:bg-muted"
                               >
                                 <span
-                                  className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${labelColor(option)}`}
+                                  className={`rounded-sm px-2 py-0.5 text-[11px] font-medium ${labelColor(option)}`}
                                 >
                                   {option}
                                 </span>
                                 {selected && (
-                                  <Check className="h-4 w-4 text-primary" />
+                                  <Check className="h-4 w-4 text-primary-emphasis" />
                                 )}
                               </button>
                             );
@@ -1118,7 +1118,7 @@ function ContactInformationPanel({
                         <button
                           type="button"
                           onClick={() => openNewLabelForm("organization")}
-                          className="flex w-full items-center gap-2 border-b border-border px-3 py-3 text-sm text-primary hover:bg-muted"
+                          className="flex w-full items-center gap-2 border-b border-border px-3 py-3 text-sm text-primary-emphasis hover:bg-muted"
                         >
                           <Plus className="h-4 w-4" />
                           Add label
@@ -1179,6 +1179,7 @@ function ContactInformationPanel({
               variant="outline"
               onClick={() => void generateInsights()}
               disabled={generatingInsights}
+              className="rounded-xs border-0 bg-[#F1EFEC] text-[#1C1917] hover:bg-[#EAE7E2] hover:text-[#1C1917] [&_svg]:text-[#6B6661]"
             >
               {generatingInsights ? (
                 <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
@@ -1196,7 +1197,7 @@ function ContactInformationPanel({
               Conversation sentiment
             </span>
             <span
-              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${contact.insights.sentiment === "positive" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" : contact.insights.sentiment === "negative" ? "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}
+              className={`rounded-xs px-2 py-0.5 text-[10px] font-semibold uppercase ${contact.insights.sentiment === "positive" ? "bg-[#EDF4F0] text-[#245940]" : contact.insights.sentiment === "negative" ? "bg-[#F9EFEE] text-[#82302A]" : "bg-[#F1EFEC] text-[#6B6661]"}`}
             >
               {contact.insights.sentiment}
             </span>
@@ -1209,7 +1210,7 @@ function ContactInformationPanel({
               {contact.insights.topics.map((topic) => (
                 <span
                   key={topic}
-                  className="rounded-full border border-border bg-background/80 px-2 py-0.5 text-[10px] font-medium"
+                  className="rounded-xs border-0 bg-[#F1EFEC] px-2 py-0.5 text-[10px] font-medium text-[#1C1917]"
                 >
                   {topic}
                 </span>
@@ -1247,7 +1248,7 @@ function ContactInformationPanel({
                       <WhatsAppIcon className="h-4 w-4 shrink-0" />
                     ) : (
                       <ConversationIcon
-                        className={`h-4 w-4 shrink-0 ${channel.includes("email") ? "text-rose-500" : channel.includes("phone") ? "text-sky-600" : "text-blue-500"}`}
+                        className={`h-4 w-4 shrink-0 ${channel.includes("email") ? "text-destructive" : channel.includes("phone") ? "text-sky-600" : "text-blue-500"}`}
                       />
                     )}
                     <span className="truncate">
@@ -1279,7 +1280,7 @@ function ContactInformationPanel({
               type="button"
               variant="ghost"
               size="sm"
-              className="w-full text-xs text-primary"
+              className="w-full text-xs text-primary-emphasis"
               onClick={() => navigate("/dashboard/conversations/inbox")}
             >
               View all conversations ({contact.conversations.length})
@@ -1613,13 +1614,13 @@ function ActivityComposer({
                       className={
                         value === "none"
                           ? ""
-                          : `rounded px-1.5 py-0.5 text-[10px] uppercase ${option.className}`
+                          : `rounded-none px-1.5 py-0.5 text-[10px] uppercase ${option.className}`
                       }
                     >
                       {option.label}
                     </span>
                     {priority === value && (
-                      <Check className="h-4 w-4 text-primary" />
+                      <Check className="h-4 w-4 text-primary-emphasis" />
                     )}
                   </button>
                 );
@@ -1631,18 +1632,18 @@ function ActivityComposer({
           <button
             type="button"
             onClick={() => setShowLocation((value) => !value)}
-            className="font-medium text-primary"
+            className="font-medium text-primary-emphasis"
           >
             Add location
           </button>
           <button
             type="button"
             onClick={() => setShowVideoCall((value) => !value)}
-            className="font-medium text-primary"
+            className="font-medium text-primary-emphasis"
           >
             Video call
           </button>
-          <span className="font-medium text-primary">Description</span>
+          <span className="font-medium text-primary-emphasis">Description</span>
         </div>
         {showLocation && (
           <div className="relative">
@@ -2043,7 +2044,7 @@ function NotesComposer({ contact }: { contact: Contact }) {
               void saveNote();
             }
           }}
-          className="min-h-36 max-h-96 overflow-y-auto p-5 text-[15px] leading-6 outline-none empty:before:pointer-events-none empty:before:text-muted-foreground empty:before:content-[attr(data-placeholder)] [&_a]:text-primary [&_a]:underline [&_img]:my-2 [&_img]:max-h-64 [&_img]:max-w-full [&_img]:rounded-md [&_li]:ml-5 [&_ul]:list-disc"
+          className="min-h-36 max-h-96 overflow-y-auto p-5 text-[15px] leading-6 outline-none empty:before:pointer-events-none empty:before:text-muted-foreground empty:before:content-[attr(data-placeholder)] [&_a]:text-primary-emphasis [&_a]:underline [&_img]:my-2 [&_img]:max-h-64 [&_img]:max-w-full [&_img]:rounded-md [&_li]:ml-5 [&_ul]:list-disc"
         />
         <div className="relative flex flex-wrap items-center justify-between gap-3 border-t border-amber-200/80 bg-background/40 px-4 py-3 dark:border-amber-900/60">
           {insertKind && (
@@ -2303,7 +2304,7 @@ export function EmailComposer({ contact }: { contact: Contact }) {
         aria-multiline="true"
         data-placeholder="Write your email…"
         onInput={(event) => setBody(event.currentTarget.innerHTML)}
-        className="min-h-52 p-4 text-sm outline-none empty:before:text-muted-foreground empty:before:content-[attr(data-placeholder)] [&_a]:text-primary [&_a]:underline [&_img]:max-w-full [&_li]:ml-5 [&_ol]:list-decimal [&_p]:mb-3 [&_ul]:list-disc"
+        className="min-h-52 p-4 text-sm outline-none empty:before:text-muted-foreground empty:before:content-[attr(data-placeholder)] [&_a]:text-primary-emphasis [&_a]:underline [&_img]:max-w-full [&_li]:ml-5 [&_ol]:list-decimal [&_p]:mb-3 [&_ul]:list-disc"
       />
       <div className="relative flex flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2">
         {insertKind && (
@@ -2348,7 +2349,7 @@ export function EmailComposer({ contact }: { contact: Contact }) {
             aria-label="Font family"
             defaultValue="Arial"
             onChange={(event) => format("fontName", event.target.value)}
-            className="h-8 rounded border-0 bg-transparent px-1 text-sm outline-none"
+            className="h-8 rounded-none border-0 bg-transparent px-1 text-sm outline-none"
           >
             <option>Arial</option>
             <option>Georgia</option>
@@ -2360,7 +2361,7 @@ export function EmailComposer({ contact }: { contact: Contact }) {
             aria-label="Font size"
             defaultValue="3"
             onChange={(event) => format("fontSize", event.target.value)}
-            className="h-8 w-12 rounded border-0 bg-transparent text-sm outline-none"
+            className="h-8 w-12 rounded-none border-0 bg-transparent text-sm outline-none"
           >
             <option value="2">S</option>
             <option value="3">M</option>
@@ -2439,7 +2440,7 @@ export function EmailComposer({ contact }: { contact: Contact }) {
             <Image className="h-4 w-4" />
           </Button>
           <label
-            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded hover:bg-muted"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-none hover:bg-muted"
             title="Text color"
           >
             <span className="font-serif text-base font-semibold underline decoration-red-500 decoration-2">
@@ -2597,7 +2598,7 @@ export function ContactFileWorkspace({
                 rel="noreferrer"
                 className="flex items-center gap-3 rounded-md border border-border p-3 hover:bg-muted"
               >
-                <Paperclip className="h-4 w-4 text-primary" />
+                <Paperclip className="h-4 w-4 text-primary-emphasis" />
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium">
                     {item.fileName}
@@ -2622,14 +2623,14 @@ export function ContactFileWorkspace({
           <button
             type="button"
             onClick={() => setDocumentView("documents")}
-            className={`border-b-2 px-3 py-3 text-sm ${documentView === "documents" ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}
+            className={`border-b-2 px-3 py-3 text-sm ${documentView === "documents" ? "border-primary text-primary-emphasis" : "border-transparent text-muted-foreground"}`}
           >
             Documents
           </button>
           <button
             type="button"
             onClick={() => setDocumentView("templates")}
-            className={`border-b-2 px-3 py-3 text-sm ${documentView === "templates" ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}
+            className={`border-b-2 px-3 py-3 text-sm ${documentView === "templates" ? "border-primary text-primary-emphasis" : "border-transparent text-muted-foreground"}`}
           >
             Templates
           </button>
@@ -2646,7 +2647,7 @@ export function ContactFileWorkspace({
         <div className="mx-auto max-w-xl py-5 text-center">
           <div className="mb-4 flex justify-center gap-3">
             <Cloud className="h-12 w-12 text-blue-600" />
-            <FileText className="h-12 w-12 text-primary" />
+            <FileText className="h-12 w-12 text-primary-emphasis" />
           </div>
           <h3 className="font-semibold">
             Create more powerful documents with cloud storage
@@ -2685,7 +2686,7 @@ export function ContactFileWorkspace({
             <Button
               type="button"
               variant="ghost"
-              className="text-primary"
+              className="text-primary-emphasis"
               onClick={() => navigate("/dashboard/integrations")}
             >
               <Cloud className="mr-2 h-4 w-4" />
@@ -2709,7 +2710,7 @@ export function ContactFileWorkspace({
                   rel="noreferrer"
                   className="flex items-center gap-3 rounded-md border border-border p-3 hover:bg-muted"
                 >
-                  <FileText className="h-5 w-5 text-primary" />
+                  <FileText className="h-5 w-5 text-primary-emphasis" />
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium">
                       {item.fileName}
@@ -3140,7 +3141,7 @@ function ContactActivityWorkspace({ contact }: { contact: Contact }) {
                     </Button>
                   </div>
                   <div
-                    className="text-sm [&_a]:text-primary [&_a]:underline [&_li]:ml-5 [&_ul]:list-disc"
+                    className="text-sm [&_a]:text-primary-emphasis [&_a]:underline [&_li]:ml-5 [&_ul]:list-disc"
                     dangerouslySetInnerHTML={{
                       __html: sanitizeNoteHtml(note.content),
                     }}
@@ -3204,7 +3205,7 @@ function ContactActivityWorkspace({ contact }: { contact: Contact }) {
                             <button
                               type="button"
                               onClick={() => setEditingActivity(item)}
-                              className="truncate text-left font-semibold hover:text-primary hover:underline"
+                              className="truncate text-left font-semibold hover:text-primary-emphasis hover:underline"
                             >
                               {item.title}
                             </button>
@@ -3263,7 +3264,7 @@ function ContactActivityWorkspace({ contact }: { contact: Contact }) {
                         </div>
                         <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                           {overdue && (
-                            <span className="rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">
+                            <span className="rounded-none bg-red-600 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">
                               Overdue
                             </span>
                           )}
@@ -3272,7 +3273,7 @@ function ContactActivityWorkspace({ contact }: { contact: Contact }) {
                           item.priority !== "none" &&
                           item.priority !== "normal" ? (
                             <span
-                              className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${priorityInfo.className}`}
+                              className={`rounded-sm px-2 py-0.5 text-[11px] font-medium ${priorityInfo.className}`}
                             >
                               {priorityInfo.label}
                             </span>
@@ -3364,7 +3365,7 @@ function ContactActivityWorkspace({ contact }: { contact: Contact }) {
                             <div className="flex items-center gap-1">
                               <button
                                 type="button"
-                                className="px-2 text-xs font-semibold text-foreground hover:text-primary"
+                                className="px-2 text-xs font-semibold text-foreground hover:text-primary-emphasis"
                               >
                                 Add a comment
                               </button>
@@ -3450,7 +3451,7 @@ function ContactActivityWorkspace({ contact }: { contact: Contact }) {
                                   void saveHistoryNote();
                                 }
                               }}
-                              className="min-h-24 p-3 text-sm outline-none [&_a]:text-primary [&_a]:underline [&_li]:ml-5 [&_ul]:list-disc"
+                              className="min-h-24 p-3 text-sm outline-none [&_a]:text-primary-emphasis [&_a]:underline [&_li]:ml-5 [&_ul]:list-disc"
                             />
                             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-amber-200/80 p-2 dark:border-amber-900/60">
                               <div className="flex gap-0.5">
@@ -3525,7 +3526,7 @@ function ContactActivityWorkspace({ contact }: { contact: Contact }) {
                           </div>
                         ) : (
                           <div
-                            className="break-words text-sm leading-relaxed [&_a]:text-primary [&_a]:underline [&_img]:my-2 [&_img]:max-h-64 [&_img]:max-w-full [&_img]:rounded-md [&_li]:ml-5 [&_ul]:list-disc"
+                            className="break-words text-sm leading-relaxed [&_a]:text-primary-emphasis [&_a]:underline [&_img]:my-2 [&_img]:max-h-64 [&_img]:max-w-full [&_img]:rounded-md [&_li]:ml-5 [&_ul]:list-disc"
                             dangerouslySetInnerHTML={{
                               __html: sanitizeNoteHtml(item.noteHtml || ""),
                             }}
@@ -3544,7 +3545,7 @@ function ContactActivityWorkspace({ contact }: { contact: Contact }) {
                             href={storageApi.getProxyFileUrl(item.fileKey)}
                             target="_blank"
                             rel="noreferrer"
-                            className="block truncate text-sm font-semibold text-primary hover:underline"
+                            className="block truncate text-sm font-semibold text-primary-emphasis hover:underline"
                           >
                             {item.fileName || item.title}
                           </a>
@@ -3629,7 +3630,7 @@ function ContactActivityWorkspace({ contact }: { contact: Contact }) {
                               onClick={() =>
                                 openActivityEditor(item.timelineItemId)
                               }
-                              className="truncate text-left text-sm font-semibold hover:text-primary hover:underline"
+                              className="truncate text-left text-sm font-semibold hover:text-primary-emphasis hover:underline"
                             >
                               {item.title}
                             </button>
@@ -3696,7 +3697,7 @@ function ContactActivityWorkspace({ contact }: { contact: Contact }) {
                           item.priority !== "none" &&
                           item.priority !== "normal" ? (
                             <span
-                              className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${activityPriority(item.priority).className}`}
+                              className={`rounded-sm px-2 py-0.5 text-[11px] font-medium ${activityPriority(item.priority).className}`}
                             >
                               {activityPriority(item.priority).label}
                             </span>
@@ -3960,7 +3961,7 @@ export function ContactDetailsPage() {
 
       <section className="flex flex-col gap-5 rounded-2xl border border-border/70 bg-card p-5 shadow-[0_1px_2px_rgba(0,0,0,0.025)] sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-4">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-primary/10 bg-primary/[0.09] text-lg font-semibold text-primary">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-primary/10 bg-primary/[0.09] text-lg font-semibold text-primary-emphasis">
             {initials || "?"}
           </div>
           <div className="min-w-0">
@@ -3988,7 +3989,7 @@ export function ContactDetailsPage() {
               {contactView.tags.slice(0, 2).map((tag) => (
                 <span
                   key={tag}
-                  className="rounded bg-foreground/[0.05] px-1.5 py-0.5 text-xs"
+                  className="rounded-none bg-foreground/[0.05] px-1.5 py-0.5 text-xs"
                 >
                   {tag}
                 </span>

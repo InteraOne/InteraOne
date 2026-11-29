@@ -44,7 +44,7 @@ export function setAiResponding(responding: boolean) {
     if (responding) {
       elements.messageInput.placeholder = "AI is responding...";
     } else {
-      elements.messageInput.placeholder = "Type your message...";
+      elements.messageInput.placeholder = "Ask anything...";
     }
   }
   if (elements.sendBtn) {

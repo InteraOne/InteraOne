@@ -134,6 +134,64 @@ describe.skipIf(!process.env.THREADS_TEST_MONGO)(
         .expect(401);
       return "Bearer " + r.body.token;
     }
+    it("returns exact pagination metadata for public community threads", async () => {
+      await Conversation.insertMany(
+        Array.from({ length: 30 }, (_, index) => ({
+          organizationId,
+          channel: "threads",
+          sessionId: `threads-pagination-${index}`,
+          subject: `Pagination audit ${index}`,
+          metadata: {
+            thread: {
+              owner: "pagination-audit",
+              category: "discussion",
+              public: true,
+            },
+          },
+        })),
+      );
+      const first = (
+        await request(app)
+          .get(base + "/threads?publicOnly=1&q=Pagination%20audit&page=0")
+          .expect(200)
+      ).body;
+      expect(first).toMatchObject({
+        page: 0,
+        pageSize: 30,
+        total: 30,
+        hasNextPage: false,
+      });
+      expect(first.items).toHaveLength(30);
+      await Conversation.create({
+        organizationId,
+        channel: "threads",
+        sessionId: "threads-pagination-extra",
+        subject: "Pagination audit extra",
+        metadata: {
+          thread: {
+            owner: "pagination-audit",
+            category: "discussion",
+            public: true,
+          },
+        },
+      });
+      const second = (
+        await request(app)
+          .get(base + "/threads?publicOnly=1&q=Pagination%20audit&page=1")
+          .expect(200)
+      ).body;
+      expect(second).toMatchObject({
+        page: 1,
+        pageSize: 30,
+        total: 31,
+        hasNextPage: false,
+      });
+      expect(second.items).toHaveLength(1);
+      await Conversation.deleteMany({
+        organizationId,
+        subject: /^Pagination audit/,
+      });
+    });
     it("lets a founder configure branding and control whether the portal is available", async () => {
       const settings = {
         enabled: false,
@@ -284,7 +342,7 @@ describe.skipIf(!process.env.THREADS_TEST_MONGO)(
             .get(base + "/threads?category=support")
             .set("Authorization", alice)
             .expect(200)
-        ).body,
+        ).body.items,
       ).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
@@ -325,7 +383,7 @@ describe.skipIf(!process.env.THREADS_TEST_MONGO)(
         .set("Authorization", alice)
         .expect(200);
       expect(
-        aliceList.body.find(
+        aliceList.body.items.find(
           (thread: { id: string }) => thread.id === feature.body.id,
         ),
       ).toMatchObject({ votes: 1, voted: true });
@@ -334,7 +392,9 @@ describe.skipIf(!process.env.THREADS_TEST_MONGO)(
           await request(app)
             .get(base + "/threads")
             .expect(200)
-        ).body.find((thread: { id: string }) => thread.id === feature.body.id),
+        ).body.items.find(
+          (thread: { id: string }) => thread.id === feature.body.id,
+        ),
       ).toMatchObject({ votes: 1, voted: false });
       await request(app)
         .get(base + "/threads?engagement=upvoted")
@@ -345,7 +405,7 @@ describe.skipIf(!process.env.THREADS_TEST_MONGO)(
             .get(base + "/threads?engagement=upvoted")
             .set("Authorization", alice)
             .expect(200)
-        ).body.map((thread: { id: string }) => thread.id),
+        ).body.items.map((thread: { id: string }) => thread.id),
       ).toEqual([feature.body.id]);
       await request(app)
         .put(shared + "/follow")
@@ -358,7 +418,7 @@ describe.skipIf(!process.env.THREADS_TEST_MONGO)(
             .get(base + "/threads?engagement=following")
             .set("Authorization", alice)
             .expect(200)
-        ).body.map((thread: { id: string }) => thread.id),
+        ).body.items.map((thread: { id: string }) => thread.id),
       ).toEqual([feature.body.id]);
       expect(
         (
@@ -413,7 +473,7 @@ describe.skipIf(!process.env.THREADS_TEST_MONGO)(
         replyTo: {
           id: aliceReply.id,
           text: "This would help us too",
-          author: "Community member",
+          author: "alice",
         },
       });
       expect(
@@ -421,8 +481,96 @@ describe.skipIf(!process.env.THREADS_TEST_MONGO)(
           await request(app)
             .get(base + "/threads")
             .expect(200)
-        ).body.map((t: { id: string }) => t.id),
+        ).body.items.map((t: { id: string }) => t.id),
       ).toEqual([feature.body.id]);
+      const communityPage = (
+        await request(app)
+          .get(base + "/threads?publicOnly=1")
+          .expect(200)
+      ).body;
+      expect(communityPage).toMatchObject({
+        total: 1,
+        page: 0,
+        pageSize: 30,
+        hasNextPage: false,
+      });
+      expect(
+        (
+          await request(app)
+            .get(base + "/threads?featured=1")
+            .expect(200)
+        ).body.items,
+      ).toEqual([]);
+      await request(app)
+        .patch("/threads/manage/" + feature.body.id)
+        .set("Authorization", agent)
+        .send({ featured: true })
+        .expect(403);
+      await request(app)
+        .patch("/threads/manage/" + feature.body.id)
+        .set("Authorization", owner)
+        .send({ featured: true })
+        .expect(200);
+      expect(
+        (
+          await request(app)
+            .get(base + "/threads?featured=1")
+            .expect(200)
+        ).body.items.map((t: { id: string }) => t.id),
+      ).toEqual([feature.body.id]);
+      const discussionFeature = await request(app)
+        .post(base + "/threads")
+        .set("Authorization", bob)
+        .send({
+          title: "Official discussion",
+          category: "discussion",
+          text: "Share feedback",
+        })
+        .expect(201);
+      await request(app)
+        .patch("/threads/manage/" + discussionFeature.body.id)
+        .set("Authorization", owner)
+        .send({ featured: true })
+        .expect(200);
+      await request(app)
+        .patch("/threads/manage/" + discussionFeature.body.id + "/order")
+        .set("Authorization", owner)
+        .send({ direction: "up" })
+        .expect(200);
+      expect(
+        (
+          await request(app)
+            .get(base + "/threads?featured=1")
+            .expect(200)
+        ).body.items.map((t: { id: string }) => t.id),
+      ).toEqual([discussionFeature.body.id, feature.body.id]);
+      await request(app)
+        .patch("/threads/manage/" + discussionFeature.body.id)
+        .set("Authorization", owner)
+        .send({ featured: false })
+        .expect(200);
+      const announcement = await request(app)
+        .post("/threads/manage/announcements")
+        .set("Authorization", owner)
+        .send({ title: "Community notice", text: "A short official update" })
+        .expect(201);
+      expect(announcement.body).toMatchObject({
+        featured: true,
+        featuredKind: "announcement",
+        official: true,
+      });
+      expect(
+        (
+          await request(app)
+            .get(base + "/threads?featured=1")
+            .expect(200)
+        ).body.items.map((t: { id: string }) => t.id),
+      ).toContain(announcement.body.id);
+      await request(app)
+        .patch("/threads/manage/" + announcement.body.id)
+        .set("Authorization", owner)
+        .send({ featured: false })
+        .expect(200);
       await request(app)
         .patch("/threads/manage/" + created.body.id)
         .set("Authorization", owner)
@@ -434,11 +582,133 @@ describe.skipIf(!process.env.THREADS_TEST_MONGO)(
         .send({ progress: "planned" })
         .expect(200)
         .expect(({ body }) => expect(body.progress).toBe("planned"));
+      expect(
+        (
+          await request(app)
+            .get(base + "/updates")
+            .set("Authorization", alice)
+            .expect(200)
+        ).body,
+      ).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            type: "roadmap",
+            progress: "planned",
+            thread: expect.objectContaining({ id: feature.body.id }),
+          }),
+        ]),
+      );
+      expect(
+        (
+          await request(app)
+            .get(
+              base + "/threads?category=feature&publicOnly=1&progress=planned",
+            )
+            .expect(200)
+        ).body.items.map((t: { id: string }) => t.id),
+      ).toEqual([feature.body.id]);
+      const releaseBody = {
+        title: "Themes are available",
+        description: "Choose a theme in settings.",
+        kind: "release",
+        linkedThreadIds: [feature.body.id],
+        published: false,
+      };
+      await request(app)
+        .post("/threads/manage/releases")
+        .set("Authorization", agent)
+        .send(releaseBody)
+        .expect(403);
+      const release = await request(app)
+        .post("/threads/manage/releases")
+        .set("Authorization", owner)
+        .send(releaseBody)
+        .expect(201);
+      expect(
+        (
+          await request(app)
+            .get(base + "/releases")
+            .expect(200)
+        ).body,
+      ).toEqual([]);
+      await request(app)
+        .patch("/threads/manage/releases/" + release.body.id)
+        .set("Authorization", owner)
+        .send({ ...releaseBody, published: true })
+        .expect(200);
+      expect(
+        (
+          await request(app)
+            .get(base + "/releases")
+            .expect(200)
+        ).body,
+      ).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            title: releaseBody.title,
+            linkedThreads: [expect.objectContaining({ id: feature.body.id })],
+          }),
+        ]),
+      );
+      expect(
+        (
+          await request(app)
+            .get(base + "/updates")
+            .set("Authorization", alice)
+            .expect(200)
+        ).body,
+      ).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            type: "release",
+            releaseTitle: releaseBody.title,
+            read: false,
+          }),
+        ]),
+      );
+      await request(app)
+        .put(shared + "/read")
+        .set("Authorization", alice)
+        .expect(204);
+      expect(
+        (
+          await request(app)
+            .get(base + "/updates")
+            .set("Authorization", alice)
+            .expect(200)
+        ).body,
+      ).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            type: "release",
+            read: true,
+          }),
+        ]),
+      );
       await request(app)
         .patch("/threads/manage/" + feature.body.id)
         .set("Authorization", owner)
         .send({ public: false })
         .expect(200);
+      await request(app)
+        .post("/threads/manage/releases")
+        .set("Authorization", owner)
+        .send({ ...releaseBody, title: "Hidden feature", published: true })
+        .expect(400);
+      expect(
+        (
+          await request(app)
+            .get(base + "/threads?featured=1")
+            .expect(200)
+        ).body.items,
+      ).toEqual([]);
+      expect(
+        (
+          await request(app)
+            .get(base + "/threads?category=feature&publicOnly=1")
+            .expect(200)
+        ).body.items,
+      ).toEqual([]);
       await request(app).get(shared).set("Authorization", alice).expect(404);
       await request(app).get(shared).set("Authorization", bob).expect(200);
     });
@@ -581,9 +851,12 @@ describe.skipIf(!process.env.THREADS_TEST_MONGO)(
         .get(base + "/updates")
         .set("Authorization", customer)
         .expect(200);
-      expect(changes.body.some((item: { id: string }) => item.id === id)).toBe(
-        true,
-      );
+      expect(
+        changes.body.some(
+          (item: { type: string; thread: { id: string } }) =>
+            item.thread.id === id && item.type === "reply",
+        ),
+      ).toBe(true);
       const updated = await request(app)
         .get(path)
         .set("Authorization", customer)

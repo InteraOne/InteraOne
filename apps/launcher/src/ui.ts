@@ -12,12 +12,10 @@ export class WidgetUI {
   private state: WidgetState;
   private button: HTMLElement | null = null;
   private launcherInput: HTMLInputElement | null = null;
-  private launcherPlaceholderEl: HTMLElement | null = null;
   private iframe: HTMLIFrameElement | null = null;
 
   private dockContainer: HTMLElement | null = null;
   private outsideChipsContainer: HTMLElement | null = null;
-  private launcherPlaceholderTimer: number | null = null;
   private openSoundContext: AudioContext | null = null;
   private onToggle?: (isOpen: boolean) => void;
   private customSize: { width: number; height: number } | null = null;
@@ -48,70 +46,15 @@ export class WidgetUI {
     fontStylesheet.id = 'InteraOne-fonts';
     fontStylesheet.rel = 'stylesheet';
     fontStylesheet.href =
-      'https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap';
+      'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap';
     document.head.appendChild(fontStylesheet);
   }
 
   private ensureHostLauncherStyles(): void {
     if (document.getElementById('InteraOne-launcher-styles')) return;
-
     const style = document.createElement('style');
     style.id = 'InteraOne-launcher-styles';
-    style.textContent = `
-      #InteraOne-chat-button .InteraOne-launcher-placeholder {
-        background-size: 220% 100%;
-        filter: drop-shadow(0 8px 18px rgba(123, 143, 179, 0.16));
-        will-change: transform, background-position, filter;
-      }
-
-      #InteraOne-chat-button .InteraOne-launcher-placeholder.is-typing {
-        animation: InteraOneTextWriteSweep 0.95s ease-in-out infinite;
-        filter: drop-shadow(0 9px 18px rgba(123, 143, 179, 0.2));
-      }
-
-      #InteraOne-chat-button .InteraOne-launcher-placeholder.is-holding {
-        animation: InteraOneTextHoldStep 0.32s ease-out both;
-        filter: drop-shadow(0 10px 22px rgba(199, 135, 104, 0.22));
-      }
-
-      #InteraOne-chat-button .InteraOne-launcher-placeholder.is-erasing {
-        animation: InteraOneTextEraseStep 0.42s ease-in-out infinite alternate;
-        filter: drop-shadow(0 6px 14px rgba(123, 143, 179, 0.12));
-      }
-
-      @keyframes InteraOneTextWriteSweep {
-        0% {
-          background-position: 0% 50%;
-        }
-        100% {
-          background-position: 100% 50%;
-        }
-      }
-
-      @keyframes InteraOneTextHoldStep {
-        0% {
-          transform: translateY(-50%) scale(0.985);
-        }
-        100% {
-          transform: translateY(-50%) scale(1);
-        }
-      }
-
-      @keyframes InteraOneTextEraseStep {
-        0% {
-          background-position: 100% 50%;
-        }
-        100% {
-          background-position: 40% 50%;
-        }
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        #InteraOne-chat-button .InteraOne-launcher-placeholder {
-          animation: none !important;
-        }
-      }
-    `;
+    style.textContent = '#InteraOne-chat-button .InteraOne-launcher-input::placeholder { color: #8e8c98; opacity: 1; }';
     document.head.appendChild(style);
   }
 
@@ -173,68 +116,26 @@ export class WidgetUI {
     return this.config.appearance?.launcherText?.trim() || this.config.displayName || 'Open chat';
   }
 
-  private getFloatingInputPlaceholder(): string {
-    return 'Need help? Ask here and we’ll point you in the right direction.';
+  private getBrandColor(): string {
+    const color = this.config.appearance?.primaryColor;
+    return color && /^#[0-9a-fA-F]{6}$/.test(color) ? color : '#F46D50';
   }
 
-  private startLauncherPlaceholderTypewriter(): void {
-    if (!this.launcherInput || !this.launcherPlaceholderEl) return;
-    if (this.launcherPlaceholderTimer !== null) {
-      window.clearInterval(this.launcherPlaceholderTimer);
-      this.launcherPlaceholderTimer = null;
-    }
+  private getHorizontalPosition(): 'bottom-left' | 'bottom-center' | 'bottom-right' {
+    const position = this.config.position || this.config.appearance?.position;
+    return position === 'bottom-left' || position === 'bottom-right'
+      ? position
+      : 'bottom-center';
+  }
 
-    const fullText = this.getFloatingInputPlaceholder();
-    let index = 0;
-    let pauseTicks = 0;
-    let isErasing = false;
-    let motionState: 'typing' | 'holding' | 'erasing' | 'resting' = 'typing';
-
-    const applyMotionState = (nextState: typeof motionState) => {
-      if (!this.launcherPlaceholderEl || motionState === nextState) return;
-      motionState = nextState;
-      this.launcherPlaceholderEl.className = `InteraOne-launcher-placeholder is-${nextState}`;
-    };
-
-    const tick = () => {
-      if (!this.launcherInput || !this.launcherPlaceholderEl) return;
-
-      if (this.launcherInput.value) {
-        this.launcherPlaceholderEl.textContent = '';
-        this.launcherPlaceholderEl.style.opacity = '0';
-        applyMotionState('resting');
-        return;
-      }
-
-      this.launcherPlaceholderEl.style.opacity = document.activeElement === this.launcherInput ? '0' : '1';
-
-      if (pauseTicks > 0) {
-        pauseTicks -= 1;
-        return;
-      }
-
-      applyMotionState(isErasing ? 'erasing' : 'typing');
-      index += isErasing ? -1 : 1;
-      this.launcherPlaceholderEl.textContent = fullText.slice(0, index);
-
-      if (!isErasing && index >= fullText.length) {
-        isErasing = true;
-        applyMotionState('holding');
-        pauseTicks = 3;
-        return;
-      }
-
-      if (isErasing && index <= 0) {
-        isErasing = false;
-        applyMotionState('resting');
-        pauseTicks = 1;
-      }
-    };
-
-    this.launcherInput.placeholder = '';
-    this.launcherPlaceholderEl.textContent = '';
-    this.launcherPlaceholderEl.className = 'InteraOne-launcher-placeholder is-typing';
-    this.launcherPlaceholderTimer = window.setInterval(tick, 24);
+  private applyHorizontalAnchor(element: HTMLElement): void {
+    const position = this.getHorizontalPosition();
+    element.style.left = position === 'bottom-right' ? 'auto' : position === 'bottom-left' ? '16px' : '50%';
+    element.style.right = position === 'bottom-right' ? '16px' : 'auto';
+    element.style.transformOrigin = position === 'bottom-left'
+      ? 'bottom left'
+      : position === 'bottom-right' ? 'bottom right' : 'bottom center';
+    element.style.setProperty('--InteraOne-anchor-translate', position === 'bottom-center' ? '-50%' : '0%');
   }
 
   /**
@@ -246,7 +147,6 @@ export class WidgetUI {
     const appearance = serverConfig.appearance || {};
 
     if (serverConfig.displayName) this.config.displayName = serverConfig.displayName;
-    // Color fields removed; rely on theme defaults
     if (appearance.position) this.config.position = appearance.position;
 
     this.config.appearance = appearance;
@@ -256,8 +156,36 @@ export class WidgetUI {
     this.config.features = serverConfig.features;
     this.config.suggestions = serverConfig.suggestions;
 
-    if (this.launcherInput) {
-      this.startLauncherPlaceholderTypewriter();
+    this.button?.style.setProperty('--InteraOne-brand', this.getBrandColor());
+    this.updateLauncherLogo();
+    if (this.button) this.applyHorizontalAnchor(this.button);
+    if (this.dockContainer && !this.state.isOpen) this.applyHorizontalAnchor(this.dockContainer);
+    if (this.outsideChipsContainer) this.applyHorizontalAnchor(this.outsideChipsContainer);
+  }
+
+  private getWidgetLogoUrl(): string {
+    try {
+      const url = new URL(this.config.appearance?.logoUrl || '');
+      return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '';
+    } catch {
+      return '';
+    }
+  }
+
+  private updateLauncherLogo(): void {
+    const brand = this.button?.querySelector<HTMLElement>('.InteraOne-launcher-brand');
+    const divider = this.button?.querySelector<HTMLElement>('.InteraOne-launcher-divider');
+    if (!brand || !divider) return;
+    const logoUrl = this.getWidgetLogoUrl();
+    brand.replaceChildren();
+    brand.style.display = logoUrl ? 'flex' : 'none';
+    divider.style.display = logoUrl ? 'block' : 'none';
+    if (logoUrl) {
+      const image = document.createElement('img');
+      image.src = logoUrl;
+      image.alt = '';
+      Object.assign(image.style, { width: '100%', height: '100%', objectFit: 'contain' });
+      brand.append(image);
     }
   }
 
@@ -270,33 +198,34 @@ export class WidgetUI {
   private renderButtonIdleContent(): void {
     if (!this.button) return;
 
-    this.button.textContent = '';
-    this.launcherPlaceholderEl = document.createElement('span');
-    this.launcherPlaceholderEl.setAttribute('aria-hidden', 'true');
-    Object.assign(this.launcherPlaceholderEl.style, {
-      position: 'absolute',
-      left: '14px',
-      right: '54px',
-      top: '50%',
-      transform: 'translateY(-50%)',
-      pointerEvents: 'none',
-      overflow: 'hidden',
-      whiteSpace: 'nowrap',
-      textOverflow: 'clip',
-      color: 'transparent',
-      background: 'linear-gradient(90deg, #1f2933 0%, #7b8fb3 48%, #c78768 100%)',
-      WebkitBackgroundClip: 'text',
-      backgroundClip: 'text',
-      font: '700 15px/1.2 "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-      letterSpacing: '0',
-      opacity: '1',
-      transition: 'opacity 0.16s ease',
+    const brand = document.createElement('span');
+    brand.className = 'InteraOne-launcher-brand';
+    brand.setAttribute('aria-hidden', 'true');
+    Object.assign(brand.style, {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      flex: '0 0 32px',
+      width: '32px',
+      height: '28px',
+      color: 'var(--InteraOne-brand, #F46D50)',
+    });
+
+    const divider = document.createElement('span');
+    divider.className = 'InteraOne-launcher-divider';
+    divider.setAttribute('aria-hidden', 'true');
+    Object.assign(divider.style, {
+      flex: '0 0 1px',
+      width: '1px',
+      height: '28px',
+      background: 'rgba(41, 41, 45, 0.13)',
     });
 
     this.launcherInput = document.createElement('input');
     this.launcherInput.type = 'text';
-    this.launcherInput.placeholder = '';
-    this.launcherInput.setAttribute('aria-label', 'Ask about your recordings');
+    this.launcherInput.className = 'InteraOne-launcher-input';
+    this.launcherInput.placeholder = 'Ask anything...';
+    this.launcherInput.setAttribute('aria-label', 'Start a new conversation');
     Object.assign(this.launcherInput.style, {
       flex: '1 1 auto',
       minWidth: '0',
@@ -304,49 +233,41 @@ export class WidgetUI {
       border: '0',
       outline: '0',
       background: 'transparent',
-      color: '#1f2933',
-      font: '600 15px/1.2 "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-      letterSpacing: '0',
-      padding: '0 8px 0 14px',
+      color: '#29292d',
+      font: '400 15px/1.2 "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+      padding: '0',
       textAlign: 'left',
       textOverflow: 'ellipsis',
-      position: 'relative',
-      zIndex: '1',
     });
 
     const sendButton = document.createElement('button');
     sendButton.type = 'button';
     sendButton.setAttribute('aria-label', 'Open chat');
-    sendButton.innerHTML = `
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M12 19V5"></path>
-        <path d="M5 12l7-7 7 7"></path>
-      </svg>
-    `;
+    sendButton.innerHTML = `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.842 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904z"/><path d="M6 12h16"/></svg>`;
     Object.assign(sendButton.style, {
-      width: '34px',
-      height: '34px',
+      width: '42px',
+      height: '42px',
       borderRadius: '50%',
       border: '0',
-      flex: '0 0 34px',
+      flex: '0 0 42px',
       display: 'inline-flex',
       alignItems: 'center',
       justifyContent: 'center',
       color: '#ffffff',
       cursor: 'pointer',
-      background: 'linear-gradient(135deg, #e4a17f 0%, #9fb8d9 58%, #8397bf 100%)',
-      boxShadow: '0 10px 22px rgba(91, 112, 143, 0.24)',
+      background: '#252528',
+      boxShadow: 'none',
       padding: '0',
-      transition: 'transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease',
+      transition: 'transform 0.18s ease, background 0.18s ease',
     });
 
     sendButton.addEventListener('mouseenter', () => {
       sendButton.style.transform = 'translateY(-1px)';
-      sendButton.style.filter = 'brightness(1.03)';
+      sendButton.style.background = '#3b3b40';
     });
     sendButton.addEventListener('mouseleave', () => {
       sendButton.style.transform = 'translateY(0)';
-      sendButton.style.filter = 'brightness(1)';
+      sendButton.style.background = '#252528';
     });
     sendButton.addEventListener('click', (event) => {
       event.stopPropagation();
@@ -362,22 +283,8 @@ export class WidgetUI {
         this.showOutsideChips();
       }
     });
-    this.launcherInput.addEventListener('focus', () => {
-      this.showOutsideChips();
-      if (this.launcherPlaceholderEl) this.launcherPlaceholderEl.style.opacity = '0';
-    });
-    this.launcherInput.addEventListener('blur', () => {
-      if (this.launcherPlaceholderEl && !this.launcherInput?.value) {
-        this.launcherPlaceholderEl.style.opacity = '1';
-      }
-      this.hideOutsideChips();
-    });
-    this.launcherInput.addEventListener('input', () => {
-      if (!this.launcherInput) return;
-      if (this.launcherPlaceholderEl) {
-        this.launcherPlaceholderEl.style.opacity = this.launcherInput.value ? '0' : '1';
-      }
-    });
+    this.launcherInput.addEventListener('focus', () => this.showOutsideChips());
+    this.launcherInput.addEventListener('blur', () => this.hideOutsideChips());
     this.launcherInput.addEventListener('mousedown', (event) => event.stopPropagation());
     this.launcherInput.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter') return;
@@ -386,18 +293,18 @@ export class WidgetUI {
       this.submitLauncherPrompt();
     });
 
-    this.button.append(this.launcherPlaceholderEl, this.launcherInput, sendButton);
-    this.startLauncherPlaceholderTypewriter();
+    this.button.replaceChildren(brand, divider, this.launcherInput, sendButton);
+    this.updateLauncherLogo();
   }
 
   private setButtonClosedChrome(): void {
     if (!this.button) return;
     this.button.classList.remove('vx-open');
     Object.assign(this.button.style, {
-      width: 'min(560px, calc(100vw - 40px))',
-      height: '48px',
+      width: 'min(600px, calc(100vw - 32px))',
+      height: '54px',
       borderRadius: '999px',
-      padding: '7px 7px 7px 0',
+      padding: '5px 6px 5px 14px',
     });
   }
 
@@ -405,10 +312,10 @@ export class WidgetUI {
     if (!this.button) return;
     this.button.classList.add('vx-open');
     Object.assign(this.button.style, {
-      width: 'min(560px, calc(100vw - 40px))',
-      height: '48px',
+      width: 'min(600px, calc(100vw - 32px))',
+      height: '54px',
       borderRadius: '999px',
-      padding: '7px 7px 7px 0',
+      padding: '5px 6px 5px 14px',
     });
   }
 
@@ -462,7 +369,7 @@ export class WidgetUI {
       visibility: 'visible',
       opacity: '1',
       pointerEvents: 'auto',
-      transform: 'translateX(-50%) translateY(0)',
+      transform: 'translateX(var(--InteraOne-anchor-translate, -50%)) translateY(0)',
     });
 
     if (reduceMotion) return;
@@ -507,24 +414,11 @@ export class WidgetUI {
     if (this.launcherInput) {
       this.launcherInput.readOnly = started;
       this.launcherInput.value = '';
+      this.launcherInput.placeholder = started ? 'Continue your conversation' : 'Ask anything...';
       this.launcherInput.setAttribute(
         'aria-label',
         started ? 'Continue current conversation' : 'Start a new conversation',
       );
-    }
-
-    if (started) {
-      if (this.launcherPlaceholderTimer !== null) {
-        window.clearInterval(this.launcherPlaceholderTimer);
-        this.launcherPlaceholderTimer = null;
-      }
-      if (this.launcherPlaceholderEl) {
-        this.launcherPlaceholderEl.textContent = 'Continue your conversation';
-        this.launcherPlaceholderEl.className = 'InteraOne-launcher-placeholder is-resting';
-        this.launcherPlaceholderEl.style.opacity = '1';
-      }
-    } else if (this.launcherInput) {
-      this.startLauncherPlaceholderTypewriter();
     }
 
     if (started) {
@@ -551,7 +445,7 @@ export class WidgetUI {
       visibility: 'hidden',
       opacity: '0',
       pointerEvents: 'none',
-      transform: 'translateX(-50%) translateY(8px)',
+      transform: 'translateX(var(--InteraOne-anchor-translate, -50%)) translateY(8px)',
     });
   }
 
@@ -561,7 +455,7 @@ export class WidgetUI {
       visibility: 'hidden',
       opacity: '0',
       pointerEvents: 'none',
-      transform: 'translateX(-50%) translateY(72px) scale(0.98)',
+      transform: 'translateX(var(--InteraOne-anchor-translate, -50%)) translateY(72px) scale(0.98)',
     });
     this.hideOutsideChips();
   }
@@ -575,7 +469,7 @@ export class WidgetUI {
       visibility: 'visible',
       opacity: '0',
       pointerEvents: 'none',
-      transform: 'translateX(-50%) translateY(72px) scale(0.98)',
+      transform: 'translateX(var(--InteraOne-anchor-translate, -50%)) translateY(72px) scale(0.98)',
     });
 
     requestAnimationFrame(() => {
@@ -583,7 +477,7 @@ export class WidgetUI {
       Object.assign(this.button.style, {
         opacity: '1',
         pointerEvents: 'auto',
-        transform: 'translateX(-50%) translateY(0) scale(1)',
+        transform: 'translateX(var(--InteraOne-anchor-translate, -50%)) translateY(0) scale(1)',
       });
       this.showOutsideChips();
     });
@@ -601,14 +495,14 @@ export class WidgetUI {
       visibility: 'visible',
       opacity: '0',
       pointerEvents: 'none',
-      transform: 'translateX(-50%) translateY(24px) scale(0.98)',
+      transform: 'translateX(var(--InteraOne-anchor-translate, -50%)) translateY(24px) scale(0.98)',
     });
     requestAnimationFrame(() => {
       if (!this.button || !this.pageVisible || this.state.isOpen || this.isPageScrolling) return;
       Object.assign(this.button.style, {
         opacity: '1',
         pointerEvents: 'auto',
-        transform: 'translateX(-50%) translateY(0) scale(1)',
+        transform: 'translateX(var(--InteraOne-anchor-translate, -50%)) translateY(0) scale(1)',
       });
     });
   }
@@ -654,16 +548,17 @@ export class WidgetUI {
       top: 'auto',
       right: 'auto',
       left: '50%',
-      width: 'min(560px, calc(100vw - 40px))',
-      maxWidth: 'calc(100vw - 40px)',
-      height: '48px',
+      width: 'min(600px, calc(100vw - 32px))',
+      maxWidth: 'calc(100vw - 32px)',
+      height: '54px',
       bottom: '14px',
       borderRadius: '999px',
-      transform: 'translateX(-50%) translateY(0) scale(1)',
+      transform: 'translateX(var(--InteraOne-anchor-translate, -50%)) translateY(0) scale(1)',
       opacity: '0',
       pointerEvents: 'none',
       overflow: 'hidden',
     });
+    this.applyHorizontalAnchor(this.dockContainer);
     if (this.iframe) this.iframe.style.borderRadius = '999px';
   }
 
@@ -695,10 +590,11 @@ export class WidgetUI {
       height: `min(${size.height}px, calc(100dvh - 120px))`,
       bottom: '14px',
       borderRadius: '16px 16px 0 0',
-      transform: 'translateX(-50%) translateY(0) scale(1)',
+      transform: 'translateX(var(--InteraOne-anchor-translate, -50%)) translateY(0) scale(1)',
       opacity: '1',
       pointerEvents: 'auto',
     });
+    this.applyHorizontalAnchor(this.dockContainer);
     if (this.iframe) this.iframe.style.borderRadius = '16px 16px 0 0';
   }
 
@@ -766,7 +662,6 @@ export class WidgetUI {
     this.button.setAttribute('aria-label', this.getLauncherLabel());
     this.button.setAttribute('title', this.getLauncherTitle());
 
-    const buttonTextColor = this.config.appearance?.textColor || 'white';
     this.renderButtonIdleContent();
 
     Object.assign(this.button.style, {
@@ -774,44 +669,47 @@ export class WidgetUI {
       bottom: '14px',
       right: 'auto',
       left: '50%',
-      width: 'min(560px, calc(100vw - 40px))',
-      height: '48px',
+      width: 'min(600px, calc(100vw - 32px))',
+      height: '54px',
       borderRadius: '999px',
-      background: 'rgba(255, 255, 255, 0.96)',
-      boxShadow: '0 14px 38px rgba(15, 23, 42, 0.2), 0 0 0 1px rgba(148, 163, 184, 0.36), 0 0 30px rgba(159, 184, 217, 0.34), 0 0 54px rgba(228, 161, 127, 0.18)',
+      background: '#f4f2f1',
+      boxShadow: 'none',
       cursor: 'pointer',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'space-between',
-      color: buttonTextColor,
+      color: '#29292d',
       zIndex: '2147483646', // Maximum safe z-index
       transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-      transform: 'translateX(-50%) translateY(18px) scale(0.98)',
+      transform: 'translateX(var(--InteraOne-anchor-translate, -50%)) translateY(18px) scale(0.98)',
       opacity: '0',
-      border: 'none',
+      border: '1px solid rgba(38, 38, 42, 0.1)',
       outline: 'none',
       overflow: 'hidden',
-      padding: '7px 7px 7px 0',
+      padding: '5px 6px 5px 14px',
+      gap: '10px',
       // Prevent text/element selection on double-click or drag over the button
       userSelect: 'none',
       WebkitUserSelect: 'none',
-      backdropFilter: 'blur(16px)',
-      WebkitBackdropFilter: 'blur(16px)',
-      fontFamily: '"Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+      backdropFilter: 'none',
+      WebkitBackdropFilter: 'none',
+      fontFamily: '"DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
     });
+    this.button.style.setProperty('--InteraOne-brand', this.getBrandColor());
+    this.applyHorizontalAnchor(this.button);
 
     // Hover effects
     this.button.addEventListener('mouseenter', () => {
       if (!this.state.isOpen && this.button) {
-        this.button.style.transform = 'translateX(-50%) translateY(-2px) scale(1)';
-        this.button.style.boxShadow = '0 20px 52px rgba(15, 23, 42, 0.24), 0 0 0 1px rgba(148, 163, 184, 0.48), 0 0 38px rgba(159, 184, 217, 0.46), 0 0 70px rgba(228, 161, 127, 0.24)';
+        this.button.style.transform = 'translateX(var(--InteraOne-anchor-translate, -50%)) translateY(-2px) scale(1)';
+        this.button.style.boxShadow = '0 2px 8px rgba(38, 38, 42, 0.08)';
       }
     });
 
     this.button.addEventListener('mouseleave', () => {
       if (!this.state.isOpen && this.button) {
-        this.button.style.transform = 'translateX(-50%) translateY(0) scale(1)';
-        this.button.style.boxShadow = '0 14px 38px rgba(15, 23, 42, 0.2), 0 0 0 1px rgba(148, 163, 184, 0.36), 0 0 30px rgba(159, 184, 217, 0.34), 0 0 54px rgba(228, 161, 127, 0.18)';
+        this.button.style.transform = 'translateX(var(--InteraOne-anchor-translate, -50%)) translateY(0) scale(1)';
+        this.button.style.boxShadow = 'none';
       }
     });
 
@@ -840,7 +738,7 @@ export class WidgetUI {
     requestAnimationFrame(() => {
       if (this.button) {
         this.setButtonClosedChrome();
-        this.button.style.transform = 'translateX(-50%) translateY(0) scale(1)';
+        this.button.style.transform = 'translateX(var(--InteraOne-anchor-translate, -50%)) translateY(0) scale(1)';
         this.button.style.opacity = '1';
       }
     });
@@ -861,7 +759,7 @@ export class WidgetUI {
     this.outsideChipsContainer.id = 'InteraOne-outside-chips';
     Object.assign(this.outsideChipsContainer.style, {
       position: 'fixed',
-      bottom: '74px',
+      bottom: '78px',
       right: 'auto',
       left: '50%',
       display: 'flex',
@@ -869,49 +767,56 @@ export class WidgetUI {
       alignItems: 'flex-start',
       gap: '10px',
       zIndex: '2147483644',
-      transform: 'translateX(-50%)',
-      width: 'min(560px, calc(100vw - 40px))',
+      transform: 'translateX(var(--InteraOne-anchor-translate, -50%))',
+      width: 'min(600px, calc(100vw - 32px))',
       visibility: 'hidden',
       opacity: '0',
       pointerEvents: 'none',
       transition: 'opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease',
     });
+    this.applyHorizontalAnchor(this.outsideChipsContainer);
+    this.outsideChipsContainer.style.alignItems = this.getHorizontalPosition() === 'bottom-right'
+      ? 'flex-end'
+      : 'flex-start';
 
     outside.forEach((s) => {
       const chip = document.createElement('button');
       chip.textContent = s.text;
       Object.assign(chip.style, {
-        background: '#19191b',
-        color: '#ffffff',
-        border: '0',
-        borderRadius: '12px',
+        background: 'rgba(255, 255, 255, 0.72)',
+        color: '#38201b',
+        border: '1px solid rgba(56, 32, 27, 0.12)',
+        borderRadius: '10px',
         padding: '8px 14px',
         fontSize: '14px',
         lineHeight: '1.1',
-        fontWeight: '700',
+        fontWeight: '600',
         cursor: 'pointer',
-        boxShadow: '0 14px 28px rgba(15, 23, 42, 0.2)',
+        boxShadow: '0 8px 24px rgba(56, 32, 27, 0.09)',
         whiteSpace: 'normal',
         maxWidth: 'min(340px, calc(100vw - 64px))',
         overflow: 'visible',
         transition: 'all 0.22s cubic-bezier(0.22, 1, 0.36, 1)',
-        fontFamily: '"Hanken Grotesk", sans-serif',
+        fontFamily: '"DM Sans", sans-serif',
         display: 'inline-block',
-        backdropFilter: 'blur(8px)',
+        backdropFilter: 'blur(18px) saturate(1.2)',
+        WebkitBackdropFilter: 'blur(18px) saturate(1.2)',
         wordBreak: 'break-word',
         pointerEvents: 'auto',
       });
       chip.addEventListener('mouseenter', () => {
-        chip.style.background = '#111113';
-        chip.style.color = '#ffffff';
+        chip.style.background = 'rgba(255, 255, 255, 0.9)';
+        chip.style.color = '#38201b';
+        chip.style.borderColor = 'rgba(200, 75, 49, 0.28)';
         chip.style.transform = 'translateY(-2px) scale(1.01)';
-        chip.style.boxShadow = '0 22px 44px rgba(15, 23, 42, 0.28)';
+        chip.style.boxShadow = '0 12px 28px rgba(56, 32, 27, 0.13)';
       });
       chip.addEventListener('mouseleave', () => {
-        chip.style.background = '#19191b';
-        chip.style.color = '#ffffff';
+        chip.style.background = 'rgba(255, 255, 255, 0.72)';
+        chip.style.color = '#38201b';
+        chip.style.borderColor = 'rgba(56, 32, 27, 0.12)';
         chip.style.transform = 'translateY(0) scale(1)';
-        chip.style.boxShadow = '0 18px 36px rgba(15, 23, 42, 0.24)';
+        chip.style.boxShadow = '0 8px 24px rgba(56, 32, 27, 0.09)';
       });
       chip.addEventListener('click', () => {
         this.hideOutsideChips();
@@ -973,7 +878,7 @@ export class WidgetUI {
       maxWidth: 'calc(100vw - 40px)',
       height: 'min(520px, calc(100dvh - 120px))',
       zIndex: '2147483647',
-      transform: 'translateX(-50%) translateY(0) scale(1)',
+      transform: 'translateX(var(--InteraOne-anchor-translate, -50%)) translateY(0) scale(1)',
       transformOrigin: 'bottom center',
       opacity: '0',
       transition: DOCK_TRANSITION,
@@ -984,6 +889,7 @@ export class WidgetUI {
       boxShadow: '0 18px 54px rgba(15, 23, 42, 0.26)',
       overflow: 'hidden',
     });
+    this.applyHorizontalAnchor(this.dockContainer);
 
     Object.assign(this.iframe.style, {
       position: 'relative',
@@ -1061,7 +967,7 @@ export class WidgetUI {
           visibility: 'hidden',
           opacity: '0',
           pointerEvents: 'none',
-          transform: 'translateX(-50%) translateY(16px) scale(0.98)',
+          transform: 'translateX(var(--InteraOne-anchor-translate, -50%)) translateY(16px) scale(0.98)',
         });
       }
       this.hideOutsideChips();
@@ -1098,7 +1004,7 @@ export class WidgetUI {
     if (this.button) {
       this.setButtonOpenChrome();
       Object.assign(this.button.style, {
-        transform: 'translateX(-50%) translateY(16px) scale(0.98)',
+        transform: 'translateX(var(--InteraOne-anchor-translate, -50%)) translateY(16px) scale(0.98)',
         opacity: '0',
         visibility: 'hidden',
         pointerEvents: 'none',
@@ -1147,7 +1053,7 @@ export class WidgetUI {
         });
       } else {
         Object.assign(this.button.style, {
-          transform: 'translateX(-50%) translateY(0) scale(1)',
+          transform: 'translateX(var(--InteraOne-anchor-translate, -50%)) translateY(0) scale(1)',
           opacity: '1',
           visibility: 'visible',
           pointerEvents: 'auto',
@@ -1229,7 +1135,7 @@ export class WidgetUI {
           display: 'flex',
           opacity: '1',
           visibility: 'visible',
-          transform: 'translateX(-50%) translateY(0) scale(1)',
+          transform: 'translateX(var(--InteraOne-anchor-translate, -50%)) translateY(0) scale(1)',
           pointerEvents: 'auto',
         });
       }
@@ -1288,7 +1194,7 @@ export class WidgetUI {
         background: 'transparent',
         overflow: 'hidden',
       });
-      this.dockContainer.style.transformOrigin = 'bottom center';
+      this.applyHorizontalAnchor(this.dockContainer);
       if (this.state.isOpen) this.applyDockExpandedChrome();
       else this.applyDockCollapsedChrome();
     }
@@ -1344,10 +1250,6 @@ export class WidgetUI {
       document.removeEventListener('click', this.outsideClickHandler);
       this.outsideClickHandler = null;
     }
-    if (this.launcherPlaceholderTimer !== null) {
-      window.clearInterval(this.launcherPlaceholderTimer);
-      this.launcherPlaceholderTimer = null;
-    }
     if (this.openSoundContext) {
       void this.openSoundContext.close().catch(() => undefined);
       this.openSoundContext = null;
@@ -1359,7 +1261,6 @@ export class WidgetUI {
     this.restoreHostDockSpacing();
     this.button = null;
     this.launcherInput = null;
-    this.launcherPlaceholderEl = null;
     this.outsideChipsContainer = null;
     this.iframe = null;
     this.dockContainer = null;

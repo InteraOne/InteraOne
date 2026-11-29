@@ -170,7 +170,7 @@ function AllocationRow({ resource, stat, unmetered }: AllocationRowProps) {
 
       <div>
         <div className="mb-2 flex items-center justify-between text-[10px]">
-          <span className={`font-semibold ${unmetered ? "text-primary" : tone.text}`}>
+          <span className={`font-semibold ${unmetered ? "text-primary-emphasis" : tone.text}`}>
             {unmetered ? "Unmetered" : tone.label}
           </span>
           <span className="font-medium tabular-nums text-muted-foreground">{unmetered ? "∞" : `${percent}%`}</span>
@@ -281,7 +281,7 @@ export function UsagePage() {
       <div className="mx-auto w-full max-w-6xl space-y-6">
         <header className="flex flex-col gap-5 border-b border-border/60 pb-6 pt-1 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">
+            <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-primary-emphasis">
               <span className="h-px w-5 bg-primary/60" />
               Workspace capacity
             </div>
@@ -299,7 +299,7 @@ export function UsagePage() {
                   <p className="mt-2 text-xs text-muted-foreground">Automated replies sent during the current billing period.</p>
                 </div>
                 <span className={`inline-flex items-center gap-1.5 pt-0.5 text-[10px] font-semibold ${
-                  isSelfHost ? "text-primary" : overallTone.text
+                  isSelfHost ? "text-primary-emphasis" : overallTone.text
                 }`}>
                   <span className={`h-1.5 w-1.5 rounded-full ${isSelfHost ? "bg-primary" : highestUsage >= 100 ? "bg-destructive" : highestUsage >= 80 ? "bg-warning" : "bg-success"}`} />
                   {isSelfHost ? "No usage limit" : overallTone.label}
@@ -386,7 +386,7 @@ export function UsagePage() {
 
             <div className="mt-auto pt-6">
               {isSelfHost ? (
-                <div className="rounded-lg border border-primary/15 bg-primary/5 px-3 py-2.5 text-center text-[11px] font-medium text-primary">
+                <div className="rounded-lg border border-primary/15 bg-primary/5 px-3 py-2.5 text-center text-[11px] font-medium text-primary-emphasis">
                   No platform quotas
                 </div>
               ) : (

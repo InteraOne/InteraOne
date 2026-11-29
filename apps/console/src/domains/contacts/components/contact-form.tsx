@@ -283,7 +283,7 @@ export function ContactForm({
                     type="button"
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => setOrganizationOpen(false)}
-                    className="flex w-full items-center gap-2 border-t border-border px-4 py-3 text-left text-sm font-medium text-primary hover:bg-muted"
+                    className="flex w-full items-center gap-2 border-t border-border px-4 py-3 text-left text-sm font-medium text-primary-emphasis hover:bg-muted"
                   >
                     <Plus className="h-4 w-4" />
                     Add &apos;{company.trim()}&apos; as new organization
@@ -365,7 +365,7 @@ export function ContactForm({
                 ])
               }
               disabled={loading || phoneRows.length >= 10}
-              className="w-fit text-sm font-medium text-primary hover:underline disabled:opacity-50"
+              className="w-fit text-sm font-medium text-primary-emphasis hover:underline disabled:opacity-50"
             >
               <Plus className="mr-1 inline h-4 w-4" />
               Add phone
@@ -443,7 +443,7 @@ export function ContactForm({
                 ])
               }
               disabled={loading || emailRows.length >= 10}
-              className="w-fit text-sm font-medium text-primary hover:underline disabled:opacity-50"
+              className="w-fit text-sm font-medium text-primary-emphasis hover:underline disabled:opacity-50"
             >
               <Plus className="mr-1 inline h-4 w-4" />
               Add email

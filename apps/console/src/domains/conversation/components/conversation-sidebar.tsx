@@ -1,3 +1,4 @@
+import { FilterSelect } from "@/shared/ui/filter-select";
 import { useEffect, useMemo, useState } from "react";
 import { Input } from "@/shared/ui/input";
 import { useAuth } from "@/domains/auth/hooks";
@@ -168,20 +169,20 @@ export function ConversationSidebar() {
     const source = lastMsg.metadata?.source;
     if (source === "ai") {
       return (
-        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-violet-100 dark:bg-violet-950/30 text-violet-700 dark:text-violet-300 border border-violet-200/50 dark:border-violet-900/30 mr-1 select-none shrink-0">
+        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-xs text-[9px] font-semibold bg-[#F1EFEC] text-[#1C1917] mr-1 select-none shrink-0 [&_svg]:text-[#6B6661]">
           <Bot className="h-2.5 w-2.5" /> AI
         </span>
       );
     }
     if (source === "web" || source === "agent") {
       return (
-        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-blue-100 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 border border-blue-200/50 dark:border-blue-900/30 mr-1 select-none shrink-0">
+        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-xs text-[9px] font-semibold bg-[#F1EFEC] text-[#1C1917] mr-1 select-none shrink-0 [&_svg]:text-[#6B6661]">
           <User className="h-2.5 w-2.5" /> Agent
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200/50 dark:border-zinc-700/50 mr-1 select-none shrink-0">
+      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-xs text-[9px] font-semibold bg-[#F1EFEC] text-[#1C1917] mr-1 select-none shrink-0 [&_svg]:text-[#6B6661]">
         <User className="h-2.5 w-2.5" /> User
       </span>
     );
@@ -191,19 +192,8 @@ export function ConversationSidebar() {
     const channel = conv.channel || conv.metadata?.source || "widget";
     const displayChannel = channel.replace(/_channel$/, "").toUpperCase();
 
-    let colorClasses = "bg-muted text-muted-foreground";
-    if (channel.includes("email")) {
-      colorClasses = "bg-sky-50 dark:bg-sky-950/30 text-sky-600 dark:text-sky-400 border border-sky-100 dark:border-sky-900/30";
-    } else if (channel.includes("whatsapp")) {
-      colorClasses = "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/30";
-    } else if (channel.includes("telegram")) {
-      colorClasses = "bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/30";
-    } else if (channel.includes("widget") || channel === "web") {
-      colorClasses = "bg-indigo-50 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-900/30";
-    }
-
     return (
-      <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold select-none shrink-0 ${colorClasses}`}>
+      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-[#F1EFEC] text-[9px] font-bold text-[#1C1917] select-none shrink-0 [&_svg]:text-[#6B6661]">
         <ChannelIcon channel={channel} className="h-2.5 w-2.5" />
         {displayChannel}
       </span>
@@ -272,15 +262,9 @@ export function ConversationSidebar() {
         )}
 
         {!isMinimized && (
-          <select
-            value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value)}
-            className="w-full px-3 py-2 text-sm border border-input bg-background rounded-md"
-          >
-            <option value="open">Open</option>
-            <option value="resolved">Resolved</option>
-            <option value="closed">Closed</option>
-          </select>
+          <FilterSelect ariaLabel="Conversation status" value={filterStatus} onValueChange={setFilterStatus}
+            options={[{ value: "open", label: "Open" }, { value: "resolved", label: "Resolved" }, { value: "closed", label: "Closed" }]}
+            className="w-full" />
         )}
       </div>
 
@@ -289,10 +273,10 @@ export function ConversationSidebar() {
           {notifications.slice(0, 3).map((notification) => (
             <div
               key={notification.id}
-              className="p-2 bg-background rounded border border-border text-sm mb-1"
+              className="p-2 bg-background rounded-none border border-border text-sm mb-1"
             >
               <div className="font-medium">{notification.title}</div>
-              <div className="text-gray-600 text-xs">
+              <div className="text-foreground text-xs">
                 {notification.message}
               </div>
             </div>
@@ -300,7 +284,7 @@ export function ConversationSidebar() {
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-400/60 [&::-webkit-scrollbar-track]:bg-transparent">
+      <div className="flex-1 overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-accent/60 [&::-webkit-scrollbar-track]:bg-transparent">
         {isLoading ? (
           <div className="p-4 text-center text-muted-foreground">
             {isMinimized ? "..." : "Loading conversations..."}
@@ -328,7 +312,7 @@ export function ConversationSidebar() {
                 className={`flex items-start ${isMinimized ? "" : "space-x-3"}`}
               >
                 <div className="relative">
-                  <div className="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-medium bg-primary shrink-0">
+                  <div className="w-10 h-10 rounded-full flex items-center justify-center text-primary-foreground text-sm font-medium bg-primary shrink-0">
                     {getCustomerName(conversation)
                       .split(" ")
                       .map((n: string) => n[0])

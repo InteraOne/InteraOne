@@ -137,9 +137,9 @@ export function DealFileWorkspace({
                 className="flex items-center gap-3 rounded-md border border-border p-3 hover:bg-muted"
               >
                 {documentMode ? (
-                  <FileText className="h-4 w-4 text-primary" />
+                  <FileText className="h-4 w-4 text-primary-emphasis" />
                 ) : (
-                  <Paperclip className="h-4 w-4 text-primary" />
+                  <Paperclip className="h-4 w-4 text-primary-emphasis" />
                 )}
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium">

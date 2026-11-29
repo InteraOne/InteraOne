@@ -5,25 +5,25 @@ import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 
 const LABEL_SWATCHES = [
-  { id: "blue", dot: "bg-blue-500", badge: "bg-blue-600 text-white" },
-  { id: "mint", dot: "bg-emerald-300", badge: "bg-emerald-300 text-emerald-950" },
-  { id: "yellow", dot: "bg-yellow-400", badge: "bg-yellow-300 text-yellow-950" },
-  { id: "red", dot: "bg-red-500", badge: "bg-red-500 text-white" },
-  { id: "purple", dot: "bg-fuchsia-600", badge: "bg-fuchsia-600 text-white" },
-  { id: "gray", dot: "bg-gray-300", badge: "bg-gray-300 text-gray-900" },
-  { id: "brown", dot: "bg-amber-700", badge: "bg-amber-700 text-white" },
-  { id: "orange", dot: "bg-orange-400", badge: "bg-orange-400 text-orange-950" },
-  { id: "slate", dot: "bg-slate-500", badge: "bg-slate-500 text-white" },
-  { id: "pink", dot: "bg-pink-400", badge: "bg-pink-400 text-pink-950" },
+  { id: "blue", dot: "bg-blue-200", badge: "bg-blue-50 text-blue-700" },
+  { id: "mint", dot: "bg-emerald-200", badge: "bg-emerald-50 text-emerald-700" },
+  { id: "yellow", dot: "bg-amber-200", badge: "bg-amber-50 text-amber-800" },
+  { id: "red", dot: "bg-rose-200", badge: "bg-rose-50 text-rose-700" },
+  { id: "purple", dot: "bg-violet-200", badge: "bg-violet-50 text-violet-700" },
+  { id: "gray", dot: "bg-slate-200", badge: "bg-slate-100 text-slate-700" },
+  { id: "brown", dot: "bg-stone-300", badge: "bg-stone-100 text-stone-700" },
+  { id: "orange", dot: "bg-orange-200", badge: "bg-orange-50 text-orange-700" },
+  { id: "slate", dot: "bg-slate-300", badge: "bg-slate-100 text-slate-700" },
+  { id: "pink", dot: "bg-pink-200", badge: "bg-pink-50 text-pink-700" },
 ] as const;
 
 const fallbackColors = [
-  "bg-red-500 text-white",
-  "bg-emerald-300 text-emerald-950",
-  "bg-yellow-300 text-yellow-950",
-  "bg-blue-600 text-white",
-  "bg-violet-500 text-white",
-  "bg-cyan-300 text-cyan-950",
+  "bg-rose-50 text-rose-700",
+  "bg-emerald-50 text-emerald-700",
+  "bg-amber-50 text-amber-800",
+  "bg-blue-50 text-blue-700",
+  "bg-violet-50 text-violet-700",
+  "bg-cyan-50 text-cyan-700",
 ];
 
 function labelBadgeClass(label: string) {
@@ -51,7 +51,7 @@ function labelBadgeClass(label: string) {
 export function LabelBadge({ label }: { label: string }) {
   return (
     <span
-      className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${labelBadgeClass(label)}`}
+      className={`rounded-sm px-2 py-0.5 text-[11px] font-medium ${labelBadgeClass(label)}`}
     >
       {label}
     </span>
@@ -97,7 +97,7 @@ export function LabelPicker({
         {selected.length ? (
           selected.map((label) => <LabelBadge key={label} label={label} />)
         ) : (
-          <span className="text-muted-foreground">Add labels</span>
+          <span className="inline-flex items-center gap-1 rounded-sm bg-blue-50 px-2 py-1 text-blue-700"><Plus className="h-3 w-3" /> Add labels</span>
         )}
       </span>
       <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -163,7 +163,7 @@ export function LabelEditor({
               <LabelBadge key={label} label={label} />
             ))
           ) : (
-            <span className="text-sm text-muted-foreground">Add labels</span>
+            <span className="inline-flex items-center gap-1 rounded-sm bg-blue-50 px-2 py-1 text-sm text-blue-700"><Plus className="h-3 w-3" /> Add labels</span>
           )}
         </span>
         <ChevronDown className="h-4 w-4 shrink-0 rotate-180 text-muted-foreground" />
@@ -193,7 +193,7 @@ export function LabelEditor({
                   aria-label={`${swatch.id} label color`}
                 >
                   {newLabelColor === swatch.id && (
-                    <Check className="h-4 w-4 text-white" />
+                    <Check className="h-4 w-4 text-slate-800" />
                   )}
                 </button>
               ))}
@@ -237,7 +237,7 @@ export function LabelEditor({
                   className="flex w-full items-center justify-between rounded-md px-1.5 py-2 text-left hover:bg-muted"
                 >
                   <LabelBadge label={label} />
-                  {isSelected && <Check className="h-4 w-4 text-primary" />}
+                  {isSelected && <Check className="h-4 w-4 text-primary-emphasis" />}
                 </button>
               );
             })}
@@ -254,7 +254,7 @@ export function LabelEditor({
               setNewLabelColor("blue");
               setCreating(true);
             }}
-            className="flex w-full items-center gap-2 px-3 py-3 text-sm font-medium text-primary hover:bg-muted"
+            className="flex w-full items-center gap-2 px-3 py-3 text-sm font-medium text-primary-emphasis hover:bg-muted"
           >
             <Plus className="h-4 w-4" /> Add label
           </button>

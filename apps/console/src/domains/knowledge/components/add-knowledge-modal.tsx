@@ -271,8 +271,8 @@ export function AddKnowledgeModal({
                 onClick={() => handleSourceSelect("pdf")}
                 className="flex items-center gap-4 p-4 border border-border rounded-lg hover:bg-muted/50 transition-colors cursor-pointer text-left"
               >
-                <div className="w-12 h-12 rounded-lg bg-purple-500/10 flex items-center justify-center">
-                  <Upload className="h-6 w-6 text-purple-500" />
+                <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
+                  <Upload className="h-6 w-6 text-primary-emphasis" />
                 </div>
                 <div className="flex-1">
                   <div className="font-medium text-foreground">Upload File</div>
@@ -565,9 +565,9 @@ export function AddKnowledgeModal({
                             }
                           }}
                           className={`p-2.5 rounded-lg border text-left text-xs transition-all cursor-pointer ${formData.catalog === category && !showCustomCatalog
-                              ? "border-primary bg-primary/10 text-primary"
+                              ? "border-primary bg-primary/10 text-primary-emphasis"
                               : category === "Custom" && showCustomCatalog
-                                ? "border-primary bg-primary/10 text-primary"
+                                ? "border-primary bg-primary/10 text-primary-emphasis"
                                 : "border-border hover:bg-muted/50 text-foreground"
                             }`}
                         >

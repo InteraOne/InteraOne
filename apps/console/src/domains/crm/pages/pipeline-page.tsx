@@ -66,7 +66,7 @@ const CRM_RECORD_COLORS: Record<
   CrmRecordColor,
   { swatch: string; border: string }
 > = {
-  slate: { swatch: "bg-slate-500", border: "border-l-slate-500" },
+  slate: { swatch: "bg-secondary", border: "border-l-slate-500" },
   red: { swatch: "bg-red-400", border: "border-l-red-400" },
   orange: { swatch: "bg-orange-300", border: "border-l-orange-300" },
   amber: { swatch: "bg-amber-300", border: "border-l-amber-300" },
@@ -74,7 +74,7 @@ const CRM_RECORD_COLORS: Record<
   cyan: { swatch: "bg-cyan-300", border: "border-l-cyan-300" },
   blue: { swatch: "bg-blue-400", border: "border-l-blue-400" },
   violet: { swatch: "bg-violet-400", border: "border-l-violet-400" },
-  pink: { swatch: "bg-pink-400", border: "border-l-pink-400" },
+  pink: { swatch: "bg-primary", border: "border-l-pink-400" },
   emerald: { swatch: "bg-emerald-300", border: "border-l-emerald-300" },
 };
 
@@ -672,7 +672,7 @@ export function PipelinePage() {
                               event.stopPropagation();
                               setScheduleForId(item.id);
                             }}
-                            className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                            className="rounded-none p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
                             title="Schedule activity"
                           >
                             <CalendarPlus className="h-4 w-4" />
@@ -700,7 +700,7 @@ export function PipelinePage() {
                                 return (
                                   <span
                                     key={activity.id}
-                                    className="group/activity relative flex h-6 w-6 items-center justify-center rounded border bg-background shadow-xs transition-colors hover:border-primary/35 hover:bg-muted"
+                                    className="group/activity relative flex h-6 w-6 items-center justify-center rounded-none border bg-background shadow-xs transition-colors hover:border-primary/35 hover:bg-muted"
                                   >
                                     <ActivityIcon
                                       className={`h-3.5 w-3.5 ${meta.iconColor}`}
@@ -811,7 +811,7 @@ export function PipelinePage() {
                 onClick={openNewStage}
                 whileHover={{ y: -2 }}
                 whileTap={{ scale: 0.98 }}
-                className="group relative flex h-36 w-20 shrink-0 flex-col items-center justify-center self-start overflow-hidden rounded-xl border bg-gradient-to-b from-card to-muted/30 px-2 text-center text-muted-foreground shadow-xs transition-colors hover:border-primary/40 hover:text-primary hover:shadow-md"
+                className="group relative flex h-36 w-20 shrink-0 flex-col items-center justify-center self-start overflow-hidden rounded-xl border bg-gradient-to-b from-card to-muted/30 px-2 text-center text-muted-foreground shadow-xs transition-colors hover:border-primary/40 hover:text-primary-emphasis hover:shadow-md"
                 title="Add deal stage"
               >
                 <span className="absolute inset-y-3 left-0 w-0.5 rounded-r-full bg-primary/35 transition-colors group-hover:bg-primary" />
@@ -855,7 +855,7 @@ export function PipelinePage() {
           </div>
           <div className="overflow-x-auto">
             <div className="min-w-[1360px] text-sm">
-              <div className="grid grid-cols-[48px_minmax(280px,1.35fr)_220px_160px_220px_190px_minmax(240px,1fr)_48px] items-stretch border-b-2 border-primary/20 bg-slate-100/90 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700 dark:bg-slate-900/80 dark:text-slate-200">
+              <div className="grid grid-cols-[48px_minmax(280px,1.35fr)_220px_160px_220px_190px_minmax(240px,1fr)_48px] items-stretch border-b-2 border-primary/20 bg-muted/90 text-[11px] font-bold uppercase tracking-[0.08em] text-foreground dark:bg-sidebar/80 dark:text-card">
                 <span className="flex items-center justify-center border-r border-border/60">
                   <input
                     type="checkbox"
@@ -886,7 +886,7 @@ export function PipelinePage() {
                     key={label}
                     className="flex items-center gap-2 border-r border-border/60 px-3 py-3"
                   >
-                    <Icon className="h-3.5 w-3.5 text-primary" />
+                    <Icon className="h-3.5 w-3.5 text-primary-emphasis" />
                     {label}
                   </span>
                 ))}
@@ -922,7 +922,7 @@ export function PipelinePage() {
                         />
                       </span>
                       <span className="min-w-0 border-r border-border/40 px-4 py-2.5">
-                        <span className="block truncate font-semibold text-primary">
+                        <span className="block truncate font-semibold text-primary-emphasis">
                           {item.title}
                         </span>
                         <span className="mt-0.5 block truncate text-xs text-muted-foreground">

@@ -29,6 +29,23 @@ export const storageApi = {
   getProxyFileUrl: (fileKey: string) =>
     `${API_URL}/storage/file?key=${encodeURIComponent(fileKey)}`,
 
+  uploadWidgetSvgLogo: async (file: File): Promise<string> => {
+    const token = localStorage.getItem("token");
+    const response = await fetch(`${API_URL}/storage/widget-logo-svg`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "image/svg+xml",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: file,
+    });
+    const result = await response.json() as { data?: { fileKey?: string }; error?: string };
+    if (!response.ok || !result.data?.fileKey) {
+      throw new Error(result.error || "SVG logo upload failed");
+    }
+    return storageApi.getProxyFileUrl(result.data.fileKey);
+  },
+
   generatePresignedUploadUrl: (
     fileName: string,
     mimeType: string,

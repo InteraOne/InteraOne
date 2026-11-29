@@ -1,4 +1,4 @@
-import { notifyThreadOwner } from "@modules/threads/notifications";
+import { notifyThreadOwner, recordThreadActivity } from "@modules/threads/notifications";
 import { handoffThread } from "@modules/threads/handoff";
 import { Request, Response } from "express";
 import { Types } from "mongoose";
@@ -296,7 +296,10 @@ export const updateConversationStatus = asyncHandler(
       status: result.conversation!.status,
     });
 
-    if (result.conversation) void notifyThreadOwner(result.conversation, "status");
+    if (result.conversation?.channel === "threads") {
+      await recordThreadActivity(result.conversation, "status", { status });
+      void notifyThreadOwner(result.conversation, "status");
+    }
 
     if (status === "closed" || status === "resolved") {
       tracker.trackEvent(

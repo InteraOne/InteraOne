@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, raw } from "express";
 import { storageController } from "./storage.controller";
 import { authenticate, validateRequest } from "@shared/security/middleware";
 import { storageSchema } from "./storage.schema";
@@ -58,6 +58,13 @@ router.get(
 
 // Apply authentication to all routes below
 router.use(authenticate);
+
+// SVG logos are validated and rewritten on the server before public storage.
+router.post(
+  "/widget-logo-svg",
+  raw({ type: "image/svg+xml", limit: "2mb" }),
+  storageController.uploadWidgetLogoSvg,
+);
 
 /**
  * @openapi

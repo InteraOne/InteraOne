@@ -186,7 +186,7 @@ export function ContactDetailsCard({
   const getChannelBadge = (channel: string) => {
     const label = channel?.toLowerCase() === "widget" ? "web" : channel;
     return (
-      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/80 capitalize leading-none shrink-0">
+      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs bg-[#F1EFEC] text-[10px] font-medium text-[#1C1917] capitalize leading-none shrink-0 [&_svg]:text-[#6B6661]">
         {getChannelIcon(channel)}
         <span>{label}</span>
       </span>
@@ -307,7 +307,7 @@ export function ContactDetailsCard({
                   onClick={() =>
                     navigate(`/dashboard/crm/organizations/${contact.account!.id}`)
                   }
-                  className="min-w-0 cursor-pointer truncate text-primary hover:underline"
+                  className="min-w-0 cursor-pointer truncate text-primary-emphasis hover:underline"
                 >
                   {displayCompany}
                 </button>
@@ -397,12 +397,12 @@ export function ContactDetailsCard({
 
         <section className="border-t border-border pt-4">
           <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
-            <Sparkles className="h-4 w-4 text-yellow-500" />
+            <Sparkles className="h-4 w-4 text-[#6B6661]" />
             AI insights
           </h3>
           <div className="space-y-2 text-sm text-muted-foreground">
             <div className="flex items-center gap-2 text-xs">
-              <BadgeCheck className="h-4 w-4 text-primary" />
+              <BadgeCheck className={`h-4 w-4 ${contact.insights.sentiment === "positive" ? "text-[#3B7A57]" : contact.insights.sentiment === "negative" ? "text-[#B34037]" : "text-[#6B6661]"}`} />
               <span className="capitalize">
                 {contact.insights.sentiment} sentiment
               </span>
@@ -413,7 +413,7 @@ export function ContactDetailsCard({
             {contact.insights.topics.length > 0 && (
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {contact.insights.topics.map((topic) => (
-                  <Badge key={topic} variant="outline" className="text-xs">
+                  <Badge key={topic} variant="outline" className="rounded-xs border-0 bg-[#F1EFEC] text-xs text-[#1C1917]">
                     {topic}
                   </Badge>
                 ))}
@@ -469,7 +469,7 @@ export function ContactDetailsCard({
                 variant="outline"
                 onClick={handleGenerateNote}
                 disabled={isGeneratingNote || !canGenerateNote}
-                className="cursor-pointer border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-100 hover:text-violet-800 focus-visible:ring-violet-300 dark:border-violet-900/50 dark:bg-violet-950/30 dark:text-violet-400 dark:hover:bg-violet-900/40 dark:disabled:bg-violet-950/20 dark:disabled:text-violet-600"
+                className="cursor-pointer rounded-xs border-0 bg-[#F1EFEC] text-[#1C1917] hover:bg-[#EAE7E2] hover:text-[#1C1917] focus-visible:ring-[#6B6661] [&_svg]:text-[#6B6661]"
               >
                 {isGeneratingNote ? (
                   <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
@@ -561,7 +561,7 @@ export function ContactDetailsCard({
               >
                 <div className="mb-1 flex items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-1.5">
-                    <Badge variant="secondary" className="capitalize">
+                    <Badge variant="secondary" className={`gap-1.5 rounded-xs border-0 capitalize before:block before:size-[6px] before:rounded-full ${conversation.status === "open" ? "bg-[#EDF4F0] text-[#245940] before:bg-[#3B7A57]" : conversation.status === "pending" ? "bg-[#FBF4E9] text-[#7C4A15] before:bg-[#B4691E]" : conversation.status === "resolved" ? "bg-[#EEF2F6] text-[#334E68] before:bg-[#486581]" : "bg-[#F2F0ED] text-[#57534E] before:bg-[#78716C]"}`}>
                       {conversation.status}
                     </Badge>
                     {getChannelBadge(conversation.channel)}
@@ -584,7 +584,7 @@ export function ContactDetailsCard({
               <Button
                 variant="ghost"
                 size="sm"
-                className="mt-1 flex w-full cursor-pointer items-center justify-center gap-1 text-xs text-primary hover:underline"
+                className="mt-1 flex w-full cursor-pointer items-center justify-center gap-1 text-xs text-primary-emphasis hover:underline"
                 onClick={() => setIsConversationsDialogOpen(true)}
               >
                 View all ({contact.conversations.length})
@@ -601,7 +601,7 @@ export function ContactDetailsCard({
         <DialogContent className="sm:max-w-[500px] max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <MessageSquare className="h-5 w-5 text-primary" />
+              <MessageSquare className="h-5 w-5 text-primary-emphasis" />
               All Conversations
             </DialogTitle>
             <DialogDescription>
@@ -623,14 +623,14 @@ export function ContactDetailsCard({
                 <div className="flex items-center justify-between mb-1.5">
                   <div className="flex items-center gap-1.5">
                     <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border capitalize leading-none shrink-0 ${
+                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-xs text-[11px] font-semibold capitalize leading-none shrink-0 before:block before:size-[6px] before:rounded-full ${
                         (conversation.status as string) === "open"
-                          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25"
+                          ? "bg-[#EDF4F0] text-[#245940] before:bg-[#3B7A57]"
                           : (conversation.status as string) === "pending"
-                            ? "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/25"
+                            ? "bg-[#FBF4E9] text-[#7C4A15] before:bg-[#B4691E]"
                             : (conversation.status as string) === "resolved"
-                              ? "bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/25"
-                              : "bg-muted text-muted-foreground border-border"
+                              ? "bg-[#EEF2F6] text-[#334E68] before:bg-[#486581]"
+                              : "bg-[#F2F0ED] text-[#57534E] before:bg-[#78716C]"
                       }`}
                     >
                       {conversation.status}

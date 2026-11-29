@@ -200,7 +200,7 @@ export function Composer({
           </div>
         ))}
         {reply ? (
-          <div className="flex min-h-12 items-center justify-between gap-2 border-t border-slate-100 px-3 text-slate-500 dark:border-slate-800">
+          <div className="flex min-h-12 items-center justify-between gap-2 border-t border-border px-3 text-muted-foreground dark:border-sidebar-border">
             <span className="text-[13px]">
               {uploading ? "Uploading attachment…" : "Markdown supported"}
             </span>

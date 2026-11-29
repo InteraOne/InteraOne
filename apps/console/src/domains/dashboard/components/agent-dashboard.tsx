@@ -291,7 +291,7 @@ export function AgentDashboard() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="rounded-full bg-primary/10 p-2">
-                  <TrendingUp className="h-5 w-5 text-primary" />
+                  <TrendingUp className="h-5 w-5 text-primary-emphasis" />
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground">
@@ -301,7 +301,7 @@ export function AgentDashboard() {
                 </div>
               </div>
               <div className="text-right">
-                <p className="font-mono text-sm font-medium tabular-nums text-primary">—</p>
+                <p className="font-mono text-sm font-medium tabular-nums text-primary-emphasis">—</p>
                 <p className="text-xs text-muted-foreground">no rating data</p>
               </div>
             </div>

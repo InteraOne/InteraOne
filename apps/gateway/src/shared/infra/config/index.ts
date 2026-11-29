@@ -59,35 +59,6 @@ interface Config {
     accessKeyId?: string;
     secretAccessKey?: string;
   };
-  leadSources: {
-    encryptionKey?: string;
-    facebook: {
-      appId?: string;
-      appSecret?: string;
-      verifyToken?: string;
-      redirectUri?: string;
-      graphApiVersion: string;
-      oauthScopes: string[];
-    };
-    google: {
-      clientId?: string;
-      clientSecret?: string;
-      redirectUri?: string;
-      oauthScopes: string[];
-    };
-    googleCalendar: {
-      clientId?: string;
-      clientSecret?: string;
-      redirectUri?: string;
-      oauthScopes: string[];
-    };
-    googleTasks: {
-      clientId?: string;
-      clientSecret?: string;
-      redirectUri?: string;
-      oauthScopes: string[];
-    };
-  };
   composio: {
     enabled: boolean;
     apiKey?: string;
@@ -232,59 +203,6 @@ const config: Config = {
     region: process.env.AWS_REGION || "us-east-1",
     accessKeyId: process.env.AWS_ACCESS_KEY_ID,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-  },
-  leadSources: {
-    encryptionKey: process.env.LEAD_SOURCE_ENCRYPTION_KEY,
-    facebook: {
-      appId: process.env.META_APP_ID,
-      appSecret: process.env.META_APP_SECRET,
-      verifyToken: process.env.META_WEBHOOK_VERIFY_TOKEN,
-      redirectUri: process.env.META_REDIRECT_URI,
-      graphApiVersion: process.env.META_GRAPH_API_VERSION || "v26.0",
-      oauthScopes: (
-        process.env.META_OAUTH_SCOPES ||
-        "leads_retrieval,pages_show_list,pages_read_engagement,pages_manage_ads,pages_manage_metadata"
-      )
-        .split(",")
-        .map((scope) => scope.trim())
-        .filter(Boolean),
-    },
-    googleCalendar: {
-      clientId: process.env.GOOGLE_CLIENT_ID,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-      redirectUri: process.env.GOOGLE_CALENDAR_REDIRECT_URI,
-      oauthScopes: (
-        process.env.GOOGLE_CALENDAR_OAUTH_SCOPES ||
-        "openid,email,https://www.googleapis.com/auth/calendar.calendarlist.readonly,https://www.googleapis.com/auth/calendar.events"
-      )
-        .split(",")
-        .map((scope) => scope.trim())
-        .filter(Boolean),
-    },
-    googleTasks: {
-      clientId: process.env.GOOGLE_CLIENT_ID,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-      redirectUri: process.env.GOOGLE_TASKS_REDIRECT_URI,
-      oauthScopes: (
-        process.env.GOOGLE_TASKS_OAUTH_SCOPES ||
-        "openid,email,https://www.googleapis.com/auth/tasks.readonly"
-      )
-        .split(",")
-        .map((scope) => scope.trim())
-        .filter(Boolean),
-    },
-    google: {
-      clientId: process.env.GOOGLE_CLIENT_ID,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-      redirectUri: process.env.GOOGLE_FORMS_REDIRECT_URI,
-      oauthScopes: (
-        process.env.GOOGLE_FORMS_OAUTH_SCOPES ||
-        "openid,email,https://www.googleapis.com/auth/drive.metadata.readonly,https://www.googleapis.com/auth/forms.body.readonly,https://www.googleapis.com/auth/forms.responses.readonly"
-      )
-        .split(",")
-        .map((scope) => scope.trim())
-        .filter(Boolean),
-    },
   },
   composio: {
     enabled: process.env.COMPOSIO_ENABLED === "true",

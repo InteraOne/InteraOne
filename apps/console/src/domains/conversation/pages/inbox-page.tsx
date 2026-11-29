@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import io from "socket.io-client";
 import { useConversations, useMyConversations } from "../hooks";
 import { Input } from "@/shared/ui/input";
+import { FilterSelect } from "@/shared/ui/filter-select";
 import { Button } from "@/shared/ui/button";
 import { ThreadLabel } from "../components/thread-label";
 import { Loader } from "@/shared/ui/loader";
@@ -54,8 +55,8 @@ const CHANNEL_FILTERS: {
     label: "Web",
     icon: WebIcon,
     activeClass:
-      "bg-indigo-100 dark:bg-indigo-900/40 ring-1 ring-indigo-300 dark:ring-indigo-700",
-    inactiveClass: "hover:bg-indigo-50 dark:hover:bg-indigo-900/20",
+      "bg-primary/15 dark:bg-primary/40 ring-1 ring-primary/25 dark:ring-primary/25",
+    inactiveClass: "hover:bg-primary/15 dark:hover:bg-primary/20",
   },
   {
     id: "threads",
@@ -128,7 +129,7 @@ const getChannelDisplay = (channel: string) => {
   return {
     label: "Web",
     Icon: WebIcon,
-    className: "text-indigo-500 dark:text-indigo-400",
+    className: "text-primary-emphasis dark:text-primary-emphasis",
   };
 };
 
@@ -275,7 +276,7 @@ export function ConversationsInboxPage({ mode = "all" }: { mode?: Tab }) {
         data-tour-id="page-inbox-heading"
       >
         <div className="flex items-center gap-3">
-          <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+          <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary-emphasis">
             {isThreads ? (
               <MessagesSquare className="size-5" />
             ) : (
@@ -351,32 +352,14 @@ export function ConversationsInboxPage({ mode = "all" }: { mode?: Tab }) {
               className="h-9 pl-9"
             />
           </div>
-          <select
-            aria-label="Status"
-            value={statusFilter}
-            onChange={(event) =>
-              setFilter("status", event.target.value, "open")
-            }
-            className="h-9 rounded-md border border-input bg-background px-2.5 text-xs font-medium"
-          >
-            <option value="open">Open</option>
-            <option value="resolved">Resolved</option>
-            <option value="closed">Closed</option>
-            <option value="all">All statuses</option>
-          </select>
-          <select
-            aria-label="Priority"
-            value={priorityFilter}
-            onChange={(event) =>
-              setFilter("priority", event.target.value, "all")
-            }
-            className="h-9 rounded-md border border-input bg-background px-2.5 text-xs font-medium"
-          >
-            <option value="all">All priorities</option>
-            <option value="low">Low priority</option>
-            <option value="medium">Medium priority</option>
-            <option value="high_urgent">High or urgent</option>
-          </select>
+          <FilterSelect ariaLabel="Status" value={statusFilter}
+            onValueChange={(value) => setFilter("status", value, "open")}
+            options={[{ value: "open", label: "Open" }, { value: "resolved", label: "Resolved" }, { value: "closed", label: "Closed" }, { value: "all", label: "All statuses" }]}
+            className="h-9 min-w-28 text-xs" />
+          <FilterSelect ariaLabel="Priority" value={priorityFilter}
+            onValueChange={(value) => setFilter("priority", value, "all")}
+            options={[{ value: "all", label: "All priorities" }, { value: "low", label: "Low priority" }, { value: "medium", label: "Medium priority" }, { value: "high_urgent", label: "High or urgent" }]}
+            className="h-9 min-w-36 text-xs" />
         </div>
       </div>
 
@@ -531,7 +514,7 @@ export function ConversationsInboxPage({ mode = "all" }: { mode?: Tab }) {
                             ? "bg-emerald-500"
                             : conv.status === "resolved"
                               ? "bg-blue-400"
-                              : "bg-zinc-400"
+                              : "bg-accent"
                         }`}
                       />
                       <span className="capitalize">{conv.status}</span>

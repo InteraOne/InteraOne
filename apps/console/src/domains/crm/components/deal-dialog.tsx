@@ -322,7 +322,7 @@ export function DealDialog({
                     className="pl-9 pr-14"
                   />
                   {contactSearch.trim() && !selectedContact && (
-                    <span className="absolute right-2 top-1/2 -translate-y-1/2 rounded bg-blue-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                    <span className="absolute right-2 top-1/2 -translate-y-1/2 rounded-none bg-blue-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
                       NEW
                     </span>
                   )}
@@ -369,7 +369,7 @@ export function DealDialog({
                         <button
                           type="button"
                           onClick={chooseNewContact}
-                          className="flex w-full items-center gap-2 border-t px-4 py-3 text-left text-sm font-medium text-primary hover:bg-muted"
+                          className="flex w-full items-center gap-2 border-t px-4 py-3 text-left text-sm font-medium text-primary-emphasis hover:bg-muted"
                         >
                           <Plus className="h-4 w-4" /> Add “
                           {contactSearch.trim()}” as new contact
@@ -491,7 +491,7 @@ export function DealDialog({
                           index === selectedStageIndex
                             ? "z-20 bg-primary text-primary-foreground"
                             : index < selectedStageIndex
-                              ? "z-10 bg-primary/15 text-primary hover:bg-primary/25"
+                              ? "z-10 bg-primary/15 text-primary-emphasis hover:bg-primary/25"
                               : "bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground"
                         }`}
                       >

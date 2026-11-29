@@ -2,8 +2,10 @@ import {
   Bell,
   CornerDownLeft,
   Globe2,
+  Map,
   MessageSquarePlus,
   Search,
+  ScrollText,
   Sparkles,
 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -61,7 +63,7 @@ export function CommandPalette({
         onOpenChange(nextOpen);
       }}
     >
-      <DialogContent className="threads-command [&_strong]:[font-family:var(--font-sans)] [&_code]:[font-family:var(--font-mono)] [&_kbd]:[font-family:var(--font-mono)] [--threads-border:#c7c4d8] [--threads-primary:#5046e5] [border-radius:12px] [font-family:var(--font-sans)] dark:[--threads-border:var(--border)] dark:[--threads-primary:var(--primary)] dark:[background:var(--popover)] dark:[color:var(--popover-foreground)] [&_kbd]:[padding:2px_7px] [&_kbd]:[border:1px_solid_var(--threads-border)] [&_kbd]:[border-radius:6px] [&_kbd]:[color:var(--muted-foreground)] [&_kbd]:[font-size:11px] max-[767px]:[width:calc(100vw_-_24px)] max-w-[576px] gap-0 overflow-hidden border-[var(--threads-border)] p-0 [&>button]:hidden">
+      <DialogContent className="threads-command [&_strong]:[font-family:var(--font-sans)] [&_code]:[font-family:var(--font-mono)] [&_kbd]:[font-family:var(--font-mono)] [--threads-border:var(--border)] [--threads-primary:var(--primary-emphasis)] [border-radius:12px] [font-family:var(--font-sans)] dark:[--threads-border:var(--border)] dark:[--threads-primary:var(--primary)] dark:[background:var(--popover)] dark:[color:var(--popover-foreground)] [&_kbd]:[padding:2px_7px] [&_kbd]:[border:1px_solid_var(--threads-border)] [&_kbd]:[border-radius:6px] [&_kbd]:[color:var(--muted-foreground)] [&_kbd]:[font-size:11px] max-[767px]:[width:calc(100vw_-_24px)] max-w-[576px] gap-0 overflow-hidden border-[var(--threads-border)] p-0 [&>button]:hidden">
         <DialogTitle className="sr-only">Search and commands</DialogTitle>
         <DialogDescription className="sr-only">
           Search threads or navigate the portal.
@@ -98,7 +100,7 @@ export function CommandPalette({
               </span>
             </button>
           ))}
-          {query && results.length === 0 && (
+          {query && (
             <button
               type="button"
               onClick={() => closeThen(() => onSearch(query))}
@@ -128,8 +130,22 @@ export function CommandPalette({
             onClick={() => closeThen(() => onView("feature"))}
           >
             <Sparkles />
-            <strong>Go to Feature Requests</strong>
+            <strong>Go to Featured</strong>
             <kbd>G F</kbd>
+          </button>
+          <button
+            type="button"
+            onClick={() => closeThen(() => onView("roadmap"))}
+          >
+            <Map />
+            <strong>Go to Roadmap</strong>
+          </button>
+          <button
+            type="button"
+            onClick={() => closeThen(() => onView("changelog"))}
+          >
+            <ScrollText />
+            <strong>Go to Changelog</strong>
           </button>
           <button
             type="button"

@@ -43,7 +43,7 @@ export function PortalAuthDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <div className="mb-2 grid size-10 place-items-center rounded-md bg-primary/10 text-primary">
+          <div className="mb-2 grid size-10 place-items-center rounded-md bg-primary/10 text-primary-emphasis">
             {sent ? (
               <KeyRound className="size-5" />
             ) : (

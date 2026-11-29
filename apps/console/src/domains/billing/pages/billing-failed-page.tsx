@@ -64,7 +64,7 @@ export function BillingFailedPage() {
           Need help?{" "}
           <a
             href="mailto:support@interaone.com"
-            className="text-primary underline-offset-2 hover:underline"
+            className="text-primary-emphasis underline-offset-2 hover:underline"
           >
             Contact support
           </a>

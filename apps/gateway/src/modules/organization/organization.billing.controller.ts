@@ -172,7 +172,7 @@ export class OrganizationBillingController {
                   ownerUser.email,
                   "Your InteraOne subscription has been renewed",
                   `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e7e1e4; border-radius: 16px; background-color: #ffffff;">
-                    <h2 style="color: #845c6c; margin-bottom: 20px;">Subscription Renewed</h2>
+                    <h2 style="color: #994b37; margin-bottom: 20px;">Subscription Renewed</h2>
                     <p>Hello ${ownerUser.name},</p>
                     <p>Your subscription to the <strong>${planName}</strong> plan has been successfully renewed. Your monthly AI message limits and resource quotas have been reset.</p>
                     <div style="background-color: #fbf8f9; border: 1px solid #e7e1e4; border-radius: 12px; padding: 15px; margin: 20px 0;">

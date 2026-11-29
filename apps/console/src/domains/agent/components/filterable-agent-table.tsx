@@ -182,7 +182,7 @@ export function FilterableAgentTable({
                 >
                   <td className="px-4 py-3">
                     <div className="flex items-center space-x-3">
-                      <div className="w-8 h-8 rounded-full bg-linear-to-r from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm">
+                      <div className="w-8 h-8 rounded-full bg-linear-to-r from-blue-500 to-primary flex items-center justify-center text-white font-bold text-sm">
                         {agent.user?.name?.charAt(0) ||
                           agent.user?.email?.charAt(0)?.toUpperCase() ||
                           "A"}
@@ -202,7 +202,7 @@ export function FilterableAgentTable({
                           ? "bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400"
                           : agent.inviteStatus === "pending"
                           ? "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400"
-                          : "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300"
+                          : "bg-muted text-foreground dark:bg-sidebar dark:text-muted-foreground"
                       }`}
                     >
                       {agent.inviteStatus}

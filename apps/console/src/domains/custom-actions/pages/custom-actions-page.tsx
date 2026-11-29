@@ -1,3 +1,4 @@
+import { FilterSelect } from "@/shared/ui/filter-select";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { ChevronDown, ChevronRight, FolderClosed, Loader2, Plus, Search, Trash2 } from "lucide-react";
@@ -69,15 +70,15 @@ export function CustomActionsPage() {
           </div>
           <div className="flex flex-wrap justify-end gap-2">
             <label className="relative min-w-0 flex-1 sm:w-64"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={query} onChange={(event) => setQuery(event.target.value)} className="h-9 pl-9" placeholder="Search" /></label>
-            <select aria-label="Category" value={category} onChange={(event) => setCategory(event.target.value)} className="h-9 rounded-md border border-input bg-background px-3 text-sm"><option value="all">All categories</option>{categories.map((value) => <option key={value} value={value}>{value}</option>)}</select>
-            <select value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)} className="h-9 rounded-md border border-input bg-background px-3 text-sm"><option value="all">All statuses</option><option value="enabled">Enabled</option><option value="draft">Disabled</option></select>
+            <FilterSelect ariaLabel="Category" value={category} onValueChange={setCategory} options={[{ value: "all", label: "All categories" }, ...categories.map((value) => ({ value, label: value }))]} className="h-9 min-w-32" />
+            <FilterSelect ariaLabel="Status" value={filter} onValueChange={(value) => setFilter(value as typeof filter)} options={[{ value: "all", label: "All statuses" }, { value: "enabled", label: "Enabled" }, { value: "draft", label: "Disabled" }]} className="h-9 min-w-32" />
           </div>
         </div>
 
         {actions.isLoading ? <div className="flex min-h-56 items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
           : actions.error ? <div className="p-4"><Alert variant="destructive"><AlertDescription>{actions.error.message}</AlertDescription></Alert></div>
           : !allActions.length ? <div className="p-12 text-center"><h2 className="text-sm font-semibold">No actions created</h2><p className="mx-auto mt-1.5 max-w-md text-sm text-muted-foreground">Add an HTTPS endpoint and define the request it accepts.</p><Button asChild size="sm" className="mt-5"><Link to="/dashboard/custom-actions/new">Create action</Link></Button></div>
-          : !visibleActions.length ? <div className="p-10 text-center"><p className="text-sm font-medium">No matching actions</p><button type="button" onClick={() => { setQuery(""); setFilter("all"); setCategory("all"); }} className="mt-2 text-xs text-primary hover:underline">Clear filters</button></div>
+          : !visibleActions.length ? <div className="p-10 text-center"><p className="text-sm font-medium">No matching actions</p><button type="button" onClick={() => { setQuery(""); setFilter("all"); setCategory("all"); }} className="mt-2 text-xs text-primary-emphasis hover:underline">Clear filters</button></div>
           : <>
             <div className="hidden grid-cols-[minmax(220px,1.4fr)_100px_minmax(180px,1fr)_150px_110px_80px] gap-4 border-b border-border/70 bg-muted/20 px-4 py-2.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground lg:grid">
               <span>Action</span><span>Method</span><span>Endpoint</span><span>Authentication</span><span>Status</span><span />
