@@ -31,7 +31,7 @@
 <br/>
 
 <p align="center">
-  <img width="1536" height="890" alt="InteraOne Dashboard" src="https://github.com/user-attachments/assets/66bb34cd-a10c-4679-bb9f-5b73293ac95e" />
+  <img width="1536" height="890" alt="InteraOne Dashboard" src="https://github.com/user-attachments/assets/14643f55-0b22-4a35-a5ad-406d464ab0f9" />
 </p>
 
 <hr/>
