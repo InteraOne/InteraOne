@@ -49,8 +49,9 @@
 <hr/>
 
 <p align="center">
-  <img width="1348" height="1006" alt="interaone-integrations" src="https://github.com/user-attachments/assets/ab943d1c-507c-42ed-a4ee-b42261b1a80c" />
+  <img width="1348" height="1006" alt="interaone-integrations" src="https://github.com/user-attachments/assets/506ee8fb-b5c4-4058-91f4-e166b3ba9014" />
 </p>
+
 
 ## 🚀 Quick One-Click Dev Setup
 
