@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://interaone.app">
-    <img width="120" alt="InteraOne" src="https://avatars.githubusercontent.com/u/222506196?s=200&v=4">
+    <img width="120" alt="InteraOne" src=".github/assets/interaone-logo.svg">
   </a>
 </p>
 
