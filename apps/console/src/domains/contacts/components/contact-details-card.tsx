@@ -554,7 +554,7 @@ export function ContactDetailsCard({
               >
                 <div className="mb-1 flex items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-1.5">
-                    <Badge variant="secondary" className={`gap-1.5 rounded-xs border-0 capitalize before:block before:size-[6px] before:rounded-full ${conversation.status === "open" ? "bg-[#EDF4F0] text-[#245940] before:bg-[#3B7A57]" : conversation.status === "pending" ? "bg-[#FBF4E9] text-[#7C4A15] before:bg-[#B4691E]" : conversation.status === "resolved" ? "bg-[#EEF2F6] text-[#334E68] before:bg-[#486581]" : "bg-[#F2F0ED] text-[#57534E] before:bg-[#78716C]"}`}>
+                    <Badge variant="secondary" className={`gap-1.5 rounded-xs border-0 capitalize before:block before:size-[6px] before:rounded-full ${conversation.status === "open" ? "bg-[#EDF4F0] text-[#245940] before:bg-[#3B7A57]" : conversation.status === "resolved" ? "bg-[#EEF2F6] text-[#334E68] before:bg-[#486581]" : "bg-[#F2F0ED] text-[#57534E] before:bg-[#78716C]"}`}>
                       {conversation.status}
                     </Badge>
                     {getChannelBadge(conversation.channel)}
