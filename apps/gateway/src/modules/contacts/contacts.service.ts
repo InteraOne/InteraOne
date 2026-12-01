@@ -7,10 +7,9 @@ import {
   ContactConflict,
   Membership,
   CrmRecord,
-  SalesPipeline,
-  DEFAULT_PIPELINE_STAGES,
   Account,
   Channel,
+  ContactFieldDefinition,
 } from "@shared/models";
 import {
   ContactWriteInput,
@@ -20,6 +19,14 @@ import {
 import logger from "@shared/core/logger";
 import { serializeCustomFields } from "@shared/utils/custom-fields";
 import { ChannelService } from "@modules/channels/channels.service";
+import { ContactsMetadataService, normalizeTag } from "./contacts-metadata.service";
+
+const metadataService = new ContactsMetadataService();
+const normalizeLifecycle = (value?: string) => {
+  if (value === "qualified" || value === "opportunity") return "prospect";
+  if (value === "inactive" || value === "lost") return "churned";
+  return value || "new";
+};
 
 export class ContactsService {
   async listContacts(
@@ -29,6 +36,7 @@ export class ContactsService {
     const limit = Math.min(Math.max(options.limit || 100, 1), 300);
     const page = Math.max(options.page || 1, 1);
     const query: Record<string, unknown> = { organizationId };
+    if (options.contactId) query._id = new Types.ObjectId(options.contactId);
 
     if (options.search?.trim()) {
       const term = options.search.trim();
@@ -44,12 +52,17 @@ export class ContactsService {
       ];
     }
 
-    if (options.lifecycleStage) query.lifecycleStage = options.lifecycleStage;
-    if (options.leadStatus) query.leadStatus = options.leadStatus;
+    if (options.lifecycleStage) {
+      query.lifecycleStage = options.lifecycleStage === "prospect"
+        ? { $in: ["prospect", "qualified", "opportunity"] }
+        : options.lifecycleStage === "churned"
+          ? { $in: ["churned", "inactive", "lost"] }
+          : options.lifecycleStage;
+    }
     if (options.acquisitionSource) {
       query.acquisitionSource = options.acquisitionSource;
     }
-    if (options.ownerId) query.ownerId = new Types.ObjectId(options.ownerId);
+    if (options.ownerId) query.ownerId = options.ownerId === "unassigned" ? null : new Types.ObjectId(options.ownerId);
     if (options.followUp === "overdue") {
       query.nextFollowUpAt = { $ne: null, $lt: new Date() };
     } else if (options.followUp === "upcoming") {
@@ -272,8 +285,7 @@ export class ContactsService {
             : null,
         tags: aggregatedTags,
         source: contact.source,
-        lifecycleStage: contact.lifecycleStage || "new",
-        leadStatus: contact.leadStatus || "needs_review",
+        lifecycleStage: normalizeLifecycle(contact.lifecycleStage),
         owner:
           contact.ownerId && typeof contact.ownerId === "object"
             ? {
@@ -287,6 +299,10 @@ export class ContactsService {
         preferredChannel: contact.preferredChannel || null,
         nextFollowUpAt: contact.nextFollowUpAt?.toISOString() || null,
         lastContactedAt: contact.lastContactedAt?.toISOString() || null,
+        lastInteractionAt: [
+          contact.lastContactedAt?.getTime() || 0,
+          ...contactConversations.map((conversation) => new Date(conversation.updatedAt).getTime()),
+        ].reduce((latest, value) => Math.max(latest, value), 0) || null,
         customFields: serializeCustomFields(contact.customFields),
         notes: (contact.notes || []).map((note: any) => ({
           id: note.id,
@@ -337,6 +353,31 @@ export class ContactsService {
       items = items.filter((contact) =>
         contact.tags.some((tag) => selectedTags.has(tag.toLowerCase())),
       );
+    }
+
+    if (options.organization?.trim()) {
+      const term = options.organization.trim().toLowerCase();
+      items = items.filter((contact) => (contact.company || "").toLowerCase().includes(term));
+    }
+
+    if (options.customFieldKey && options.customFieldValue !== undefined) {
+      const exists = await ContactFieldDefinition.exists({
+        organizationId: new Types.ObjectId(organizationId), key: options.customFieldKey,
+      });
+      if (!exists) throw new Error("Contact field not found");
+      items = items.filter((contact) =>
+        String(contact.customFields[options.customFieldKey!] ?? "") === options.customFieldValue,
+      );
+    }
+
+    if (options.interactionRange) {
+      if (options.interactionRange === "never") {
+        items = items.filter((contact) => contact.lastInteractionAt === null);
+      } else {
+        const days = { "7d": 7, "30d": 30, "90d": 90 }[options.interactionRange];
+        const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+        items = items.filter((contact) => contact.lastInteractionAt !== null && contact.lastInteractionAt >= cutoff);
+      }
     }
 
     if (options.activityRange) {
@@ -433,7 +474,9 @@ export class ContactsService {
     source: "agent" | "admin" | "owner",
   ): Promise<any> {
     await this.validateOwner(organizationId, data.ownerId);
-    const customFields = data.customFields || {};
+    const customFields = await metadataService.validateContactFields(
+      organizationId, data.customFields || {},
+    );
 
     const account = data.accountId
       ? await Account.findOne({
@@ -445,8 +488,9 @@ export class ContactsService {
     if (data.accountId && !account) throw new Error("Company not found");
 
     const tags = (data.tags || [])
-      .map((tag) => tag.trim().toLowerCase())
+      .map(normalizeTag)
       .filter(Boolean);
+    await metadataService.ensureTags(organizationId, tags);
     const emails = (data.emails || [])
       .map((item) => ({
         value: item.value.trim().toLowerCase(),
@@ -474,7 +518,6 @@ export class ContactsService {
       tags,
       source,
       lifecycleStage: data.lifecycleStage || "new",
-      leadStatus: data.leadStatus || "needs_review",
       ownerId: data.ownerId ? new Types.ObjectId(data.ownerId) : null,
       acquisitionSource: data.acquisitionSource || "manual",
       preferredChannel: data.preferredChannel || null,
@@ -523,10 +566,6 @@ export class ContactsService {
       .trim()
       .toLowerCase();
     const resolvedPhone = (input.phone || "").trim();
-    const normalizedTags = (input.tags || [])
-      .map((tag) => String(tag || "").trim())
-      .filter(Boolean)
-      .slice(0, 20);
     const normalizedTopics = (input.topics || [])
       .map((topic) => String(topic || "").trim())
       .filter(Boolean)
@@ -730,18 +769,10 @@ export class ContactsService {
         },
         $setOnInsert: {
           lifecycleStage: "new",
-          leadStatus: "needs_review",
           acquisitionSource,
           preferredChannel:
             acquisitionSource === "unknown" ? null : acquisitionSource,
         },
-        ...(normalizedTags.length > 0
-          ? {
-              $addToSet: {
-                tags: { $each: normalizedTags },
-              },
-            }
-          : {}),
         ...(systemNotes.length > 0
           ? {
               $push: {
@@ -760,6 +791,15 @@ export class ContactsService {
       throw new Error("Failed to upsert contact");
     }
 
+    let savedTags = contact.tags || [];
+    try {
+      await metadataService.applyAiTags(organizationId, contact._id.toString(), conversationId, input.tags);
+      const refreshed = await Contact.findById(contact._id).select("tags").lean();
+      savedTags = refreshed?.tags || savedTags;
+    } catch (error) {
+      logger.warn("AI contact tagging failed", { error, organizationId, conversationId });
+    }
+
     return {
       id: contact._id.toString(),
       sessionId: contact.sessionId,
@@ -767,10 +807,9 @@ export class ContactsService {
       email: contact.email,
       phone: contact.phone,
       company: contact.company,
-      tags: contact.tags || [],
+      tags: savedTags,
       source: contact.source,
-      lifecycleStage: contact.lifecycleStage || "new",
-      leadStatus: contact.leadStatus || "needs_review",
+      lifecycleStage: normalizeLifecycle(contact.lifecycleStage),
       owner: null,
       acquisitionSource: contact.acquisitionSource || "unknown",
       preferredChannel: contact.preferredChannel || null,
@@ -839,6 +878,8 @@ export class ContactsService {
     ids: string[],
     tags: string[],
   ): Promise<{ modifiedCount: number }> {
+    const normalizedTags = [...new Set(tags.map(normalizeTag).filter(Boolean))];
+    await metadataService.ensureTags(organizationId, normalizedTags);
     const objectIds = ids.map((id) => new Types.ObjectId(id));
     const result = await Contact.updateMany(
       {
@@ -848,7 +889,7 @@ export class ContactsService {
       {
         $addToSet: {
           tags: {
-            $each: tags.map((t) => t.trim().toLowerCase()).filter(Boolean),
+            $each: normalizedTags,
           },
         },
       },
@@ -1231,6 +1272,7 @@ export class ContactsService {
     // Normalize: trim whitespace and lowercase so stored value matches UI display
     const cleanedTag = tag.trim().toLowerCase();
     if (!cleanedTag) throw new Error("Tag cannot be empty");
+    await metadataService.ensureTags(organizationId, [cleanedTag]);
     const updated = await Contact.findOneAndUpdate(
       {
         organizationId: new Types.ObjectId(organizationId),
@@ -1258,7 +1300,7 @@ export class ContactsService {
         _id: new Types.ObjectId(contactId),
       },
       {
-        $pull: { tags: normalizedTag },
+        $pull: { tags: normalizedTag, aiTags: normalizedTag },
       },
       { returnDocument: "after" },
     );
@@ -1350,6 +1392,11 @@ export class ContactsService {
     data: ContactWriteInput,
   ): Promise<any> {
     await this.validateOwner(organizationId, data.ownerId);
+    const existingContact = await Contact.findOne({
+      organizationId: new Types.ObjectId(organizationId),
+      _id: new Types.ObjectId(contactId),
+    }).select("lifecycleStage customFields aiTags").lean();
+    if (!existingContact) throw new Error("Contact not found");
     const {
       name,
       email,
@@ -1360,7 +1407,6 @@ export class ContactsService {
       accountId,
       tags,
       lifecycleStage,
-      leadStatus,
       ownerId,
       acquisitionSource,
       preferredChannel,
@@ -1369,6 +1415,10 @@ export class ContactsService {
       customFields,
     } = data;
     const updateFields: any = {};
+    const normalizedExistingStage = normalizeLifecycle(existingContact.lifecycleStage);
+    if (normalizedExistingStage !== existingContact.lifecycleStage) {
+      updateFields.lifecycleStage = normalizedExistingStage;
+    }
     const unsetFields: Record<string, 1> = {};
     if (name !== undefined) updateFields.name = name;
     if (email) updateFields.email = email.toLowerCase();
@@ -1413,10 +1463,10 @@ export class ContactsService {
       updateFields.tags = tags
         .map((tag) => tag.trim().toLowerCase())
         .filter(Boolean);
+      updateFields.aiTags = (existingContact.aiTags || []).filter((tag) => updateFields.tags.includes(tag));
     }
     if (lifecycleStage !== undefined)
       updateFields.lifecycleStage = lifecycleStage;
-    if (leadStatus !== undefined) updateFields.leadStatus = leadStatus;
     if (ownerId !== undefined) {
       updateFields.ownerId = ownerId ? new Types.ObjectId(ownerId) : null;
     }
@@ -1435,7 +1485,13 @@ export class ContactsService {
         ? new Date(lastContactedAt)
         : null;
     }
-    if (customFields !== undefined) updateFields.customFields = customFields;
+    if (customFields !== undefined) {
+      updateFields.customFields = await metadataService.validateContactFields(
+        organizationId, customFields, serializeCustomFields(existingContact.customFields),
+      );
+    }
+
+    if (tags !== undefined) await metadataService.ensureTags(organizationId, updateFields.tags);
 
     const updated = await Contact.findOneAndUpdate(
       {
@@ -1472,37 +1528,6 @@ export class ContactsService {
         ? new Date(Math.min(...pendingDates.map((date) => date.getTime())))
         : null;
       await updated.save();
-    }
-
-    if (
-      (lifecycleStage !== undefined || leadStatus !== undefined) &&
-      updated.lifecycleStage !== "customer"
-    ) {
-      const [pipeline, linkedOpportunities] = await Promise.all([
-        SalesPipeline.findOne({ organizationId }).lean(),
-        CrmRecord.find({ organizationId, contactId }).select("stage").lean(),
-      ]);
-      if (linkedOpportunities.length > 0) {
-        const stages = pipeline?.stages?.length
-          ? pipeline.stages
-          : DEFAULT_PIPELINE_STAGES;
-        const stageTypes = linkedOpportunities.map(
-          (opportunity) =>
-            stages.find((stage) => stage.id === opportunity.stage)?.type ||
-            "open",
-        );
-        if (stageTypes.includes("won")) {
-          updated.lifecycleStage = "customer";
-          updated.leadStatus = "converted";
-        } else if (stageTypes.includes("open")) {
-          updated.lifecycleStage = "opportunity";
-          updated.leadStatus = "follow_up";
-        } else {
-          updated.lifecycleStage = "lost";
-          updated.leadStatus = "unqualified";
-        }
-        await updated.save();
-      }
     }
 
     return updated;

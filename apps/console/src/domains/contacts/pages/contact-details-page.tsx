@@ -77,12 +77,15 @@ import {
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent } from "@/shared/ui/card";
 import { Input } from "@/shared/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
 import { Label } from "@/shared/ui/label";
 import { WhatsAppIcon } from "@/shared/ui/channel-icon";
 import { storageApi } from "@/shared/lib/storage.api";
 import { sanitizeNoteHtml } from "@/shared/lib/note-html";
 import { contactsApi } from "../api/contacts.api";
-import { useContacts, useUpdateContact } from "../hooks/use-contacts";
+import { useContact, useContactTags, useContactFieldDefinitions, useUpdateContact } from "../hooks/use-contacts";
+import { ContactDialog } from "../components/contact-form";
+import { contactLabelColorStorageKey } from "@/shared/lib/contact-label-storage";
 import { toContactViewModel } from "../types/types";
 import type {
   Contact,
@@ -98,7 +101,6 @@ type HistoryFilter =
   | "emails"
   | "files"
   | "documents"
-  | "leads"
   | "deals"
   | "changelog";
 type ContactField = "firstName" | "lastName" | "email" | "phone" | "company";
@@ -425,6 +427,8 @@ function ContactInformationPanel({
 }) {
   const navigate = useNavigate();
   const updateContact = useUpdateContact();
+  const { data: workspaceTags = [] } = useContactTags();
+  const { data: contactFields = [] } = useContactFieldDefinitions();
   const updateAccount = useUpdateAccount();
   const queryClient = useQueryClient();
   const [addingLabel, setAddingLabel] = useState(false);
@@ -454,7 +458,7 @@ function ContactInformationPanel({
   >(() => {
     try {
       return JSON.parse(
-        window.localStorage.getItem("contact-label-colors") || "{}",
+        window.localStorage.getItem(contactLabelColorStorageKey()) || "{}",
       );
     } catch {
       return {};
@@ -637,6 +641,7 @@ function ContactInformationPanel({
         ),
       ]);
       await queryClient.invalidateQueries({ queryKey: ["contacts"] });
+      await queryClient.invalidateQueries({ queryKey: ["contacts", "tags"] });
       setAddingLabel(false);
       setLabelSearch("");
       toast.success("Labels updated");
@@ -692,7 +697,7 @@ function ContactInformationPanel({
     const nextColors = { ...savedLabelColors, [label]: newLabelColor };
     setSavedLabelColors(nextColors);
     window.localStorage.setItem(
-      "contact-label-colors",
+      contactLabelColorStorageKey(),
       JSON.stringify(nextColors),
     );
     setNewLabelTarget(null);
@@ -712,15 +717,7 @@ function ContactInformationPanel({
   };
   const labelOptions = Array.from(
     new Set([
-      "Hot lead",
-      "Customer",
-      "Warm lead",
-      "Cold lead",
-      "VIP",
-      "Enterprise",
-      "Trial",
-      "Billing",
-      "At Risk",
+      ...workspaceTags,
       ...contact.tags,
       ...customLabels,
     ]),
@@ -793,6 +790,25 @@ function ContactInformationPanel({
       </div>
       <PanelSection title="Summary">
         <div className="space-y-3 text-sm">
+          <div className="flex items-center justify-between gap-3">
+            <Label className="text-xs text-muted-foreground">Lifecycle status</Label>
+            <Select
+              value={contact.lifecycleStage}
+              onValueChange={(value) => {
+                void updateContact.mutateAsync({ id: contact.id, lifecycleStage: value as Contact["lifecycleStage"] })
+                  .then(() => toast.success("Status updated"))
+                  .catch((error) => toast.error(error instanceof Error ? error.message : "Could not update status"));
+              }}
+            >
+              <SelectTrigger className="h-8 w-36"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="new">New</SelectItem>
+                <SelectItem value="prospect">Prospect</SelectItem>
+                <SelectItem value="customer">Customer</SelectItem>
+                <SelectItem value="churned">Churned</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
           <div className="relative rounded-xl border border-border/60 bg-foreground/[0.018] p-3.5">
             <div className="flex items-start gap-2">
               <Tags className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
@@ -993,6 +1009,41 @@ function ContactInformationPanel({
           />
         </div>
       </PanelSection>
+      {contactFields.length > 0 && (
+        <PanelSection title="Custom fields">
+          <div className="space-y-2">
+            {contactFields.map((field) => {
+              const value = contact.customFields?.[field.key];
+              return (
+                <div key={field.key} className="flex items-start justify-between gap-3 border-b border-border/60 py-1.5 text-sm last:border-b-0">
+                  <span className="text-muted-foreground">{field.label}</span>
+                  <span className="max-w-[55%] break-words text-right">{value === undefined || value === null || value === "" ? "—" : field.type === "boolean" ? value ? "Yes" : "No" : String(value)}</span>
+                </div>
+              );
+            })}
+          </div>
+          <ContactDialog
+            mode="update"
+            contactId={contact.id}
+            contact={{
+              name: contact.name,
+              email: contact.email,
+              phone: contact.phone,
+              company: contact.company,
+              accountId: contact.account?.id || null,
+              tags: contact.tags,
+              lifecycleStage: contact.lifecycleStage,
+              ownerId: contact.owner?.id || null,
+              acquisitionSource: contact.acquisitionSource,
+              preferredChannel: contact.preferredChannel,
+              nextFollowUpAt: contact.nextFollowUpAt,
+              customFields: contact.customFields,
+            }}
+            triggerType="custom"
+            customTrigger={<Button variant="ghost" size="sm" className="mt-2">Edit fields</Button>}
+          />
+        </PanelSection>
+      )}
       <PanelSection
         title="Organization"
         icon={<Building2 className="h-4 w-4 text-primary-emphasis" />}
@@ -2862,7 +2913,6 @@ function ContactActivityWorkspace({ contact }: { contact: Contact }) {
     { id: "emails", label: "Emails" },
     { id: "files", label: "Files" },
     { id: "documents", label: "Documents" },
-    { id: "leads", label: "Leads" },
     { id: "deals", label: "Deals" },
     { id: "changelog", label: "Changelog" },
   ];
@@ -3894,8 +3944,7 @@ function ContactActivityWorkspace({ contact }: { contact: Contact }) {
 export function ContactDetailsPage() {
   const navigate = useNavigate();
   const { contactId } = useParams<{ contactId: string }>();
-  const { data: contacts = [], isLoading } = useContacts();
-  const contact = contacts.find((item) => item.id === contactId);
+  const { data: contact, isLoading } = useContact(contactId);
   const { data: organization } = useAccount(contact?.account?.id);
   if (isLoading)
     return (
@@ -3936,10 +3985,10 @@ export function ContactDetailsPage() {
   const lifecycleTone =
     contactView.lifecycleStage === "customer"
       ? "bg-emerald-500/[0.09] text-emerald-700 dark:text-emerald-300"
-      : contactView.lifecycleStage === "opportunity"
-        ? "bg-violet-500/[0.09] text-violet-700 dark:text-violet-300"
-        : contactView.lifecycleStage === "qualified"
+      : contactView.lifecycleStage === "prospect"
           ? "bg-blue-500/[0.09] text-blue-700 dark:text-blue-300"
+        : contactView.lifecycleStage === "churned"
+          ? "bg-destructive/[0.08] text-destructive"
           : "bg-foreground/[0.05] text-muted-foreground";
   return (
     <div className="crm-workspace w-full space-y-6 pb-10">

@@ -2,19 +2,11 @@ import Joi from "joi";
 
 const lifecycleStage = Joi.string().valid(
   "new",
-  "qualified",
-  "opportunity",
+  "prospect",
   "customer",
-  "inactive",
-  "lost",
+  "churned",
 );
-const leadStatus = Joi.string().valid(
-  "needs_review",
-  "contacted",
-  "follow_up",
-  "converted",
-  "unqualified",
-);
+const fieldOptions = Joi.array().items(Joi.string().trim().max(80).required()).max(30).unique();
 const contactChannel = Joi.string().valid(
   "widget",
   "email",
@@ -41,15 +33,38 @@ export const contactsSchema = {
     page: Joi.number().integer().min(1),
     limit: Joi.number().integer().min(1).max(300),
     lifecycleStage,
-    leadStatus,
     acquisitionSource,
-    ownerId: Joi.string().hex().length(24),
+    ownerId: Joi.alternatives().try(Joi.string().hex().length(24), Joi.string().valid("unassigned")),
+    organization: Joi.string().trim().max(160),
+    customFieldKey: Joi.string().pattern(/^[a-z][a-z0-9_]{0,39}$/),
+    customFieldValue: Joi.string().max(500),
+    interactionRange: Joi.string().valid("7d", "30d", "90d", "never"),
     followUp: Joi.string().valid("overdue", "upcoming"),
     tags: Joi.string().trim().max(500).allow(""),
     activityRange: Joi.string().valid("24h", "7d", "30d", "90d"),
     conversationRange: Joi.string().valid("1-2", "3-10", "10+"),
     sort: Joi.string().valid("name", "recent", "conversations", "created"),
+  }).and("customFieldKey", "customFieldValue"),
+
+  createTag: Joi.object({ name: Joi.string().trim().max(40).required() }),
+  renameTag: Joi.object({ name: Joi.string().trim().max(40).required() }),
+  aiTaggingLimits: Joi.object({
+    maxWorkspaceTags: Joi.number().integer().min(0).max(500),
+    maxTagsPerContact: Joi.number().integer().min(0).max(100),
+    maxNewTagsPerConversation: Joi.number().integer().min(0).max(20),
+  }).min(1).options({ stripUnknown: true }),
+  createField: Joi.object({
+    key: Joi.string().pattern(/^[a-z][a-z0-9_]{0,39}$/).required(),
+    label: Joi.string().trim().max(80).required(),
+    type: Joi.string().valid("text", "number", "date", "boolean", "select").required(),
+    required: Joi.boolean().default(false),
+    options: fieldOptions.default([]),
   }),
+  updateField: Joi.object({
+    label: Joi.string().trim().max(80),
+    required: Joi.boolean(),
+    options: fieldOptions,
+  }).min(1),
 
   createContact: Joi.object({
     name: Joi.string().trim().max(120).required(),
@@ -79,7 +94,6 @@ export const contactsSchema = {
     accountId: Joi.string().hex().length(24).allow(null, ""),
     tags: Joi.array().items(Joi.string().trim().max(40)).max(20),
     lifecycleStage,
-    leadStatus,
     ownerId: Joi.string().hex().length(24).allow(null, ""),
     acquisitionSource,
     preferredChannel: contactChannel.allow(null, ""),
@@ -95,7 +109,8 @@ export const contactsSchema = {
     email: Joi.string().email(),
     phone: Joi.string().trim().max(40),
     company: Joi.string().trim().max(120),
-    tags: Joi.array().items(Joi.string().trim().max(50)).max(20),
+    // Tag suggestions are best effort and must never reject the contact write.
+    tags: Joi.any(),
     note: Joi.string().trim().max(2000),
     sentiment: Joi.string().valid("positive", "neutral", "negative"),
     summary: Joi.string().trim().max(4000),
@@ -109,7 +124,7 @@ export const contactsSchema = {
   bulkAddTags: Joi.object({
     ids: Joi.array().items(Joi.string().required()).min(1).required(),
     tags: Joi.array()
-      .items(Joi.string().trim().max(50).required())
+      .items(Joi.string().trim().max(40).required())
       .min(1)
       .required(),
   }),
@@ -186,7 +201,7 @@ export const contactsSchema = {
   }),
 
   addTag: Joi.object({
-    tag: Joi.string().trim().max(50).required(),
+    tag: Joi.string().trim().max(40).required(),
   }),
 
   resolveConflict: Joi.object({
@@ -221,7 +236,6 @@ export const contactsSchema = {
     accountId: Joi.string().hex().length(24).allow(null, ""),
     tags: Joi.array().items(Joi.string().trim().max(40)).max(20),
     lifecycleStage,
-    leadStatus,
     ownerId: Joi.string().hex().length(24).allow(null, ""),
     acquisitionSource,
     preferredChannel: contactChannel.allow(null, ""),

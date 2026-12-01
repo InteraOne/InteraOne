@@ -7,10 +7,22 @@ import type {
   ContactOwner,
   ContactTimelineItem,
   ContactWritePayload,
+  ContactFieldDefinition,
 } from "../types/types";
 
 interface ApiDataResponse<T> {
   data: T;
+}
+
+export interface AiTaggingLimits {
+  maxWorkspaceTags: number;
+  maxTagsPerContact: number;
+  maxNewTagsPerConversation: number;
+}
+
+export interface AiTaggingSettings {
+  limits: AiTaggingLimits;
+  aiCreatedTagCount: number;
 }
 
 interface CreatedContact {
@@ -35,7 +47,11 @@ export interface ContactListQuery {
   page?: number;
   limit?: number;
   lifecycleStage?: string;
-  leadStatus?: string;
+  organization?: string;
+  ownerId?: string;
+  customFieldKey?: string;
+  customFieldValue?: string;
+  interactionRange?: "7d" | "30d" | "90d" | "never";
   acquisitionSource?: string;
   tags?: string[];
   activityRange?: string;
@@ -65,6 +81,11 @@ class ContactsApi {
     return response.data?.contacts || [];
   }
 
+  async getContact(id: string): Promise<ContactListItem> {
+    const res = await apiClient.get<ApiDataResponse<{ contact: ContactListItem }>>(`/contacts/${encodeURIComponent(id)}`);
+    return res.data.contact;
+  }
+
   async getContactsPage(query: ContactListQuery): Promise<ContactListPage> {
     const params = new URLSearchParams();
     if (query.search?.trim()) params.set("q", query.search.trim());
@@ -73,9 +94,13 @@ class ContactsApi {
     if (query.lifecycleStage && query.lifecycleStage !== "all") {
       params.set("lifecycleStage", query.lifecycleStage);
     }
-    if (query.leadStatus && query.leadStatus !== "all") {
-      params.set("leadStatus", query.leadStatus);
+    if (query.organization?.trim()) params.set("organization", query.organization.trim());
+    if (query.ownerId && query.ownerId !== "all") params.set("ownerId", query.ownerId);
+    if (query.customFieldKey && query.customFieldValue !== undefined && query.customFieldValue !== "") {
+      params.set("customFieldKey", query.customFieldKey);
+      params.set("customFieldValue", query.customFieldValue);
     }
+    if (query.interactionRange) params.set("interactionRange", query.interactionRange);
     if (query.acquisitionSource && query.acquisitionSource !== "all") {
       params.set("acquisitionSource", query.acquisitionSource);
     }
@@ -115,6 +140,50 @@ class ContactsApi {
         "/contacts/owners",
       );
     return res.data?.owners || [];
+  }
+
+  async getTags(): Promise<string[]> {
+    const res = await apiClient.get<ApiDataResponse<{ tags: string[] }>>("/contacts/tag-catalog");
+    return res.data?.tags || [];
+  }
+
+  async getAiTaggingSettings(): Promise<AiTaggingSettings> {
+    const res = await apiClient.get<ApiDataResponse<AiTaggingSettings>>("/contacts/tag-catalog/ai-settings");
+    return res.data;
+  }
+
+  async updateAiTaggingLimits(limits: AiTaggingLimits): Promise<AiTaggingSettings> {
+    const res = await apiClient.patch<ApiDataResponse<AiTaggingSettings>>("/contacts/tag-catalog/ai-settings", limits);
+    return res.data;
+  }
+
+  async createTag(name: string): Promise<void> {
+    await apiClient.post("/contacts/tag-catalog", { name });
+  }
+
+  async renameTag(name: string, nextName: string): Promise<void> {
+    await apiClient.patch(`/contacts/tag-catalog/${encodeURIComponent(name)}`, { name: nextName });
+  }
+
+  async deleteTag(name: string): Promise<void> {
+    await apiClient.delete(`/contacts/tag-catalog/${encodeURIComponent(name)}`);
+  }
+
+  async getFieldDefinitions(): Promise<ContactFieldDefinition[]> {
+    const res = await apiClient.get<ApiDataResponse<{ fields: ContactFieldDefinition[] }>>("/contacts/field-definitions");
+    return res.data?.fields || [];
+  }
+
+  async createFieldDefinition(field: ContactFieldDefinition): Promise<void> {
+    await apiClient.post("/contacts/field-definitions", field);
+  }
+
+  async updateFieldDefinition(key: string, payload: Partial<Pick<ContactFieldDefinition, "label" | "required" | "options">>): Promise<void> {
+    await apiClient.patch(`/contacts/field-definitions/${encodeURIComponent(key)}`, payload);
+  }
+
+  async deleteFieldDefinition(key: string): Promise<void> {
+    await apiClient.delete(`/contacts/field-definitions/${encodeURIComponent(key)}`);
   }
 
   async deleteContacts(ids: string[]): Promise<void> {

@@ -51,12 +51,8 @@ export async function getToolsForContext(
     tools = tools.filter((tool) => tool.name !== "escalate_to_human");
   }
 
-  // If the channel is email, exclude tools not applicable/required for email flow
-  if (options.channel === "email") {
-    tools = tools.filter(
-      (tool) => tool.name !== "verify_email_otp" && tool.name !== "send_email",
-    );
-  }
+  // Email sender metadata is not proof of identity. Protected operations must
+  // retain the OTP tools so the gateway's verification gate can be satisfied.
 
   const composioSession = await getComposioSessionTools({
     organizationId: options.organizationId,

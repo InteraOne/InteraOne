@@ -36,7 +36,6 @@ import { channelsRouter } from "@modules/channels";
 import { observabilityRouter } from "@modules/observability/observability.routes";
 import { templatesRouter } from "@modules/templates";
 import { dealsRouter } from "@modules/deals";
-import { leadsRouter } from "@modules/leads";
 import { accountsRouter } from "@modules/accounts";
 import { integrationsRouter } from "@modules/integrations";
 import { customActionsRouter } from "@modules/custom-actions";
@@ -158,7 +157,6 @@ class Application {
     router.use("/observability", observabilityRouter);
     router.use("/templates", templatesRouter);
     router.use("/deals", dealsRouter);
-    router.use("/leads", leadsRouter);
     router.use("/accounts", accountsRouter);
     router.use("/crm/organizations", accountsRouter);
     router.use("/integrations", integrationsRouter);

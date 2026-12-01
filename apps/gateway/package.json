@@ -15,6 +15,8 @@
     "start": "node dist/index.js",
     "seed:email-templates": "ts-node -r tsconfig-paths/register src/scripts/seeds/email-templates.seed.ts",
     "migrate:companies": "ts-node -r tsconfig-paths/register src/scripts/migrate-companies.ts",
+    "migrate:crm-leads": "ts-node -r tsconfig-paths/register src/scripts/migrate-crm-leads.ts",
+    "migrate:contact-lifecycle": "ts-node -r tsconfig-paths/register src/scripts/migrate-contact-lifecycle.ts",
     "test:ee-missing": "ts-node -r tsconfig-paths/register src/scripts/ee-missing-smoke.ts"
   },
   "keywords": [

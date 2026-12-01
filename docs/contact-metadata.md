@@ -1,0 +1,13 @@
+# Contact metadata and lifecycle
+
+Contacts use four lifecycle values: `new`, `prospect`, `customer`, and `churned`. New manual and AI contacts start at `new`. Agents can change status through the contact update API or the detail page. Deal stage changes do not alter contact lifecycle. This leaves lifecycle automation as an explicit future workflow rather than an implicit side effect of deal activity.
+
+Before deploying the new model, preview the legacy conversion with `pnpm --filter @InteraOne/gateway migrate:contact-lifecycle`. Apply it with the same command plus `--apply` after reviewing the counts. The conversion maps `qualified` and `opportunity` to `prospect`, and `inactive` and `lost` to `churned`. List and detail responses also normalize legacy values until the migration has run.
+
+Contact tag catalog endpoints live under `/contacts/tag-catalog`. Agents can list and assign tags; admins and owners can create, rename, and delete catalog entries. Manual edits register tags without AI limits. Rename and delete also update tags on contacts and conversations in the active organization.
+
+AI tagging limits live at `GET/PATCH /contacts/tag-catalog/ai-settings` for admins and owners. Defaults are 30 AI-created workspace tags, 5 AI-assigned tags per contact, and 2 newly created tags per conversation; each can be set to zero. The admin contact settings dialog exposes these limits and current AI-created workspace tag count. AI upsert saves contact data before processing tag suggestions. Tag suggestions reuse existing semantic matches first, skip duplicates, and only create new catalog tags within the configured limits. Tagging failures do not reject a saved contact. Manual tag creation and assignment do not consume these limits.
+
+Contact field definitions live under `/contacts/field-definitions`. Admins and owners can manage text, number, date, boolean, and select fields. Keys are immutable, workspace unique, and limited to lowercase letters, numbers, and underscores. Contact create and update validate values against the active workspace definitions. Required fields apply to manual contact writes; AI contact creation can leave a required field empty until a person enriches the profile. Deleting a field removes its stored values from contacts in that workspace.
+
+The directory supports server-side filtering by lifecycle, any selected tag, organization name, owner, one custom field value, and last interaction (`7d`, `30d`, `90d`, or `never`). Last interaction uses the latest contact conversation or `lastContactedAt`, not general record edits. Contact detail is fetched by ID within the active organization so contacts beyond the first directory page remain reachable.

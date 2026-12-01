@@ -22,7 +22,6 @@ export const crmRecordsSchema = {
     primaryContactId: Joi.string().hex().length(24).allow(null, ""),
     accountId: Joi.string().hex().length(24).allow(null, ""),
     title: Joi.string().trim().max(160).required(),
-    recordType: Joi.string().valid("lead", "deal").default("deal"),
     labels: Joi.array().items(Joi.string().trim().max(60)).max(20),
     sourceOrigin: Joi.string().trim().max(120).allow(""),
     sourceChannel: Joi.string().trim().max(120).allow(""),

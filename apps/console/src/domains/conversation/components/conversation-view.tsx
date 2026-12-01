@@ -361,7 +361,6 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
       notes: [],
       tags: [],
       lifecycleStage: "new" as const,
-      leadStatus: "needs_review" as const,
       owner: null,
       acquisitionSource: (conversation.channel || "unknown") as
         | "widget"

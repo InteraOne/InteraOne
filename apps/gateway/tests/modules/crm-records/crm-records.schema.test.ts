@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { crmRecordsSchema } from "../../../src/modules/crm-records/crm-records.schema";
 import { dealsSchema } from "../../../src/modules/deals/deals.schema";
-import { leadsSchema } from "../../../src/modules/leads/leads.schema";
 
 describe("CRM record schemas", () => {
   it("accepts a complete CRM record", () => {
@@ -45,7 +44,7 @@ describe("CRM record schemas", () => {
     const valid = crmRecordsSchema.updatePipeline.validate({
       name: "Enterprise sales",
       stages: [
-        { id: "lead", label: "Lead", color: "blue", type: "open", order: 0 },
+        { id: "qualified", label: "Qualified", color: "blue", type: "open", order: 0 },
         {
           id: "closed-won",
           label: "Won",
@@ -67,7 +66,7 @@ describe("CRM record schemas", () => {
     const missingOutcome = crmRecordsSchema.updatePipeline.validate({
       name: "Broken pipeline",
       stages: [
-        { id: "lead", label: "Lead", color: "blue", type: "open", order: 0 },
+        { id: "qualified", label: "Qualified", color: "blue", type: "open", order: 0 },
         {
           id: "review",
           label: "Review",
@@ -87,19 +86,15 @@ describe("CRM record schemas", () => {
     expect(missingOutcome.error).toBeDefined();
   });
 
-  it("keeps lead and deal creation scoped to their route", () => {
+  it("rejects the removed record type discriminator", () => {
     const payload = {
       accountId: "507f1f77bcf86cd799439011",
       title: "New CRM record",
     };
 
     expect(dealsSchema.create.validate(payload).error).toBeUndefined();
-    expect(leadsSchema.create.validate(payload).error).toBeUndefined();
     expect(
       dealsSchema.create.validate({ ...payload, recordType: "lead" }).error,
-    ).toBeDefined();
-    expect(
-      leadsSchema.create.validate({ ...payload, recordType: "deal" }).error,
     ).toBeDefined();
   });
 });

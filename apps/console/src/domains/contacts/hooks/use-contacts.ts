@@ -6,12 +6,23 @@ import type {
   ContactConflictItem,
   ContactWritePayload,
 } from "../types/types";
+import { useAuthStore } from "@/domains/auth/store/auth.store";
 
 export function useContacts() {
+  const organizationId = useAuthStore((state) => state.organization?._id);
   return useQuery<ContactListItem[], Error>({
-    queryKey: ["contacts"],
+    queryKey: ["contacts", organizationId],
     queryFn: () => contactsApi.getContacts(),
-    placeholderData: (previousContacts) => previousContacts,
+    enabled: Boolean(organizationId),
+  });
+}
+
+export function useContact(id?: string) {
+  const organizationId = useAuthStore((state) => state.organization?._id);
+  return useQuery({
+    queryKey: ["contacts", "detail", organizationId, id],
+    queryFn: () => contactsApi.getContact(id!),
+    enabled: Boolean(organizationId && id),
   });
 }
 
@@ -19,26 +30,48 @@ export function useContactsPage(
   query: ContactListQuery,
   options?: { enabled?: boolean },
 ) {
+  const organizationId = useAuthStore((state) => state.organization?._id);
   return useQuery({
-    queryKey: ["contacts", "page", query],
+    queryKey: ["contacts", "page", organizationId, query],
     queryFn: () => contactsApi.getContactsPage(query),
-    placeholderData: (previousPage) => previousPage,
-    enabled: options?.enabled ?? true,
+    enabled: Boolean(organizationId) && (options?.enabled ?? true),
   });
 }
 
 export function useContactOwners() {
+  const organizationId = useAuthStore((state) => state.organization?._id);
   return useQuery({
-    queryKey: ["contacts", "owners"],
+    queryKey: ["contacts", "owners", organizationId],
     queryFn: () => contactsApi.getContactOwners(),
     staleTime: 5 * 60 * 1000,
+    enabled: Boolean(organizationId),
+  });
+}
+
+export function useContactTags() {
+  const organizationId = useAuthStore((state) => state.organization?._id);
+  return useQuery({
+    queryKey: ["contacts", "tags", organizationId],
+    queryFn: () => contactsApi.getTags(),
+    enabled: Boolean(organizationId),
+  });
+}
+
+export function useContactFieldDefinitions() {
+  const organizationId = useAuthStore((state) => state.organization?._id);
+  return useQuery({
+    queryKey: ["contacts", "field-definitions", organizationId],
+    queryFn: () => contactsApi.getFieldDefinitions(),
+    enabled: Boolean(organizationId),
   });
 }
 
 export function usePendingConflicts() {
+  const organizationId = useAuthStore((state) => state.organization?._id);
   return useQuery<ContactConflictItem[], Error>({
-    queryKey: ["contacts", "conflicts"],
+    queryKey: ["contacts", "conflicts", organizationId],
     queryFn: () => contactsApi.getPendingConflicts(),
+    enabled: Boolean(organizationId),
   });
 }
 

@@ -21,7 +21,6 @@ export {
   IContact,
   ContactSource,
   ContactLifecycleStage,
-  ContactLeadStatus,
   ContactChannel,
   ContactAcquisitionSource,
 } from "./Contact";
@@ -58,6 +57,8 @@ export {
   IChannelConfig,
 } from "./Channel";
 export { ContactConflict, IContactConflict } from "./ContactConflict";
+export { ContactTag, IContactTag } from "./ContactTag";
+export { ContactFieldDefinition, IContactFieldDefinition, ContactFieldType } from "./ContactFieldDefinition";
 export {
   Account,
   IAccount,

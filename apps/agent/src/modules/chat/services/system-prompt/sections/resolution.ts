@@ -1,3 +1,6 @@
 export const RESOLUTION_SECTION = `<resolution>
-When query is resolved: call mark_query_resolved, give concise summary, continue normally. Never imply conversation is closed. If the visitor's message contained multiple sub-requests, only mark resolved once all parts have been addressed.
+- Mark a query resolved only when every requested informational answer is grounded or every requested operation has a confirmed outcome.
+- Clarification, approval, unknown state, or an unresolved underlying issue prevents resolution.
+- Ticket creation and human handoff complete only those support actions, not the underlying issue.
+- Never imply the conversation is closed.
 </resolution>`;

@@ -973,7 +973,7 @@ export class WidgetService {
   async initConversation(
     input: InitConversationInput,
   ): Promise<InitConversationResult> {
-    const { organizationId, message, InteraOnePublicKey, sessionId, source } =
+    const { organizationId, message, InteraOnePublicKey, sessionId, source, visitorName, visitorEmail } =
       input;
 
     const interactionSource = normalizeInteractionSource(source);
@@ -1001,6 +1001,55 @@ export class WidgetService {
     });
 
     logger.info(`New conversation initialized: ${conversation.id} from widget`);
+
+    // A chat can be anonymous. Capture its session as a contact without asking
+    // for identity before answering; a later profile update can enrich it.
+    const name = visitorName?.trim() || "Anonymous User";
+    const suppliedEmail = visitorEmail?.trim().toLowerCase();
+    const email = suppliedEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(suppliedEmail)
+      ? suppliedEmail : undefined;
+    try {
+      await Contact.findOneAndUpdate(
+        { organizationId, sessionId },
+        {
+          $set: { conversationId: conversation._id, lastActivityAt: new Date() },
+          $setOnInsert: {
+            name,
+            ...(email ? { email } : {}),
+            source: "widget",
+            lifecycleStage: "new",
+            acquisitionSource: interactionSource === "qr" ? "qr" : "widget",
+            preferredChannel: "widget",
+          },
+        },
+        { upsert: true, runValidators: true },
+      );
+    } catch (error: any) {
+      // A returning visitor may supply an email already linked to another
+      // session. Preserve that contact and still create this session's record.
+      if (error?.code === 11000 && email) {
+        try {
+          await Contact.findOneAndUpdate(
+            { organizationId, sessionId },
+            {
+              $set: { conversationId: conversation._id, lastActivityAt: new Date() },
+              $setOnInsert: {
+                name,
+                source: "widget",
+                lifecycleStage: "new",
+                acquisitionSource: interactionSource === "qr" ? "qr" : "widget",
+                preferredChannel: "widget",
+              },
+            },
+            { upsert: true, runValidators: true },
+          );
+        } catch (retryError: any) {
+          logger.warn("Could not capture widget contact", { organizationId, conversationId: conversation.id, error: retryError?.message });
+        }
+      } else {
+        logger.warn("Could not capture widget contact", { organizationId, conversationId: conversation.id, error: error?.message });
+      }
+    }
 
     tracker.trackEvent(
       organizationId.toString(),

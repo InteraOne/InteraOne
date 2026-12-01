@@ -11,8 +11,8 @@ import {
 } from "../utils/chat.utils";
 import { makeTimer } from "../../../shared/timing";
 import { Channel, MiddlewareContext, MiddlewareResult } from "../chat.types";
-import { shouldGroundKnowledgeRequest } from "./knowledge-grounding";
 import { getCustomActionTools } from "../../agents/tools/custom-action.tools";
+import { ensureWidgetFollowUp } from "./widget-follow-up";
 
 // Re-export makeTimer so callers can construct a MiddlewareContext conveniently
 export { makeTimer };
@@ -115,7 +115,7 @@ async function checkSubscription(
  * receives the verified email address to inject into the system prompt.
  * On failure a user-friendly reply is published and processing halts.
  */
-async function checkOtpVerification(ctx: MiddlewareContext): Promise<{
+async function checkOtpVerification(ctx: MiddlewareContext, channel: Channel): Promise<{
   shouldReturn: boolean;
   verifiedIdentityEmail: string | null;
   otpCode: string | null;
@@ -153,7 +153,7 @@ async function checkOtpVerification(ctx: MiddlewareContext): Promise<{
 
   steps.push({
     toolName: "verify_email_otp",
-    args: { code: otpCode },
+    args: { code: "[redacted verification code]" },
     result: verification,
     error: verification.status === "error" ? verification.message : undefined,
     timestamp: stepTimestamp,
@@ -167,14 +167,11 @@ async function checkOtpVerification(ctx: MiddlewareContext): Promise<{
     };
   }
 
-  // Verification failed — only respond if a code was actually active
-  if (verification.message === "No active verification code found") {
-    return { shouldReturn: false, verifiedIdentityEmail: null, otpCode };
-  }
-
   let reply =
     "That verification code did not match. Please check the latest code in your email and try again.";
-  if (verification.message?.includes("expired")) {
+  if (verification.message === "No active verification code found") {
+    reply = "There is no active verification code for this chat. Please request a new code.";
+  } else if (verification.message?.includes("expired")) {
     reply =
       "That verification code has expired. Please request a new code and try again.";
   } else if (verification.message?.includes("Too many attempts")) {
@@ -188,7 +185,7 @@ async function checkOtpVerification(ctx: MiddlewareContext): Promise<{
   await publishResponse({
     conversationId,
     messageId: job.messageId,
-    content: reply,
+    content: ensureWidgetFollowUp(reply, channel),
   });
 
   try {
@@ -217,6 +214,7 @@ async function checkOtpVerification(ctx: MiddlewareContext): Promise<{
 async function checkFaqFastPath(
   ctx: MiddlewareContext,
   otpCode: string | null,
+  channel: Channel,
 ): Promise<{ shouldReturn: boolean }> {
   const { job, conversationId, content, startTime, steps, t } = ctx;
 
@@ -231,13 +229,6 @@ async function checkFaqFastPath(
     console.log(
       "[Pipeline] Skipping FAQ fast-path while Composio sessions are enabled",
     );
-    return { shouldReturn: false };
-  }
-
-  // Grounded factual requests are searched once in the main pipeline. Running
-  // the FAQ search here would repeat the same remote embedding call.
-  if (shouldGroundKnowledgeRequest(content)) {
-    console.log("[Pipeline] Skipping FAQ check for grounded factual request");
     return { shouldReturn: false };
   }
 
@@ -283,7 +274,7 @@ async function checkFaqFastPath(
     await publishResponse({
       conversationId,
       messageId: job.messageId,
-      content: faqAnswer,
+      content: ensureWidgetFollowUp(faqAnswer, channel),
     });
 
     steps.push({
@@ -342,7 +333,7 @@ export async function executePreChecks(
   // Threads customers sign in before sending a message.
   const otpCheck = gateCheck.channel === "threads"
     ? { shouldReturn: false, verifiedIdentityEmail: null, otpCode: null }
-    : await checkOtpVerification(ctx);
+    : await checkOtpVerification(ctx, gateCheck.channel);
   if (otpCheck.shouldReturn) return { shouldReturn: true };
 
   // Gate 4 — FAQ fast-path (skipped when message was an OTP code)
@@ -350,7 +341,7 @@ export async function executePreChecks(
     organizationId: ctx.job.organizationId, conversationId: ctx.conversationId,
   });
   if (!customActions?.tools.length) {
-    const faqCheck = await checkFaqFastPath(ctx, otpCheck.otpCode);
+    const faqCheck = await checkFaqFastPath(ctx, otpCheck.otpCode, gateCheck.channel);
     if (faqCheck.shouldReturn) return { shouldReturn: true };
   }
 

@@ -13,6 +13,12 @@ export interface IOrganization extends Document {
   threadsAccent?: string;
   threadsLogoUrl?: string;
   threadsLogoKey?: string;
+  aiTaggingLimits?: {
+    maxWorkspaceTags: number;
+    maxTagsPerContact: number;
+    maxNewTagsPerConversation: number;
+  };
+  aiCreatedContactTagCount?: number;
 
   /** Separate billing contact email (can differ from owner account email) */
   billingEmail?: string;
@@ -62,6 +68,12 @@ const organizationSchema = new Schema<IOrganization>(
     threadsLogoUrl: { type: String, maxlength: 2048 },
     threadsLogoKey: { type: String, maxlength: 1024 },
     threadsAccent: { type: String, match: /^#[0-9a-f]{6}$/i },
+    aiTaggingLimits: {
+      maxWorkspaceTags: { type: Number, default: 30, min: 0, max: 500 },
+      maxTagsPerContact: { type: Number, default: 5, min: 0, max: 100 },
+      maxNewTagsPerConversation: { type: Number, default: 2, min: 0, max: 20 },
+    },
+    aiCreatedContactTagCount: { type: Number, default: 0, min: 0 },
 
     isActive: { type: Boolean, default: true },
   },

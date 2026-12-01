@@ -5,44 +5,6 @@
 @font-face { font-family: "JetBrains Mono"; src: url("/fonts/jetbrains-mono-latin.woff2") format("woff2"); font-weight: 400 800; font-display: swap; }
 
 
-@keyframes lead-details-slide-in {
-  from {
-    opacity: 0;
-    transform: translateX(5rem);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes lead-details-slide-out {
-  from {
-    opacity: 1;
-    transform: translateX(0);
-  }
-  to {
-    opacity: 0;
-    transform: translateX(5rem);
-  }
-}
-
-.lead-details-panel--opening {
-  animation: lead-details-slide-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.lead-details-panel--closing {
-  pointer-events: none;
-  animation: lead-details-slide-out 280ms cubic-bezier(0.4, 0, 1, 1) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lead-details-panel--opening,
-  .lead-details-panel--closing {
-    animation-duration: 1ms;
-  }
-}
-
 /* Website accents used by existing Tailwind utility classes. */
 @theme {
   --color-blue-50: #f0f5ff;
@@ -387,23 +349,6 @@
 }
 
 @layer utilities {
-  .crm-table-scroll {
-    scrollbar-color: color-mix(in srgb, var(--foreground) 16%, transparent)
-      transparent;
-    scrollbar-width: thin;
-  }
-
-  .crm-table-scroll::-webkit-scrollbar {
-    height: 10px;
-  }
-
-  .crm-table-scroll::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--foreground) 14%, transparent);
-    border: 3px solid transparent;
-    border-radius: 999px;
-    background-clip: padding-box;
-  }
-
   .crm-checkbox {
     appearance: none;
     width: 15px;

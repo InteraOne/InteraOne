@@ -12,6 +12,7 @@ export interface ToolExecutionContext {
   organizationId?: string;
   conversationId?: string;
   messageId?: string;
+  visitorMessage?: string;
 }
 
 export class ToolExecutionError extends Error {

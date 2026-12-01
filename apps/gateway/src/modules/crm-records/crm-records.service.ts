@@ -15,7 +15,6 @@ export interface CreateCrmRecordInput {
   primaryContactId?: string | null;
   accountId?: string | null;
   title: string;
-  recordType?: "lead" | "deal";
   labels?: string[];
   sourceOrigin?: string;
   sourceChannel?: string;
@@ -71,7 +70,6 @@ export class CrmRecordsService {
       const usedStage = await CrmRecord.findOne({
         organizationId,
         stage: { $in: protectedStageIds },
-        recordType: { $in: ["deal", null] },
         archivedAt: null,
       })
         .select("stage")
@@ -125,11 +123,10 @@ export class CrmRecordsService {
     return stage;
   }
 
-  async list(organizationId: string, recordType: "lead" | "deal" = "deal") {
+  async list(organizationId: string) {
     const records = await CrmRecord.find({
       organizationId,
       archivedAt: null,
-      recordType: recordType === "deal" ? { $in: ["deal", null] } : "lead",
     })
       .populate(
         "contactId",
@@ -150,7 +147,6 @@ export class CrmRecordsService {
     return records.map((record: any) => ({
       id: record._id.toString(),
       title: record.title,
-      recordType: record.recordType || "deal",
       labels: record.labels || [],
       sourceOrigin: record.sourceOrigin || "manual",
       sourceChannel: record.sourceChannel || "",
@@ -228,11 +224,9 @@ export class CrmRecordsService {
   async create(organizationId: string, input: CreateCrmRecordInput) {
     const orgId = new Types.ObjectId(organizationId);
     const pipelineStage = await this.getStage(organizationId, input.stage);
-    const recordType = input.recordType || "deal";
     const position = await CrmRecord.countDocuments({
       organizationId: orgId,
       stage: pipelineStage.id,
-      recordType: recordType === "deal" ? { $in: ["deal", null] } : "lead",
     });
     const customFields = input.customFields || {};
     const primaryContactId = input.primaryContactId || input.contactId;
@@ -280,7 +274,6 @@ export class CrmRecordsService {
       primaryContactId: contact?._id || null,
       accountId: account?._id || null,
       title: input.title,
-      recordType,
       labels: input.labels || [],
       sourceOrigin: input.sourceOrigin || "manual",
       sourceChannel: input.sourceChannel || "",
@@ -300,13 +293,6 @@ export class CrmRecordsService {
       customFields,
     });
 
-    if (contact && (input.recordType || "deal") === "deal") {
-      await this.syncContactLifecycle(
-        organizationId,
-        contact._id.toString(),
-        pipelineStage,
-      );
-    }
     return record;
   }
 
@@ -418,60 +404,14 @@ export class CrmRecordsService {
 
     const contactId = record.primaryContactId || record.contactId;
     if (contactId) {
-      await this.syncContactFromRecords(organizationId, contactId.toString());
       await this.syncContactNextFollowUp(organizationId, contactId.toString());
     }
-  }
-
-  async convertToDeal(organizationId: string, recordId: string) {
-    const orgId = new Types.ObjectId(organizationId);
-    const lead = await CrmRecord.findOne({
-      _id: recordId,
-      organizationId: orgId,
-      recordType: "lead",
-      archivedAt: null,
-    });
-    if (!lead) throw new Error("Lead not found");
-
-    const pipelineStage = await this.getStage(organizationId);
-    const position = await CrmRecord.countDocuments({
-      organizationId: orgId,
-      stage: pipelineStage.id,
-      recordType: { $in: ["deal", null] },
-      archivedAt: null,
-    });
-    lead.recordType = "deal";
-    lead.stage = pipelineStage.id;
-    lead.position = position;
-    lead.activities.unshift({
-      id: `activity-${Date.now()}`,
-      type: "status",
-      content: "Lead converted to deal",
-      category: "todo",
-      dueAt: null,
-      durationMinutes: 60,
-      completedAt: null,
-      createdAt: new Date(),
-    });
-    await lead.save();
-
-    const contactId = lead.primaryContactId || lead.contactId;
-    if (contactId) {
-      await this.syncContactLifecycle(
-        organizationId,
-        contactId.toString(),
-        pipelineStage,
-        lead._id.toString(),
-      );
-    }
-    return lead;
   }
 
   async updateStage(
     organizationId: string,
     recordId: string,
     stage: CrmRecordStage,
-    recordType: "lead" | "deal" = "deal",
   ) {
     const pipelineStage = await this.getStage(organizationId, stage);
     const existing = await CrmRecord.findOne({
@@ -503,14 +443,6 @@ export class CrmRecordsService {
     if (!record) throw new Error("CRM record not found");
 
     const contactId = record.primaryContactId || record.contactId;
-    if (contactId && recordType === "deal") {
-      await this.syncContactLifecycle(
-        organizationId,
-        contactId.toString(),
-        pipelineStage,
-        record._id.toString(),
-      );
-    }
     return record;
   }
 
@@ -662,7 +594,6 @@ export class CrmRecordsService {
     recordId: string,
     stage: CrmRecordStage,
     position: number,
-    recordType: "lead" | "deal" = "deal",
   ) {
     const pipelineStage = await this.getStage(organizationId, stage);
     const record = await CrmRecord.findOne({
@@ -675,7 +606,6 @@ export class CrmRecordsService {
       organizationId,
       stage: pipelineStage.id,
       _id: { $ne: record._id },
-      recordType: recordType === "deal" ? { $in: ["deal", null] } : "lead",
     }).sort({ position: 1, updatedAt: -1 });
     const targetPosition = Math.min(Math.max(position, 0), targetItems.length);
     targetItems.splice(targetPosition, 0, record);
@@ -713,64 +643,7 @@ export class CrmRecordsService {
     }
 
     const contactId = record.primaryContactId || record.contactId;
-    if (contactId && recordType === "deal") {
-      await this.syncContactLifecycle(
-        organizationId,
-        contactId.toString(),
-        pipelineStage,
-        record._id.toString(),
-      );
-    }
     return record;
-  }
-
-  private async syncContactLifecycle(
-    organizationId: string,
-    contactId: string,
-    stage: IPipelineStage,
-    currentRecordId?: string,
-  ) {
-    if (stage.type === "won") {
-      await Contact.updateOne(
-        { _id: contactId, organizationId },
-        { $set: { lifecycleStage: "customer", leadStatus: "converted" } },
-      );
-      return;
-    }
-
-    if (stage.type === "lost") {
-      const pipeline = await this.getPipeline(organizationId);
-      const closedStageIds = pipeline.stages
-        .filter((item) => item.type !== "open")
-        .map((item) => item.id);
-      const otherActive = await CrmRecord.exists({
-        organizationId,
-        $or: [{ contactId }, { primaryContactId: contactId }],
-        stage: { $nin: closedStageIds },
-        ...(currentRecordId ? { _id: { $ne: currentRecordId } } : {}),
-      });
-      if (!otherActive) {
-        await Contact.updateOne(
-          {
-            _id: contactId,
-            organizationId,
-            lifecycleStage: { $ne: "customer" },
-          },
-          {
-            $set: {
-              lifecycleStage: "lost",
-              leadStatus: "unqualified",
-            },
-          },
-        );
-      }
-      return;
-    }
-
-    await Contact.updateOne(
-      { _id: contactId, organizationId, lifecycleStage: { $ne: "customer" } },
-      { $set: { lifecycleStage: "record", leadStatus: "follow_up" } },
-    );
   }
 
   private async syncContactNextFollowUp(
@@ -822,47 +695,4 @@ export class CrmRecordsService {
     );
   }
 
-  private async syncContactFromRecords(
-    organizationId: string,
-    contactId: string,
-  ) {
-    const pipeline = await this.getPipeline(organizationId);
-    const records = await CrmRecord.find({
-      organizationId,
-      $or: [{ contactId }, { primaryContactId: contactId }],
-    })
-      .select("stage")
-      .lean();
-    const stageTypes = records.map(
-      (item) =>
-        pipeline.stages.find((stage) => stage.id === item.stage)?.type ||
-        "open",
-    );
-
-    if (stageTypes.includes("won")) {
-      await Contact.updateOne(
-        { _id: contactId, organizationId },
-        { $set: { lifecycleStage: "customer", leadStatus: "converted" } },
-      );
-      return;
-    }
-    if (stageTypes.includes("open")) {
-      await Contact.updateOne(
-        { _id: contactId, organizationId, lifecycleStage: { $ne: "customer" } },
-        { $set: { lifecycleStage: "record", leadStatus: "follow_up" } },
-      );
-      return;
-    }
-    if (stageTypes.includes("lost")) {
-      await Contact.updateOne(
-        { _id: contactId, organizationId, lifecycleStage: { $ne: "customer" } },
-        { $set: { lifecycleStage: "lost", leadStatus: "unqualified" } },
-      );
-      return;
-    }
-    await Contact.updateOne(
-      { _id: contactId, organizationId, lifecycleStage: "record" },
-      { $set: { lifecycleStage: "qualified", leadStatus: "follow_up" } },
-    );
-  }
 }

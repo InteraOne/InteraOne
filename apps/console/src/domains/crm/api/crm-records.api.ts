@@ -10,7 +10,7 @@ import type {
 } from "../types/types";
 
 interface CrmRecordsResponse {
-  data: { deals?: CrmRecord[]; leads?: CrmRecord[] };
+  data: { deals?: CrmRecord[] };
 }
 
 interface PipelineResponse {
@@ -22,13 +22,9 @@ interface ActivityResponse {
 }
 
 export const crmRecordsApi = {
-  async list(recordType: "lead" | "deal" = "deal"): Promise<CrmRecord[]> {
-    const response = await apiClient.get<CrmRecordsResponse>(
-      recordType === "lead" ? "/leads" : "/deals",
-    );
-    return recordType === "lead"
-      ? response.data?.leads || []
-      : response.data?.deals || [];
+  async list(): Promise<CrmRecord[]> {
+    const response = await apiClient.get<CrmRecordsResponse>("/deals");
+    return response.data?.deals || [];
   },
 
   async getPipeline(): Promise<SalesPipeline> {
@@ -45,80 +41,39 @@ export const crmRecordsApi = {
   },
 
   async create(payload: CreateCrmRecordPayload): Promise<{ _id: string }> {
-    const { recordType = "deal", ...recordPayload } = payload;
-    const response = await apiClient.post<{
-      data: { deal?: { _id: string }; lead?: { _id: string } };
-    }>(recordType === "lead" ? "/leads" : "/deals", recordPayload);
-    return (recordType === "lead" ? response.data.lead : response.data.deal)!;
-  },
-
-  async update(
-    id: string,
-    payload: UpdateCrmRecordPayload,
-    recordType: "lead" | "deal" = "deal",
-  ): Promise<void> {
-    await apiClient.patch(
-      `/${recordType === "lead" ? "leads" : "deals"}/${id}`,
+    const response = await apiClient.post<{ data: { deal: { _id: string } } }>(
+      "/deals",
       payload,
     );
+    return response.data.deal;
   },
 
-  async remove(
-    id: string,
-    recordType: "lead" | "deal" = "deal",
-  ): Promise<void> {
-    await apiClient.delete(
-      `/${recordType === "lead" ? "leads" : "deals"}/${id}`,
-    );
+  async update(id: string, payload: UpdateCrmRecordPayload): Promise<void> {
+    await apiClient.patch(`/deals/${id}`, payload);
   },
 
-  async convertLead(id: string): Promise<void> {
-    await apiClient.post(`/leads/${id}/convert-to-deal`);
+  async remove(id: string): Promise<void> {
+    await apiClient.delete(`/deals/${id}`);
   },
 
-  async updateStage(
-    id: string,
-    stage: CrmRecordStage,
-    recordType: "lead" | "deal" = "deal",
-  ): Promise<void> {
-    await apiClient.patch(
-      `/${recordType === "lead" ? "leads" : "deals"}/${id}/stage`,
-      { stage },
-    );
+  async updateStage(id: string, stage: CrmRecordStage): Promise<void> {
+    await apiClient.patch(`/deals/${id}/stage`, { stage });
   },
 
-  async updateColor(
-    id: string,
-    color: CrmRecordColor,
-    recordType: "lead" | "deal" = "deal",
-  ): Promise<void> {
-    await apiClient.patch(
-      `/${recordType === "lead" ? "leads" : "deals"}/${id}/color`,
-      { color },
-    );
+  async updateColor(id: string, color: CrmRecordColor): Promise<void> {
+    await apiClient.patch(`/deals/${id}/color`, { color });
   },
 
   async move(
     id: string,
     stage: CrmRecordStage,
     position: number,
-    recordType: "lead" | "deal" = "deal",
   ): Promise<void> {
-    await apiClient.patch(
-      `/${recordType === "lead" ? "leads" : "deals"}/${id}/move`,
-      { stage, position },
-    );
+    await apiClient.patch(`/deals/${id}/move`, { stage, position });
   },
 
-  async updateNextAction(
-    id: string,
-    nextAction: string,
-    recordType: "lead" | "deal" = "deal",
-  ): Promise<void> {
-    await apiClient.patch(
-      `/${recordType === "lead" ? "leads" : "deals"}/${id}/next-action`,
-      { nextAction },
-    );
+  async updateNextAction(id: string, nextAction: string): Promise<void> {
+    await apiClient.patch(`/deals/${id}/next-action`, { nextAction });
   },
 
   async addActivity(
@@ -128,10 +83,9 @@ export const crmRecordsApi = {
     category?: "todo" | "email" | "call" | "meeting" | "document",
     customFields?: Record<string, unknown>,
     durationMinutes?: number,
-    recordType: "lead" | "deal" = "deal",
   ): Promise<CrmRecord["activities"][number]> {
     const response = await apiClient.post<ActivityResponse>(
-      `/${recordType === "lead" ? "leads" : "deals"}/${id}/activities`,
+      `/deals/${id}/activities`,
       {
         content,
         dueAt,
@@ -143,25 +97,12 @@ export const crmRecordsApi = {
     return response.data.activity;
   },
 
-  async updatePriority(
-    id: string,
-    priority: 1 | 2 | 3,
-    recordType: "lead" | "deal" = "deal",
-  ): Promise<void> {
-    await apiClient.patch(
-      `/${recordType === "lead" ? "leads" : "deals"}/${id}/priority`,
-      { priority },
-    );
+  async updatePriority(id: string, priority: 1 | 2 | 3): Promise<void> {
+    await apiClient.patch(`/deals/${id}/priority`, { priority });
   },
 
-  async completeActivity(
-    id: string,
-    activityId: string,
-    recordType: "lead" | "deal" = "deal",
-  ): Promise<void> {
-    await apiClient.patch(
-      `/${recordType === "lead" ? "leads" : "deals"}/${id}/activities/${activityId}/complete`,
-    );
+  async completeActivity(id: string, activityId: string): Promise<void> {
+    await apiClient.patch(`/deals/${id}/activities/${activityId}/complete`);
   },
 
   async updateActivity(
@@ -174,38 +115,24 @@ export const crmRecordsApi = {
       category?: "todo" | "email" | "call" | "meeting" | "document";
       customFields?: Record<string, unknown>;
     },
-    recordType: "lead" | "deal" = "deal",
   ): Promise<void> {
     await apiClient.patch(
-      `/${recordType === "lead" ? "leads" : "deals"}/${id}/activities/${encodeURIComponent(activityId)}`,
+      `/deals/${id}/activities/${encodeURIComponent(activityId)}`,
       payload,
     );
   },
 
-  async deleteActivity(
-    id: string,
-    activityId: string,
-    recordType: "lead" | "deal" = "deal",
-  ): Promise<void> {
+  async deleteActivity(id: string, activityId: string): Promise<void> {
     await apiClient.delete(
-      `/${recordType === "lead" ? "leads" : "deals"}/${id}/activities/${encodeURIComponent(activityId)}`,
+      `/deals/${id}/activities/${encodeURIComponent(activityId)}`,
     );
   },
 
-  async updateNote(
-    id: string,
-    activityId: string,
-    content: string,
-    recordType: "lead" | "deal" = "deal",
-  ) {
-    return this.updateActivity(id, activityId, { content }, recordType);
+  async updateNote(id: string, activityId: string, content: string) {
+    return this.updateActivity(id, activityId, { content });
   },
 
-  async deleteNote(
-    id: string,
-    activityId: string,
-    recordType: "lead" | "deal" = "deal",
-  ) {
-    return this.deleteActivity(id, activityId, recordType);
+  async deleteNote(id: string, activityId: string) {
+    return this.deleteActivity(id, activityId);
   },
 };

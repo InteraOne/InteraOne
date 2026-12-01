@@ -10,8 +10,8 @@ const getOrgId = (req: Request) =>
 export class CrmRecordsController {
   constructor(
     private readonly service: ScopedCrmRecordsService,
-    private readonly singular: "Lead" | "Deal",
-    private readonly responseKey: "leads" | "deals",
+    private readonly singular: "Deal",
+    private readonly responseKey: "deals",
   ) {}
 
   private fail(res: Response, error: unknown, fallback: string) {

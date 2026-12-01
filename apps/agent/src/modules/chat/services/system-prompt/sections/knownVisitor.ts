@@ -10,7 +10,8 @@ export function buildKnownVisitorSection(
 
     if (knownLines.length === 0) return "";
 
-    return `\n<known_visitor>\nVisitor already provided: ${knownLines.join(
-        ", "
-    )}. Reuse for tickets, don't ask again.\n</known_visitor>`;
+    return `<known_visitor>
+Visitor already provided: ${knownLines.join(", ")}.
+Reuse for tickets; do not ask again.
+</known_visitor>`;
 }

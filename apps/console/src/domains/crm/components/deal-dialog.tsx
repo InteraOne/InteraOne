@@ -127,9 +127,6 @@ export function DealDialog({
         new Set([
           "Customer",
           "VIP",
-          "Warm lead",
-          "Hot lead",
-          "Cold lead",
           ...(accountsData?.accounts || []).flatMap((account) => [
             ...(account.labels || []),
             ...(account.tags || []),

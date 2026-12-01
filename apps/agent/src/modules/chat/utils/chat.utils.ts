@@ -44,8 +44,12 @@ export function shouldSkipConversation(
  * Extract a clean 6-digit numeric OTP code if present.
  */
 export function exactOtpCode(content: string): string | null {
-  const normalized = content.trim().replace(/\s/g, "");
-  return /^\d{6}$/.test(normalized) ? normalized : null;
+  const submitted = content.split("[PAGE_CONTEXT]", 1)[0]
+    .replace(/(?:\\[nr]|\s)+$/g, "").trim();
+  const normalized = submitted.replace(/\s/g, "");
+  if (/^\d{6}$/.test(normalized)) return normalized;
+  const labeled = submitted.match(/^(?:code|otp|verification code):\s*(\d{6})$/i);
+  return labeled?.[1] || null;
 }
 
 /**

@@ -50,9 +50,6 @@ import { LabelPicker } from "@/shared/components/label-editor";
 const DEFAULT_ORGANIZATION_LABELS = [
   "Customer",
   "VIP",
-  "Warm lead",
-  "Hot lead",
-  "Cold lead",
 ];
 
 const emptyForm = {

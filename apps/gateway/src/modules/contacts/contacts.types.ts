@@ -1,11 +1,15 @@
 export interface ListContactsOptions {
+  contactId?: string;
   search?: string;
   page?: number;
   limit?: number;
   lifecycleStage?: string;
-  leadStatus?: string;
   acquisitionSource?: string;
   ownerId?: string;
+  organization?: string;
+  customFieldKey?: string;
+  customFieldValue?: string;
+  interactionRange?: "7d" | "30d" | "90d" | "never";
   followUp?: "overdue" | "upcoming";
   tags?: string[];
   activityRange?: "24h" | "7d" | "30d" | "90d";
@@ -23,7 +27,6 @@ export interface ContactWriteInput {
   accountId?: string | null;
   tags?: string[];
   lifecycleStage?: string;
-  leadStatus?: string;
   ownerId?: string | null;
   acquisitionSource?: string;
   preferredChannel?: string | null;
