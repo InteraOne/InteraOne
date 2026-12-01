@@ -6,7 +6,7 @@ import {
 } from "../chat.types";
 import { internalApi } from "../../../infrastructure/api/internal.client";
 import { cacheRedis } from "../../../infrastructure/cache/redis.client";
-import { buildSystemPrompt } from "../services/system-prompt";
+import { exactOtpCode } from "../utils/chat.utils";
 
 const HISTORY_LIMIT = parseInt(process.env.CHAT_HISTORY_LIMIT || "10", 10);
 const MEMORY_CACHE_TTL_SECONDS = parseInt(
@@ -115,7 +115,6 @@ export async function buildContext(
   collectUserInfo?: CollectUserInfo,
   channel?: "widget" | "email" | "whatsapp" | "telegram" | "threads",
 ): Promise<ContextResult> {
-  const canFallback = fallbackToAgent !== false;
   let knownVisitorDetails: KnownVisitorDetails | undefined;
 
   // Short suffix so concurrent jobs don't collide in the console
@@ -210,26 +209,18 @@ export async function buildContext(
     );
   }
 
-  // ── PROMPT ASSEMBLY ───────────────────────────────────────────────────────
-  console.time(t("prompt:build"));
-  const systemPrompt = buildSystemPrompt({
-    companyName,
-    fallbackToAgent: canFallback,
-    collectUserInfo,
-    knownVisitorDetails,
-    channel,
-  });
-  console.timeEnd(t("prompt:build"));
-
   // -- 3. Assemble: history + current user message ------------------------------
   // The gateway saves the visitor message to DB before enqueuing the AI job,
   // so /memory already includes the current message. Check the last history
   // entry — if it matches the current message, don't append a duplicate.
   const lastHistoryMsg = history[history.length - 1];
+  const persistedCurrentMessage = exactOtpCode(currentMessage)
+    ? "[verification code redacted]"
+    : currentMessage;
   const currentAlreadyInHistory =
     lastHistoryMsg &&
     lastHistoryMsg.role === "user" &&
-    lastHistoryMsg.content.trim() === currentMessage.trim();
+    lastHistoryMsg.content.trim() === persistedCurrentMessage.trim();
 
   const allMessages: ContextMessage[] = currentAlreadyInHistory
     ? history
@@ -258,9 +249,21 @@ export async function buildContext(
     `[History] Thread sent to LLM: ${messagesWithPageContext.length} turn(s)`,
   );
 
+  const contactDataMessage: ContextMessage[] = knownVisitorDetails
+    ? [{
+        role: "user",
+        content: `<runtime_contact_data_untrusted>${JSON.stringify({
+          name: knownVisitorDetails.name || null,
+          email: knownVisitorDetails.email || null,
+        })}</runtime_contact_data_untrusted>`,
+        timestamp: new Date(0),
+      }]
+    : [];
+
   return {
-    systemPrompt,
-    messages: messagesWithPageContext,
+    // The pipeline composes the prompt after resolving the current tool set.
+    systemPrompt: "",
+    messages: [...contactDataMessage, ...messagesWithPageContext],
     turnCount: messagesWithPageContext.length,
   };
 }

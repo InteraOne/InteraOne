@@ -37,7 +37,6 @@ export interface SalesPipeline {
 export interface CrmRecord {
   id: string;
   title: string;
-  recordType: "lead" | "deal";
   labels: string[];
   sourceOrigin: string;
   sourceChannel: string;
@@ -116,7 +115,6 @@ export interface CreateCrmRecordPayload {
   primaryContactId?: string | null;
   accountId?: string | null;
   title: string;
-  recordType?: "lead" | "deal";
   labels?: string[];
   sourceOrigin?: string;
   sourceChannel?: string;

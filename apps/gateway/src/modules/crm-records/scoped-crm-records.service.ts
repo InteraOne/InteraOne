@@ -5,36 +5,24 @@ import {
   type UpdateCrmRecordInput,
 } from "./crm-records.service";
 
-export type CrmRecordType = "lead" | "deal";
-
 export abstract class ScopedCrmRecordsService extends CrmRecordsService {
-  protected constructor(readonly recordType: CrmRecordType) {
-    super();
-  }
-
-  private async assertRecordType(organizationId: string, recordId: string) {
+  private async assertDeal(organizationId: string, recordId: string) {
     const record = await CrmRecord.exists({
       _id: recordId,
       organizationId,
       archivedAt: null,
-      recordType: this.recordType === "deal" ? { $in: ["deal", null] } : "lead",
     });
     if (!record) {
-      throw new Error(
-        `${this.recordType === "lead" ? "Lead" : "Deal"} not found`,
-      );
+      throw new Error("Deal not found");
     }
   }
 
   listRecords(organizationId: string) {
-    return super.list(organizationId, this.recordType);
+    return super.list(organizationId);
   }
 
   createRecord(organizationId: string, input: CreateCrmRecordInput) {
-    return super.create(organizationId, {
-      ...input,
-      recordType: this.recordType,
-    });
+    return super.create(organizationId, input);
   }
 
   async updateRecord(
@@ -42,12 +30,12 @@ export abstract class ScopedCrmRecordsService extends CrmRecordsService {
     recordId: string,
     input: UpdateCrmRecordInput,
   ) {
-    await this.assertRecordType(organizationId, recordId);
+    await this.assertDeal(organizationId, recordId);
     return super.update(organizationId, recordId, input);
   }
 
   async removeRecord(organizationId: string, recordId: string) {
-    await this.assertRecordType(organizationId, recordId);
+    await this.assertDeal(organizationId, recordId);
     return super.remove(organizationId, recordId);
   }
 
@@ -56,8 +44,8 @@ export abstract class ScopedCrmRecordsService extends CrmRecordsService {
     recordId: string,
     stage: CrmRecordStage,
   ) {
-    await this.assertRecordType(organizationId, recordId);
-    return super.updateStage(organizationId, recordId, stage, this.recordType);
+    await this.assertDeal(organizationId, recordId);
+    return super.updateStage(organizationId, recordId, stage);
   }
 
   async updateRecordColor(
@@ -65,7 +53,7 @@ export abstract class ScopedCrmRecordsService extends CrmRecordsService {
     recordId: string,
     color: Parameters<CrmRecordsService["updateColor"]>[2],
   ) {
-    await this.assertRecordType(organizationId, recordId);
+    await this.assertDeal(organizationId, recordId);
     return super.updateColor(organizationId, recordId, color);
   }
 
@@ -74,7 +62,7 @@ export abstract class ScopedCrmRecordsService extends CrmRecordsService {
     recordId: string,
     priority: 1 | 2 | 3,
   ) {
-    await this.assertRecordType(organizationId, recordId);
+    await this.assertDeal(organizationId, recordId);
     return super.updatePriority(organizationId, recordId, priority);
   }
 
@@ -83,7 +71,7 @@ export abstract class ScopedCrmRecordsService extends CrmRecordsService {
     recordId: string,
     nextAction: string,
   ) {
-    await this.assertRecordType(organizationId, recordId);
+    await this.assertDeal(organizationId, recordId);
     return super.updateNextAction(organizationId, recordId, nextAction);
   }
 
@@ -93,14 +81,8 @@ export abstract class ScopedCrmRecordsService extends CrmRecordsService {
     stage: CrmRecordStage,
     position: number,
   ) {
-    await this.assertRecordType(organizationId, recordId);
-    return super.move(
-      organizationId,
-      recordId,
-      stage,
-      position,
-      this.recordType,
-    );
+    await this.assertDeal(organizationId, recordId);
+    return super.move(organizationId, recordId, stage, position);
   }
 
   async addRecordActivity(
@@ -112,7 +94,7 @@ export abstract class ScopedCrmRecordsService extends CrmRecordsService {
     customFields?: Record<string, unknown>,
     durationMinutes?: number,
   ) {
-    await this.assertRecordType(organizationId, recordId);
+    await this.assertDeal(organizationId, recordId);
     return super.addActivity(
       organizationId,
       recordId,
@@ -129,7 +111,7 @@ export abstract class ScopedCrmRecordsService extends CrmRecordsService {
     recordId: string,
     activityId: string,
   ) {
-    await this.assertRecordType(organizationId, recordId);
+    await this.assertDeal(organizationId, recordId);
     return super.completeActivity(organizationId, recordId, activityId);
   }
 
@@ -139,7 +121,7 @@ export abstract class ScopedCrmRecordsService extends CrmRecordsService {
     activityId: string,
     input: Parameters<CrmRecordsService["updateActivity"]>[3],
   ) {
-    await this.assertRecordType(organizationId, recordId);
+    await this.assertDeal(organizationId, recordId);
     return super.updateActivity(organizationId, recordId, activityId, input);
   }
 
@@ -148,7 +130,7 @@ export abstract class ScopedCrmRecordsService extends CrmRecordsService {
     recordId: string,
     activityId: string,
   ) {
-    await this.assertRecordType(organizationId, recordId);
+    await this.assertDeal(organizationId, recordId);
     return super.deleteActivity(organizationId, recordId, activityId);
   }
 }

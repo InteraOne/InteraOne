@@ -20,7 +20,7 @@ import {
 } from "@/shared/ui/select";
 import { Building2, User, Loader2, Edit2, Plus, X } from "lucide-react";
 import { toast } from "sonner";
-import { useContactOwners, useUpdateContact } from "../hooks/use-contacts";
+import { useContactOwners, useContactTags, useContactFieldDefinitions, useUpdateContact } from "../hooks/use-contacts";
 import { useUpdateContactAssociation } from "@/domains/conversation/hooks";
 import {
   useAccounts,
@@ -30,11 +30,11 @@ import { accountsApi } from "@/domains/accounts/api/accounts.api";
 import type {
   ContactAcquisitionSource,
   ContactChannel,
-  ContactLeadStatus,
   ContactLifecycleStage,
   ContactMethod,
   ContactMethodType,
   ContactWritePayload,
+  ContactFieldDefinition,
 } from "../types/types";
 import { InlineCustomFields } from "@/domains/crm/components/inline-custom-fields";
 import { LabelPicker } from "@/shared/components/label-editor";
@@ -64,7 +64,6 @@ interface ContactFormProps {
     accountId?: string | null;
     tags?: string[];
     lifecycleStage?: ContactLifecycleStage;
-    leadStatus?: ContactLeadStatus;
     ownerId?: string | null;
     acquisitionSource?: ContactAcquisitionSource;
     preferredChannel?: ContactChannel | null;
@@ -74,6 +73,7 @@ interface ContactFormProps {
   onSubmit: (payload: ContactFormPayload) => void | Promise<void>;
   onCancel: () => void;
   tagOptions: string[];
+  fieldDefinitions?: ContactFieldDefinition[];
   loading?: boolean;
   ownerOptions?: Array<{ id: string; name: string }>;
 }
@@ -84,6 +84,7 @@ export function ContactForm({
   onSubmit,
   onCancel,
   tagOptions,
+  fieldDefinitions = [],
   loading = false,
   ownerOptions = [],
 }: ContactFormProps) {
@@ -111,9 +112,6 @@ export function ContactForm({
   const [tags, setTags] = useState<string[]>(initialValues?.tags || []);
   const [lifecycleStage, setLifecycleStage] = useState<ContactLifecycleStage>(
     initialValues?.lifecycleStage || "new",
-  );
-  const [leadStatus, setLeadStatus] = useState<ContactLeadStatus>(
-    initialValues?.leadStatus || "needs_review",
   );
   const [ownerId, setOwnerId] = useState(initialValues?.ownerId || "");
   const [acquisitionSource, setAcquisitionSource] =
@@ -197,14 +195,16 @@ export function ContactForm({
       accountId: resolvedAccountId || null,
       tags: Array.from(new Set(tags)),
       lifecycleStage,
-      leadStatus,
       ownerId: ownerId || null,
       acquisitionSource,
       preferredChannel: preferredChannel || null,
       nextFollowUpAt: nextFollowUpAt
         ? new Date(nextFollowUpAt).toISOString()
         : null,
-      customFields,
+      customFields: {
+        ...customFields,
+        ...Object.fromEntries(fieldDefinitions.filter((field) => field.type === "boolean" && customFields[field.key] === undefined).map((field) => [field.key, false])),
+      },
     });
   };
 
@@ -602,40 +602,9 @@ export function ContactForm({
                   <SelectContent>
                     {[
                       ["new", "New"],
-                      ["qualified", "Qualified"],
-                      ["opportunity", "Opportunity"],
+                      ["prospect", "Prospect"],
                       ["customer", "Customer"],
-                      ["inactive", "Inactive"],
-                      ["lost", "Lost"],
-                    ].map(([value, label]) => (
-                      <SelectItem key={value} value={value}>
-                        {label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            ),
-            leadStatus: (field) => (
-              <div className="grid gap-2">
-                <Label>{field.label}</Label>
-                <Select
-                  value={leadStatus}
-                  onValueChange={(value) =>
-                    setLeadStatus(value as ContactLeadStatus)
-                  }
-                  disabled={loading}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {[
-                      ["needs_review", "Needs review"],
-                      ["contacted", "Contacted"],
-                      ["follow_up", "Follow-up"],
-                      ["converted", "Converted"],
-                      ["unqualified", "Unqualified"],
+                      ["churned", "Churned"],
                     ].map(([value, label]) => (
                       <SelectItem key={value} value={value}>
                         {label}
@@ -772,6 +741,50 @@ export function ContactForm({
         />
       )}
 
+      {fieldDefinitions.length > 0 && (
+        <section className="space-y-3 border-t border-border px-1 pt-4">
+          <h3 className="text-sm font-semibold">Custom fields</h3>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {fieldDefinitions.map((field) => {
+              const value = customFields[field.key];
+              const setValue = (next: unknown) =>
+                setCustomFields((current) => ({ ...current, [field.key]: next }));
+              return (
+                <div key={field.key} className="grid gap-2">
+                  <Label htmlFor={`contact-field-${field.key}`}>
+                    {field.label}{field.required ? " *" : ""}
+                  </Label>
+                  {field.type === "select" ? (
+                    <Select value={String(value ?? "unset")} onValueChange={(next) => setValue(next === "unset" ? null : next)} disabled={loading}>
+                      <SelectTrigger id={`contact-field-${field.key}`}><SelectValue placeholder="Select value" /></SelectTrigger>
+                      <SelectContent>
+                        {!field.required && <SelectItem value="unset">Not set</SelectItem>}
+                        {field.options.map((option) => <SelectItem key={option} value={option}>{option}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  ) : field.type === "boolean" ? (
+                    <label className="flex h-9 items-center gap-2 rounded-md border border-input px-3 text-sm">
+                      <input id={`contact-field-${field.key}`} type="checkbox" checked={value === true} onChange={(event) => setValue(event.target.checked)} disabled={loading} />
+                      {value === true ? "Yes" : "No"}
+                    </label>
+                  ) : (
+                    <Input
+                      id={`contact-field-${field.key}`}
+                      type={field.type === "number" ? "number" : field.type === "date" ? "date" : "text"}
+                      value={value === null || value === undefined ? "" : String(value)}
+                      onChange={(event) => setValue(event.target.value === "" ? null : field.type === "number" ? Number(event.target.value) : event.target.value)}
+                      maxLength={field.type === "text" ? 500 : undefined}
+                      required={field.required}
+                      disabled={loading}
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       <DialogFooter
         className={`flex items-center gap-2 ${mode === "create" ? "border-t border-border bg-background px-6 py-4" : ""}`}
       >
@@ -809,7 +822,6 @@ interface ContactDialogProps {
     accountId?: string | null;
     tags?: string[];
     lifecycleStage?: ContactLifecycleStage;
-    leadStatus?: ContactLeadStatus;
     ownerId?: string | null;
     acquisitionSource?: ContactAcquisitionSource;
     preferredChannel?: ContactChannel | null;
@@ -844,8 +856,8 @@ export function ContactDialog({
   const updateContactMutation = useUpdateContact();
   const associateContactMutation = useUpdateContactAssociation();
   const { data: ownerOptions = [] } = useContactOwners();
-
-  const TAG_OPTIONS = ["VIP", "Enterprise", "Trial", "Billing", "At Risk"];
+  const { data: tagOptions = [] } = useContactTags();
+  const { data: fieldDefinitions = [] } = useContactFieldDefinitions();
 
   const handleFormSubmit = async (payload: ContactFormPayload) => {
     if (mode === "create") {
@@ -964,7 +976,7 @@ export function ContactDialog({
       <DialogContent
         className={
           mode === "create"
-            ? "max-h-[90vh] gap-0 overflow-hidden rounded-2xl border-border/70 p-0 sm:max-w-5xl"
+            ? "max-h-[90vh] gap-0 overflow-y-auto rounded-2xl border-border/70 p-0 sm:max-w-5xl"
             : "max-h-[90vh] overflow-x-hidden overflow-y-auto sm:max-w-180"
         }
       >
@@ -990,7 +1002,8 @@ export function ContactDialog({
           initialValues={contact}
           onSubmit={handleFormSubmit}
           onCancel={() => setOpen(false)}
-          tagOptions={TAG_OPTIONS}
+          tagOptions={tagOptions}
+          fieldDefinitions={contactId === "temp-contact" ? [] : fieldDefinitions}
           loading={loading}
           ownerOptions={ownerOptions}
         />

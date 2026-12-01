@@ -85,8 +85,8 @@ export class UpdateContactProfileTool implements Tool {
         ? args.topics.map((topic) => String(topic || "").trim()).filter(Boolean)
         : [];
 
-      if (!name && !email && !phone && !company && tags.length === 0 && !note && !sentiment && !summary && topics.length === 0) {
-        throw new Error("At least one contact field is required");
+      if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        throw new Error("A valid name and email are required to save a contact profile");
       }
 
       const organizationId =

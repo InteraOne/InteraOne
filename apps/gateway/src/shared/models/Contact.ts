@@ -11,17 +11,9 @@ export type ContactSource =
 export type ContactSentiment = "positive" | "neutral" | "negative";
 export type ContactLifecycleStage =
   | "new"
-  | "qualified"
-  | "opportunity"
+  | "prospect"
   | "customer"
-  | "inactive"
-  | "lost";
-export type ContactLeadStatus =
-  | "needs_review"
-  | "contacted"
-  | "follow_up"
-  | "converted"
-  | "unqualified";
+  | "churned";
 export type ContactChannel =
   | "widget"
   | "email"
@@ -95,9 +87,9 @@ export interface IContact extends Document {
   phones: IContactMethod[];
   company?: string;
   tags: string[];
+  aiTags?: string[];
   source: ContactSource;
   lifecycleStage: ContactLifecycleStage;
-  leadStatus: ContactLeadStatus;
   ownerId?: Types.ObjectId | null;
   acquisitionSource: ContactAcquisitionSource;
   preferredChannel?: ContactChannel | null;
@@ -177,6 +169,7 @@ const contactSchema = new Schema<IContact>(
     },
     company: { type: String, trim: true, maxlength: 160 },
     tags: [{ type: String, trim: true, maxlength: 40 }],
+    aiTags: [{ type: String, trim: true, maxlength: 40 }],
     source: {
       type: String,
       enum: ["ai", "widget", "agent", "owner", "admin", "integration"],
@@ -184,19 +177,8 @@ const contactSchema = new Schema<IContact>(
     },
     lifecycleStage: {
       type: String,
-      enum: ["new", "qualified", "opportunity", "customer", "inactive", "lost"],
+      enum: ["new", "prospect", "customer", "churned"],
       default: "new",
-    },
-    leadStatus: {
-      type: String,
-      enum: [
-        "needs_review",
-        "contacted",
-        "follow_up",
-        "converted",
-        "unqualified",
-      ],
-      default: "needs_review",
     },
     ownerId: { type: Schema.Types.ObjectId, ref: "User", default: null },
     acquisitionSource: {
@@ -297,7 +279,8 @@ contactSchema.index(
   { unique: true, sparse: true },
 );
 contactSchema.index({ organizationId: 1, lastActivityAt: -1 });
-contactSchema.index({ organizationId: 1, lifecycleStage: 1, leadStatus: 1 });
+contactSchema.index({ organizationId: 1, lifecycleStage: 1 });
+contactSchema.index({ organizationId: 1, tags: 1 });
 contactSchema.index({ organizationId: 1, ownerId: 1, nextFollowUpAt: 1 });
 contactSchema.index({ organizationId: 1, accountId: 1 });
 

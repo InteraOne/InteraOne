@@ -3,7 +3,6 @@ import { accountsSchema } from "@modules/accounts/accounts.schema";
 import { customActionsSchema } from "@modules/custom-actions/custom-actions.schema";
 import { dealsSchema } from "@modules/deals/deals.schema";
 import { integrationsSchema } from "@modules/integrations/integrations.schema";
-import { leadsSchema } from "@modules/leads/leads.schema";
 
 interface Operation {
   method: string;
@@ -80,25 +79,7 @@ const groups: Array<{ tag: string; prefixes: string[]; role: string; operations:
       { method: "delete", path: "/connections/{connectionId}", summary: "Disconnect integration", params: integrationsSchema.connectionParams },
     ],
   },
-  {
-    tag: "Leads", prefixes: ["/leads"], role: "agent",
-    operations: [
-      { method: "get", path: "", summary: "List leads" },
-      { method: "post", path: "", summary: "Create lead", body: leadsSchema.create, status: 201 },
-      { method: "post", path: "/{id}/convert-to-deal", summary: "Convert To Deal" },
-      { method: "patch", path: "/{id}", summary: "Update lead", body: leadsSchema.update },
-      { method: "delete", path: "/{id}", summary: "Delete lead" },
-      { method: "patch", path: "/{id}/stage", summary: "Update Stage", body: leadsSchema.updateStage },
-      { method: "patch", path: "/{id}/color", summary: "Update Color", body: leadsSchema.updateColor },
-      { method: "patch", path: "/{id}/priority", summary: "Update Priority", body: leadsSchema.updatePriority },
-      { method: "patch", path: "/{id}/move", summary: "Move", body: leadsSchema.move },
-      { method: "patch", path: "/{id}/next-action", summary: "Update Next Action", body: leadsSchema.updateNextAction },
-      { method: "post", path: "/{id}/activities", summary: "Add Activity", body: leadsSchema.addActivity, status: 201 },
-      { method: "patch", path: "/{id}/activities/{activityId}/complete", summary: "Complete Activity" },
-      { method: "patch", path: "/{id}/activities/{activityId}", summary: "Update Activity", body: leadsSchema.updateActivity },
-      { method: "delete", path: "/{id}/activities/{activityId}", summary: "Delete Activity" },
-    ],
-  },
+
 ];
 
 interface JoiDescription {

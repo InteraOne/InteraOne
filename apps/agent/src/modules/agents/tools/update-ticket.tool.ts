@@ -48,9 +48,9 @@ export class UpdateTicketTool implements Tool {
 
       const organizationId =
         (typeof args.organizationId === "string" ? args.organizationId : "") || context?.organizationId || "";
-      if (!organizationId) return { status: "error", message: "organizationId is required" };
+      if (!organizationId || !context?.conversationId) return { status: "error", message: "organizationId and conversationId are required" };
 
-      const payload: Record<string, unknown> = { organizationId };
+      const payload: Record<string, unknown> = { organizationId, conversationId: context.conversationId };
       if (typeof args.title === "string") payload.title = args.title.trim();
       if (typeof args.description === "string") payload.description = args.description.trim();
       if (typeof args.priority === "string") payload.priority = args.priority;

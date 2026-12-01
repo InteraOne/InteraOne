@@ -4,6 +4,7 @@ import { AuthenticatedRequest } from "@shared/security/middleware";
 import { TicketsService } from "./tickets.service";
 import { ChannelService } from "../channels/channels.service";
 import { User } from "@shared/models";
+import { authorizedAiTicketId } from "@shared/security/ai-identity";
 
 const service = new TicketsService();
 
@@ -100,27 +101,36 @@ export const aiCreateTicket = asyncHandler(async (req: Request, res: Response) =
 });
 
 export const aiUpdateTicket = asyncHandler(async (req: Request, res: Response) => {
-  const { organizationId, ...rest } = req.body;
-  const ticket = await service.updateTicket(organizationId, param(req, "ticketId"), rest);
+  const { organizationId, conversationId, ...rest } = req.body;
+  const authorizedId = await authorizedAiTicketId(organizationId, conversationId, param(req, "ticketId"));
+  if (!authorizedId)
+    return sendError(res, 404, "Ticket not found");
+  const ticket = await service.updateTicket(organizationId, authorizedId, rest);
   if (!ticket) return sendError(res, 404, "Ticket not found");
   sendResponse(res, 200, true, "Ticket updated by AI", { ticket });
 });
 
 export const aiGetTicketStatus = asyncHandler(async (req: Request, res: Response) => {
-  const { organizationId, ticketIdentifier } = req.query as Record<string, string>;
+  const { organizationId, conversationId, ticketIdentifier } = req.query as Record<string, string>;
 
-  if (!organizationId || !ticketIdentifier) {
-    return sendError(res, 400, "organizationId and ticketIdentifier are required");
+  if (!organizationId || !conversationId || !ticketIdentifier) {
+    return sendError(res, 400, "organizationId, conversationId and ticketIdentifier are required");
   }
+  const authorizedId = await authorizedAiTicketId(organizationId, conversationId, ticketIdentifier);
+  if (!authorizedId)
+    return sendError(res, 404, "No ticket found for that identifier");
 
-  const ticket = await service.getTicketStatus(organizationId, ticketIdentifier);
+  const ticket = await service.getTicketStatus(organizationId, authorizedId);
   if (!ticket) return sendError(res, 404, "No ticket found for that identifier");
   sendResponse(res, 200, true, "Ticket status fetched", { ticket });
 });
 
 export const aiCloseTicket = asyncHandler(async (req: Request, res: Response) => {
-  const { organizationId, resolutionNote } = req.body;
-  const ticket = await service.closeTicket(organizationId, param(req, "ticketId"), { resolutionNote });
+  const { organizationId, conversationId, resolutionNote } = req.body;
+  const authorizedId = await authorizedAiTicketId(organizationId, conversationId, param(req, "ticketId"));
+  if (!authorizedId)
+    return sendError(res, 404, "Ticket not found");
+  const ticket = await service.closeTicket(organizationId, authorizedId, { resolutionNote });
   if (!ticket) return sendError(res, 404, "Ticket not found");
   sendResponse(res, 200, true, "Ticket closed by AI", { ticket });
 });

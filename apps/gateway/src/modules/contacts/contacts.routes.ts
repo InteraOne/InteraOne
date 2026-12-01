@@ -91,6 +91,18 @@ router.post(
 router.use(authenticate);
 router.use(resolveOrganization);
 
+router.get("/tag-catalog", requireRole("agent"), ContactsController.listTags);
+router.get("/tag-catalog/ai-settings", requireRole("admin"), ContactsController.getAiTaggingSettings);
+router.patch("/tag-catalog/ai-settings", validateRequest(contactsSchema.aiTaggingLimits), requireRole("admin"), ContactsController.updateAiTaggingLimits);
+router.post("/tag-catalog", validateRequest(contactsSchema.createTag), requireRole("admin"), ContactsController.createTag);
+router.patch("/tag-catalog/:name", validateRequest(contactsSchema.renameTag), requireRole("admin"), ContactsController.renameTag);
+router.delete("/tag-catalog/:name", requireRole("admin"), ContactsController.deleteTag);
+
+router.get("/field-definitions", requireRole("agent"), ContactsController.listFields);
+router.post("/field-definitions", validateRequest(contactsSchema.createField), requireRole("admin"), ContactsController.createField);
+router.patch("/field-definitions/:key", validateRequest(contactsSchema.updateField), requireRole("admin"), ContactsController.updateField);
+router.delete("/field-definitions/:key", requireRole("admin"), ContactsController.deleteField);
+
 /**
  * @openapi
  * /contacts:
@@ -253,6 +265,8 @@ router.post(
   requireRole("agent"),
   ContactsController.resolveConflict,
 );
+
+router.get("/:id", requireRole("agent"), ContactsController.getContact);
 
 router.patch(
   "/:id",

@@ -2,6 +2,7 @@ import { Message, Conversation, Widget } from "@shared/models";
 import logger from "@shared/core/logger";
 import { aiQueue } from "@shared/infra/queue";
 import { redisClient } from "@shared/infra/redis";
+import { storedWidgetMessage } from "./widget-verification";
 
 export const handleWidgetMessage = ({ socket, io }: { socket: any; io: any }) => {
   socket.on(
@@ -29,7 +30,7 @@ export const handleWidgetMessage = ({ socket, io }: { socket: any; io: any }) =>
           organizationId: orgId,
           conversationId,
           senderId: socket.id,
-          content,
+          content: storedWidgetMessage(content),
           type,
           metadata: {
             source: "widget",

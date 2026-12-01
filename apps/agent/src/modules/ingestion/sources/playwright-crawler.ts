@@ -188,7 +188,7 @@ async function assertPublicHostname(hostname: string): Promise<void> {
   }
 }
 
-async function assertSafePublicUrl(urlString: string): Promise<URL> {
+export async function assertSafePublicUrl(urlString: string): Promise<URL> {
   const url = new URL(urlString);
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     throw new Error(`Unsupported URL protocol: ${url.protocol}`);

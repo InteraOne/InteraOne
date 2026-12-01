@@ -73,7 +73,6 @@ type OrganizationHistoryFilter =
   | "emails"
   | "files"
   | "documents"
-  | "leads"
   | "deals"
   | "changelog";
 
@@ -1128,7 +1127,6 @@ export function AccountDetailsPage() {
     { id: "emails", label: "Emails" },
     { id: "files", label: "Files" },
     { id: "documents", label: "Documents" },
-    { id: "leads", label: "Leads" },
     { id: "deals", label: "Deals" },
     { id: "changelog", label: "Changelog" },
   ];

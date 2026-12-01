@@ -33,7 +33,7 @@ export class SeekContactTool implements Tool {
     try {
       const organizationId =
         (typeof args.organizationId === "string" ? args.organizationId : "") || context?.organizationId || "";
-      if (!organizationId) return { status: "error", message: "organizationId is required" };
+      if (!organizationId || !context?.conversationId) return { status: "error", message: "organizationId and conversationId are required" };
 
       const email = typeof args.email === "string" ? args.email.trim() : undefined;
       const phone = typeof args.phone === "string" ? args.phone.trim() : undefined;
@@ -43,7 +43,7 @@ export class SeekContactTool implements Tool {
         return { status: "error", message: "At least one of email, phone, or name is required" };
       }
 
-      const params: Record<string, string> = { organizationId };
+      const params: Record<string, string> = { organizationId, conversationId: context.conversationId };
       if (email) params.email = email;
       else if (phone) params.phone = phone;
       else if (name) params.name = name;

@@ -25,7 +25,6 @@ const FIELD_META: Record<string, Partial<CrmFieldDefinition>> = {
   tags: { label: "Labels" },
   ownerId: { label: "Owner" },
   lifecycleStage: { label: "Lifecycle stage" },
-  leadStatus: { label: "Lead status" },
   acquisitionSource: { label: "Acquisition source" },
   preferredChannel: { label: "Preferred channel" },
   nextFollowUpAt: { label: "Next follow-up" },

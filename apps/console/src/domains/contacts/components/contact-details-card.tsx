@@ -234,7 +234,6 @@ export function ContactDetailsCard({
                       accountId: contact.account?.id || null,
                       tags: contact.tags,
                       lifecycleStage: contact.lifecycleStage,
-                      leadStatus: contact.leadStatus,
                       ownerId: contact.owner?.id || null,
                       acquisitionSource: contact.acquisitionSource,
                       preferredChannel: contact.preferredChannel,
@@ -253,12 +252,6 @@ export function ContactDetailsCard({
               <span className="text-muted-foreground">Lifecycle</span>
               <p className="mt-1 font-semibold capitalize">
                 {contact.lifecycleStage}
-              </p>
-            </div>
-            <div className="rounded-md border border-border bg-background p-2.5">
-              <span className="text-muted-foreground">Lead status</span>
-              <p className="mt-1 font-semibold capitalize">
-                {contact.leadStatus.replace("_", " ")}
               </p>
             </div>
             <div className="rounded-md border border-border bg-background p-2.5">

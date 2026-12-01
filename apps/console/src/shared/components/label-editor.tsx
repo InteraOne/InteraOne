@@ -3,6 +3,7 @@ import { Check, ChevronDown, Plus, Search } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
+import { contactLabelColorStorageKey } from "@/shared/lib/contact-label-storage";
 
 const LABEL_SWATCHES = [
   { id: "blue", dot: "bg-blue-200", badge: "bg-blue-50 text-blue-700" },
@@ -30,7 +31,7 @@ function labelBadgeClass(label: string) {
   let savedColors: Record<string, string> = {};
   try {
     savedColors = JSON.parse(
-      window.localStorage.getItem("contact-label-colors") || "{}",
+      window.localStorage.getItem(contactLabelColorStorageKey()) || "{}",
     );
   } catch {
     savedColors = {};
@@ -51,7 +52,8 @@ function labelBadgeClass(label: string) {
 export function LabelBadge({ label }: { label: string }) {
   return (
     <span
-      className={`rounded-sm px-2 py-0.5 text-[11px] font-medium ${labelBadgeClass(label)}`}
+      title={label}
+      className={`inline-block max-w-full truncate rounded-sm px-2 py-0.5 align-middle text-[11px] font-medium ${labelBadgeClass(label)}`}
     >
       {label}
     </span>
@@ -135,13 +137,13 @@ export function LabelEditor({
     let savedColors: Record<string, string> = {};
     try {
       savedColors = JSON.parse(
-        window.localStorage.getItem("contact-label-colors") || "{}",
+        window.localStorage.getItem(contactLabelColorStorageKey()) || "{}",
       );
     } catch {
       savedColors = {};
     }
     window.localStorage.setItem(
-      "contact-label-colors",
+      contactLabelColorStorageKey(),
       JSON.stringify({ ...savedColors, [label]: newLabelColor }),
     );
     updateSelected(Array.from(new Set([...selected, label])));

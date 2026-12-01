@@ -405,11 +405,20 @@ export const aiEscalate = asyncHandler(async (req: Request, res: Response) => {
     });
   }
 
+  // Enforce the contact gate at the trusted API boundary, including calls that
+  // bypass the model prompt or arrive from another internal client.
+  const savedContact = await Contact.findOne({
+    organizationId,
+    $or: [{ conversationId: conv._id }, { sessionId: conv.sessionId }],
+  }).select("name email").lean();
+  if (!savedContact?.name?.trim() || savedContact.name === "Anonymous User" ||
+      !savedContact.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(savedContact.email)) {
+    return sendError(res, 409, "A saved contact with a valid name and email is required before human escalation");
+  }
+
   let bodyText = "";
   if (conv && conv.channel === "email_channel") {
-    const contact = await Contact.findOne({ sessionId: conv.sessionId, organizationId }).lean();
-    const recipientName = contact?.name && contact.name !== "Anonymous User" ? contact.name : "there";
-    const recipientEmail = contact?.email || (conv.metadata as any)?.senderEmail || conv.sessionId?.replace("email-", "");
+    const recipientName = savedContact.name;
     const organization = await Organization.findById(organizationId).lean();
     const company = organization?.name || "Support";
 
@@ -417,7 +426,7 @@ export const aiEscalate = asyncHandler(async (req: Request, res: Response) => {
 
 I've saved your contact details so the right team member can follow up with you.
 
-Your inquiry has been noted and will be assigned to a member of our team. They'll be reaching out to you at ${recipientEmail} shortly.
+Your inquiry has been handed to our support team for review.
 
 If you want to continue talking with me, please create a new email instead of replying to this thread. This thread is now connected to a human agent who will continue the conversation; the AI assistant is only available on a new email thread.
 
@@ -520,7 +529,7 @@ the ${company} Team`;
     organizationId,
     conversationId,
     senderId: "support-team",
-    content: bodyText || "Our team will get back to you shortly.",
+    content: bodyText || "Your request has been handed to our support team for review.",
     type: "text",
     metadata: {
       senderName: "Support Team",

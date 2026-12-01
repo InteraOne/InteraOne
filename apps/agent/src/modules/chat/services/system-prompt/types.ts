@@ -8,6 +8,10 @@ export interface BuildSystemPromptOptions {
     collectUserInfo?: CollectUserInfo;
     knownVisitorDetails?: KnownVisitorDetails;
     channel?: Channel;
+    availableTools?: readonly string[];
+    hasComposio?: boolean;
+    hasCustomActions?: boolean;
+    verifiedEmail?: string | null;
 }
 
 /**

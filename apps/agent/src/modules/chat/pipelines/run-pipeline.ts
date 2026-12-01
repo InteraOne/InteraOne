@@ -18,14 +18,15 @@ import { executePreChecks } from "./gates.middleware";
 import {
   isComposioSessionTool,
 } from "../../agents/tools/composio-session.tools";
-import { composioSessionInstruction } from "../services/system-prompt/sections/composio";
-import { customActionsInstruction } from "../services/system-prompt/sections/customActions";
+import { buildSystemPrompt } from "../services/system-prompt";
 import { isCustomActionTool } from "../../agents/tools/custom-action.tools";
+import { customActionOutcomeNotice } from "./action-outcome";
+import { sanitizeAgentDestinations } from "./response-destinations";
+import { ensureWidgetFollowUp } from "./widget-follow-up";
 import {
-  broaderKnowledgeQuery,
+  knowledgeSearchQueries,
   containsFabricatedPlaceholder,
-  KNOWLEDGE_GAP_RESPONSE,
-  shouldGroundKnowledgeRequest,
+  insertUntrustedEvidence,
   verifiedEvidence,
 } from "./knowledge-grounding";
 
@@ -62,6 +63,15 @@ export async function runPipeline(job: AIJobData): Promise<void> {
   }
 
   const { channel, verifiedIdentityEmail, otpCode } = preCheck;
+  const toolResolutionPromise = getToolsForContext({
+    fallbackToAgent: job.fallbackToAgent,
+    channel,
+    organizationId: job.organizationId,
+    conversationId: job.conversationId,
+  }, preCheck.customActions).then(
+    (result) => ({ result, error: null as unknown }),
+    (error: unknown) => ({ result: null, error }),
+  );
 
   console.log(
     `[Pipeline] content: ${redactOtpForLog(content).slice(0, 120).replace(/\n/g, " ")}`,
@@ -83,85 +93,38 @@ export async function runPipeline(job: AIJobData): Promise<void> {
     );
     console.timeEnd(t("context:build"));
 
-    if (verifiedIdentityEmail) {
-      const verifiedCodePattern = new RegExp(`\\b${otpCode}\\b`, "g");
-      context.messages = context.messages.map((message) => ({
-        ...message,
-        content: message.content.replace(
-          verifiedCodePattern,
-          "[verified code omitted]",
-        ),
-      }));
-      context.systemPrompt += `
+    context.messages = context.messages.map((message) => ({
+      ...message,
+      content: redactOtpForLog(message.content),
+    }));
 
-    <runtime_identity_verification>
-      The visitor successfully verified the one-time email code in this turn for ${verifiedIdentityEmail}.
-      Inform them briefly that verification succeeded, then continue the pending account-related request using available tools.
-      Do NOT request or verify another code for this email unless the visitor changes account identity or explicitly requests a new verification.
-    </runtime_identity_verification>`;
-    }
-
-    let groundedKnowledgeTurn = false;
-    if (shouldGroundKnowledgeRequest(content)) {
+    let evidence: ReturnType<typeof verifiedEvidence> = [];
+    if (!otpCode) {
       const knowledgeTool = getTool("knowledge_retrieval");
-      const query = broaderKnowledgeQuery(content) || content.trim();
-      let evidence: ReturnType<typeof verifiedEvidence> = [];
+      const toolContext = {
+        organizationId: job.organizationId,
+        conversationId: job.conversationId,
+        messageId: job.messageId,
+      };
 
-      if (knowledgeTool) {
-        const timestamp = new Date();
-        const result = await knowledgeTool.execute(
-          { query },
-          {
-            organizationId: job.organizationId,
-            conversationId: job.conversationId,
-            messageId: job.messageId,
-          },
-        );
-        steps.push({
-          toolName: "knowledge_retrieval",
-          args: { query },
-          result,
-          timestamp,
-        });
+      for (const query of knowledgeSearchQueries(content, context.messages)) {
+        if (!knowledgeTool || evidence.length > 0) break;
+        const result = await knowledgeTool.execute({ query }, toolContext);
+        steps.push({ toolName: "knowledge_retrieval", args: { query }, result, timestamp: new Date() });
         evidence = verifiedEvidence(result);
       }
-
-      if (evidence.length === 0 && !preCheck.customActions?.tools.length) {
-        if (channel === "threads" && job.fallbackToAgent !== false) {
-          await InternalApiService.escalateConversation(conversationId, {
-            organizationId: job.organizationId,
-            reason: "No documented answer was found",
-          });
-          return;
-        }
-        await publishResponse({
-          conversationId,
-          messageId: job.messageId,
-          content: KNOWLEDGE_GAP_RESPONSE,
-        });
-        return;
-      }
-
-      groundedKnowledgeTurn = true;
-      context.systemPrompt += `
-
-<verified_tenant_knowledge>
-Use only the following retrieved evidence for the current factual question:
-${JSON.stringify(evidence)}
-Use successful custom action results as evidence for live API data. Do not use model memory for facts. Do not invent names, expansions of acronyms, locations, dates, contact details, affiliations, or accreditation. Never output bracketed placeholders. If a requested fact is absent, say it is not available in the retrieved evidence.
-</verified_tenant_knowledge>`;
     }
 
     console.log(`[Pipeline] turnCount      : ${context.turnCount}`);
 
     // -- 2. Build message thread for LLM ----------------------------------------
-    const messages: LLMMessage[] = [
+    const messages: LLMMessage[] = insertUntrustedEvidence([
       { role: "system", content: context.systemPrompt },
       ...context.messages.map((m) => ({
         role: m.role as LLMMessage["role"],
         content: m.content,
       })),
-    ];
+    ], evidence);
 
     // -- 3. Generate response ----------------------------------------------------
     let generatedText: string;
@@ -170,33 +133,30 @@ Use successful custom action results as evidence for live API data. Do not use m
       // Capabilities are resolved from the registry — no string matching
       const provider = ProviderFactory.getLLMProvider();
       const capabilities = await provider.getCapabilities();
-      const toolResolution = await getToolsForContext({
-        fallbackToAgent: job.fallbackToAgent,
-        channel,
-        organizationId: job.organizationId,
-        conversationId: job.conversationId,
-      }, preCheck.customActions);
-      // Evidence is already retrieved for a factual knowledge turn. Sending
-      // the tool catalog would add schema tokens and allow duplicate searches.
+      const resolvedTools = await toolResolutionPromise;
+      if (resolvedTools.error || !resolvedTools.result) {
+        throw resolvedTools.error || new Error("Tool discovery failed");
+      }
+      const toolResolution = resolvedTools.result;
       const tools = capabilities.supportsTools
-        ? groundedKnowledgeTurn && !toolResolution.connectedIntent
-          ? []
-          : toolResolution.tools
+        ? toolResolution.tools
         : [];
 
       const hasConnectedTools = tools.some(isComposioSessionTool);
       const hasCustomActions = tools.some(isCustomActionTool);
 
-      if (hasConnectedTools) {
-        messages[0].content += composioSessionInstruction();
-      }
-      if (hasCustomActions) {
-        messages[0].content += customActionsInstruction();
-      }
+      messages[0].content = buildSystemPrompt({
+        companyName: job.companyName,
+        fallbackToAgent: job.fallbackToAgent !== false,
+        collectUserInfo: job.collectUserInfo,
+        channel,
+        availableTools: tools.map((tool) => tool.name),
+        hasComposio: hasConnectedTools,
+        hasCustomActions,
+        verifiedEmail: verifiedIdentityEmail,
+      });
 
       console.time(t("llm"));
-      const llmStart = performance.now();
-      let hasReceivedFirstToken = false;
 
       // FallbackRouter wraps generation with an ordered provider fallback chain
       const generated = await FallbackRouter.generate(messages, {
@@ -206,37 +166,11 @@ Use successful custom action results as evidence for live API data. Do not use m
           organizationId: job.organizationId,
           conversationId: job.conversationId,
           messageId: job.messageId,
+          visitorMessage: content,
         },
-        // Buffer connected-app turns until execution is known. Streaming an
-        // early model claim before the SDK result would make it impossible to
-        // retract a fabricated success or authentication instruction.
-        onStream:
-          capabilities.supportsStreaming &&
-          !toolResolution.connectedIntent &&
-          !groundedKnowledgeTurn
-            ? (chunk, isThought = false) => {
-                if (!hasReceivedFirstToken) {
-                  hasReceivedFirstToken = true;
-                  const ttftPipeline = Date.now() - startTime;
-                  const ttftLlm = performance.now() - llmStart;
-                  console.log(
-                    `[${cid}] ttft: ${ttftPipeline.toFixed(2)}ms (from request) | llm_ttft: ${ttftLlm.toFixed(2)}ms (from LLM start) (isThought=${isThought})`,
-                  );
-                }
-                const publish = publishStreamWithSeq({
-                  conversationId,
-                  messageId: job.messageId,
-                  chunk,
-                  isThought,
-                }).catch((err) =>
-                  console.error(
-                    "[Pipeline] Stream publish failed:",
-                    err.message,
-                  ),
-                );
-                pendingStreamPublishes.push(publish);
-              }
-            : undefined,
+        // Publish only after result and destination validation. Tool progress
+        // events still stream; unreviewed model text does not.
+        onStream: undefined,
         onToolEvent: (event) => {
           const publish = publishStreamWithSeq({
             conversationId,
@@ -339,8 +273,13 @@ Use successful custom action results as evidence for live API data. Do not use m
         : finalConnectedResult?.status === "approval_required"
           ? `This action has not run yet because it requires your approval. ${JSON.stringify(finalConnectedResult.questions || {}).slice(0, 1200)} Please approve or deny this action.`
           : generated.text;
+      const customNotice = customActionOutcomeNotice(
+        generated.steps || [],
+        new Set(tools.filter(isCustomActionTool).map((tool) => tool.name)),
+      );
+      if (customNotice) generatedText = customNotice;
       if (
-        groundedKnowledgeTurn &&
+        evidence.length > 0 &&
         containsFabricatedPlaceholder(generatedText)
       ) {
         generatedText =
@@ -367,7 +306,7 @@ Use successful custom action results as evidence for live API data. Do not use m
       await publishResponse({
         conversationId,
         messageId: job.messageId,
-        content: fallback,
+        content: ensureWidgetFollowUp(fallback, channel),
       });
 
       if (canEscalate) {
@@ -397,7 +336,11 @@ Use successful custom action results as evidence for live API data. Do not use m
     }
 
     console.log(
-      `[Pipeline] raw LLM response: ${generatedText.slice(0, 200).replace(/\n/g, " ")}`,
+      `[Pipeline] raw LLM response: ${redactOtpForLog(generatedText).slice(0, 200).replace(/\n/g, " ")}`,
+    );
+
+    generatedText = await sanitizeAgentDestinations(
+      generatedText, content, evidence, steps,
     );
 
     // -- 4. Publish regular response ---------------------------------------------
@@ -406,7 +349,7 @@ Use successful custom action results as evidence for live API data. Do not use m
     await publishResponse({
       conversationId,
       messageId: job.messageId,
-      content: generatedText,
+      content: ensureWidgetFollowUp(generatedText, channel),
       usage,
     });
     console.timeEnd(t("publish:response"));

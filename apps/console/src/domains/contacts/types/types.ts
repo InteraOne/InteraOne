@@ -1,16 +1,16 @@
 export type ContactLifecycleStage =
   | "new"
-  | "qualified"
-  | "opportunity"
+  | "prospect"
   | "customer"
-  | "inactive"
-  | "lost";
-export type ContactLeadStatus =
-  | "needs_review"
-  | "contacted"
-  | "follow_up"
-  | "converted"
-  | "unqualified";
+  | "churned";
+
+export interface ContactFieldDefinition {
+  key: string;
+  label: string;
+  type: "text" | "number" | "date" | "boolean" | "select";
+  required: boolean;
+  options: string[];
+}
 export type ContactChannel =
   | "widget"
   | "email"
@@ -55,7 +55,6 @@ export interface ContactWritePayload {
   accountId?: string | null;
   tags?: string[];
   lifecycleStage?: ContactLifecycleStage;
-  leadStatus?: ContactLeadStatus;
   ownerId?: string | null;
   acquisitionSource?: ContactAcquisitionSource;
   preferredChannel?: ContactChannel | null;
@@ -131,7 +130,6 @@ export interface Contact {
   } | null;
   tags: string[];
   lifecycleStage: ContactLifecycleStage;
-  leadStatus: ContactLeadStatus;
   owner: ContactOwner | null;
   acquisitionSource: ContactAcquisitionSource;
   integrationSources: ContactIntegrationSource[];
@@ -168,7 +166,6 @@ export interface ContactListItem {
   tags: string[];
   source: "ai" | "widget" | "agent" | "owner" | "admin" | "integration";
   lifecycleStage: ContactLifecycleStage;
-  leadStatus: ContactLeadStatus;
   owner: ContactOwner | null;
   acquisitionSource: ContactAcquisitionSource;
   integrationSources?: ContactIntegrationSource[];
@@ -234,7 +231,6 @@ export const toContactViewModel = (item: ContactListItem): Contact => ({
   account: item.account || null,
   tags: item.tags || [],
   lifecycleStage: item.lifecycleStage || "new",
-  leadStatus: item.leadStatus || "needs_review",
   owner: item.owner || null,
   acquisitionSource: item.acquisitionSource || "unknown",
   integrationSources: item.integrationSources || [],

@@ -8,6 +8,8 @@ export interface InitConversationInput {
   InteraOnePublicKey?: string;
   sessionId: string;
   source?: string;
+  visitorName?: string;
+  visitorEmail?: string;
 }
 
 export interface InitConversationResult {

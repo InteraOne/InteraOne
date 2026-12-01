@@ -605,7 +605,7 @@ export function setupEventListeners() {
               b.disabled = true;
             });
             submitBtn.disabled = true;
-            sendFormResponse(`${fieldName}: ${otpVal}`);
+            sendFormResponse(otpVal);
           }
         } else if (action === "submit-group-form") {
           const formEl = submitBtn.closest("form[data-interaone-form]") as HTMLFormElement | null;
@@ -703,7 +703,10 @@ export function setupEventListeners() {
               boxes.forEach(b => b.disabled = true);
             });
 
-            const combinedText = responses.join("\n");
+            const combinedText = responses.length === 1 && otps.length === 1
+              ? Array.from(otps[0].querySelectorAll(".vx-otp-box"))
+                  .map(box => (box as HTMLInputElement).value).join("")
+              : responses.join("\n");
             if (!combinedText) return;
 
             inputs.forEach(input => input.disabled = true);
@@ -791,6 +794,10 @@ export function setupEventListeners() {
   });
 }
 
+function isVerificationSubmission(text: string): boolean {
+  return /^(?:\d{6}|(?:code|otp|verification code):\s*\d{6})$/i.test(text.trim());
+}
+
 function getPageContext(): Promise<string> {
   const domAccessEnabled = state._uiConfig && state._uiConfig.features && state._uiConfig.features.endUserDomAccess;
   if (!domAccessEnabled) return Promise.resolve('');
@@ -851,7 +858,7 @@ async function sendMessage() {
 
   if (!state.chatId) {
     try {
-      const pageContext = await getPageContext();
+      const pageContext = isVerificationSubmission(text) ? '' : await getPageContext();
       const data = {
         visitorName: state.userName || undefined,
         visitorEmail: state.userEmail || undefined,
@@ -906,7 +913,7 @@ async function sendMessage() {
   }
 
   if (state.socket && state.chatId) {
-    const pageContext = await getPageContext();
+    const pageContext = isVerificationSubmission(text) ? '' : await getPageContext();
     state.socket.emit('send_message', {
       conversationId: state.chatId,
       content: text + pageContext,
@@ -939,7 +946,7 @@ async function sendFormResponse(text: string) {
 
   if (!state.chatId) {
     try {
-      const pageContext = await getPageContext();
+      const pageContext = isVerificationSubmission(text) ? '' : await getPageContext();
       const data = {
         visitorName: state.userName || undefined,
         visitorEmail: state.userEmail || undefined,
@@ -993,7 +1000,7 @@ async function sendFormResponse(text: string) {
   }
 
   if (state.socket && state.chatId) {
-    const pageContext = await getPageContext();
+    const pageContext = isVerificationSubmission(text) ? '' : await getPageContext();
     state.socket.emit('send_message', {
       conversationId: state.chatId,
       content: text + pageContext,

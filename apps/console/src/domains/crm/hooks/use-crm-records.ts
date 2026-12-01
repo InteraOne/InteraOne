@@ -18,14 +18,7 @@ export function useSalesPipeline() {
 export function useCrmRecords() {
   return useQuery({
     queryKey: ["crm-records"],
-    queryFn: () => crmRecordsApi.list("deal"),
-  });
-}
-
-export function useLeads() {
-  return useQuery({
-    queryKey: ["crm-records", "leads"],
-    queryFn: () => crmRecordsApi.list("lead"),
+    queryFn: () => crmRecordsApi.list(),
   });
 }
 
@@ -41,32 +34,21 @@ export function useCreateCrmRecord() {
   });
 }
 
-export function useConvertLead() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => crmRecordsApi.convertLead(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["crm-records"] });
-      queryClient.invalidateQueries({ queryKey: ["contacts"] });
-    },
-  });
-}
-
-export function useUpdateCrmRecord(recordType: "lead" | "deal" = "deal") {
+export function useUpdateCrmRecord() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, ...payload }: UpdateCrmRecordPayload & { id: string }) =>
-      crmRecordsApi.update(id, payload, recordType),
+      crmRecordsApi.update(id, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["crm-records"] });
     },
   });
 }
 
-export function useDeleteCrmRecord(recordType: "lead" | "deal" = "deal") {
+export function useDeleteCrmRecord() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => crmRecordsApi.remove(id, recordType),
+    mutationFn: (id: string) => crmRecordsApi.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["crm-records"] });
       queryClient.invalidateQueries({ queryKey: ["contacts"] });
@@ -74,11 +56,11 @@ export function useDeleteCrmRecord(recordType: "lead" | "deal" = "deal") {
   });
 }
 
-export function useUpdateCrmRecordStage(recordType: "lead" | "deal" = "deal") {
+export function useUpdateCrmRecordStage() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, stage }: { id: string; stage: CrmRecordStage }) =>
-      crmRecordsApi.updateStage(id, stage, recordType),
+      crmRecordsApi.updateStage(id, stage),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["crm-records"] });
       queryClient.invalidateQueries({ queryKey: ["contacts"] });
@@ -86,18 +68,18 @@ export function useUpdateCrmRecordStage(recordType: "lead" | "deal" = "deal") {
   });
 }
 
-export function useUpdateCrmRecordColor(recordType: "lead" | "deal" = "deal") {
+export function useUpdateCrmRecordColor() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, color }: { id: string; color: CrmRecordColor }) =>
-      crmRecordsApi.updateColor(id, color, recordType),
+      crmRecordsApi.updateColor(id, color),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["crm-records"] });
     },
   });
 }
 
-export function useMoveCrmRecord(recordType: "lead" | "deal" = "deal") {
+export function useMoveCrmRecord() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({
@@ -108,7 +90,7 @@ export function useMoveCrmRecord(recordType: "lead" | "deal" = "deal") {
       id: string;
       stage: CrmRecordStage;
       position: number;
-    }) => crmRecordsApi.move(id, stage, position, recordType),
+    }) => crmRecordsApi.move(id, stage, position),
     onMutate: async ({ id, stage, position }) => {
       await queryClient.cancelQueries({
         queryKey: ["crm-records"],
@@ -157,20 +139,18 @@ export function useMoveCrmRecord(recordType: "lead" | "deal" = "deal") {
   });
 }
 
-export function useUpdateCrmRecordNextAction(
-  recordType: "lead" | "deal" = "deal",
-) {
+export function useUpdateCrmRecordNextAction() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, nextAction }: { id: string; nextAction: string }) =>
-      crmRecordsApi.updateNextAction(id, nextAction, recordType),
+      crmRecordsApi.updateNextAction(id, nextAction),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["crm-records"] });
     },
   });
 }
 
-export function useAddCrmRecordActivity(recordType: "lead" | "deal" = "deal") {
+export function useAddCrmRecordActivity() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({
@@ -195,7 +175,6 @@ export function useAddCrmRecordActivity(recordType: "lead" | "deal" = "deal") {
         category,
         customFields,
         durationMinutes,
-        recordType,
       ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["crm-records"] });
@@ -204,33 +183,27 @@ export function useAddCrmRecordActivity(recordType: "lead" | "deal" = "deal") {
   });
 }
 
-export function useUpdateCrmRecordPriority(
-  recordType: "lead" | "deal" = "deal",
-) {
+export function useUpdateCrmRecordPriority() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, priority }: { id: string; priority: 1 | 2 | 3 }) =>
-      crmRecordsApi.updatePriority(id, priority, recordType),
+      crmRecordsApi.updatePriority(id, priority),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ["crm-records"] }),
   });
 }
 
-export function useCompleteCrmRecordActivity(
-  recordType: "lead" | "deal" = "deal",
-) {
+export function useCompleteCrmRecordActivity() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, activityId }: { id: string; activityId: string }) =>
-      crmRecordsApi.completeActivity(id, activityId, recordType),
+      crmRecordsApi.completeActivity(id, activityId),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ["crm-records"] }),
   });
 }
 
-export function useUpdateCrmRecordActivity(
-  recordType: "lead" | "deal" = "deal",
-) {
+export function useUpdateCrmRecordActivity() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({
@@ -247,26 +220,24 @@ export function useUpdateCrmRecordActivity(
         category?: "todo" | "email" | "call" | "meeting" | "document";
         customFields?: Record<string, unknown>;
       };
-    }) => crmRecordsApi.updateActivity(id, activityId, payload, recordType),
+    }) => crmRecordsApi.updateActivity(id, activityId, payload),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ["crm-records"] }),
   });
 }
 
-export function useDeleteCrmRecordActivity(
-  recordType: "lead" | "deal" = "deal",
-) {
+export function useDeleteCrmRecordActivity() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, activityId }: { id: string; activityId: string }) =>
-      crmRecordsApi.deleteActivity(id, activityId, recordType),
+      crmRecordsApi.deleteActivity(id, activityId),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ["crm-records"] }),
   });
 }
 
 // Backward-compatible note helpers used by the deal workspace.
-export function useUpdateCrmRecordNote(recordType: "lead" | "deal" = "deal") {
+export function useUpdateCrmRecordNote() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({
@@ -277,17 +248,17 @@ export function useUpdateCrmRecordNote(recordType: "lead" | "deal" = "deal") {
       id: string;
       activityId: string;
       content: string;
-    }) => crmRecordsApi.updateNote(id, activityId, content, recordType),
+    }) => crmRecordsApi.updateNote(id, activityId, content),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ["crm-records"] }),
   });
 }
 
-export function useDeleteCrmRecordNote(recordType: "lead" | "deal" = "deal") {
+export function useDeleteCrmRecordNote() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, activityId }: { id: string; activityId: string }) =>
-      crmRecordsApi.deleteNote(id, activityId, recordType),
+      crmRecordsApi.deleteNote(id, activityId),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ["crm-records"] }),
   });

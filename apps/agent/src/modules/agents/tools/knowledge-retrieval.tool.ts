@@ -71,7 +71,7 @@ function hasLexicalMatch(
 export class KnowledgeRetrievalTool implements Tool {
   readonly name = "knowledge_retrieval";
   readonly description =
-    "Search uploaded knowledge base documents, text entries, files, and crawled pages using semantic retrieval. Use this before answering organization/product questions that may be covered by uploaded knowledge. This is the general RAG tool.";
+    "Search available workspace knowledge, including FAQs, documents, text entries, files, and crawled pages. Use before answering organization or product questions.";
 
   readonly parameters: Record<string, ToolParameterSchema> = {
     query: {
@@ -138,7 +138,6 @@ export class KnowledgeRetrievalTool implements Tool {
       const isSmallModel = embeddingProvider.dimensions <= 384;
       const minScore = isSmallModel ? 0.5 : 0.65;
       const relevant = results.filter((r) => {
-        if ((r.payload as any)?.type === "faq") return false;
         if (r.score >= minScore) return true;
         return hasLexicalMatch(query, r.payload as Record<string, unknown>);
       });

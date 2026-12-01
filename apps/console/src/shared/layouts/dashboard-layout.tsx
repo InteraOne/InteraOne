@@ -34,7 +34,6 @@ import {
   Columns3,
   Building2,
   Plug,
-  Flame,
   Bolt,
 } from "lucide-react";
 import { useAuth } from "@/domains/auth/hooks/useAuth";
@@ -76,7 +75,7 @@ type OrgRole = "owner" | "admin" | "agent";
 
 const navSymbol = (label: string) => ({
   Inbox: "inbox", Tickets: "confirmation_number", Organizations: "domain",
-  Contacts: "contacts", Leads: "local_fire_department", Deals: "view_kanban",
+  Contacts: "contacts", Deals: "view_kanban",
   "Knowledge Static": "menu_book", "Knowledge Realtime": "smart_toy",
   "Plans & Pricing": "credit_card", "Resource Usage": "bar_chart",
   General: "settings", "Danger Zone": "warning",
@@ -91,7 +90,6 @@ const getBreadcrumbIcon = (path: string, label: string): LucideIcon | null => {
   if (path === "/dashboard") return BarChart3;
   if (path.startsWith("/dashboard/conversations")) return Inbox;
   if (path.startsWith("/dashboard/tickets")) return Ticket;
-  if (path.startsWith("/dashboard/crm/leads")) return Flame;
   if (path.startsWith("/dashboard/crm/pipeline")) return Columns3;
   if (path.startsWith("/dashboard/crm/organizations")) return Building2;
   if (
@@ -298,7 +296,6 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       base.push(
         { label: "CRM Contacts", to: "/dashboard/crm/contacts" },
         { label: "CRM Organizations", to: "/dashboard/crm/organizations" },
-        { label: "CRM Leads", to: "/dashboard/crm/leads" },
         { label: "CRM Deals", to: "/dashboard/crm/pipeline" },
       );
     }
@@ -736,11 +733,6 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                   label: "Contacts",
                   to: "/dashboard/crm/contacts",
                   icon: Users2,
-                },
-                {
-                  label: "Leads",
-                  to: "/dashboard/crm/leads",
-                  icon: Flame,
                 },
                 {
                   label: "Deals",

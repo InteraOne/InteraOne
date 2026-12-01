@@ -38,7 +38,6 @@ export interface ICrmRecord extends Document {
   primaryContactId?: Types.ObjectId | null;
   accountId?: Types.ObjectId | null;
   title: string;
-  recordType: "lead" | "deal";
   labels: string[];
   sourceOrigin?: string;
   sourceChannel?: string;
@@ -83,12 +82,6 @@ const crmRecordSchema = new Schema<ICrmRecord>(
       default: null,
     },
     title: { type: String, required: true, trim: true, maxlength: 160 },
-    recordType: {
-      type: String,
-      enum: ["lead", "deal"],
-      default: "deal",
-      index: true,
-    },
     labels: { type: [String], default: [] },
     sourceOrigin: { type: String, trim: true, maxlength: 120 },
     sourceChannel: { type: String, trim: true, maxlength: 120 },
@@ -176,7 +169,7 @@ const crmRecordSchema = new Schema<ICrmRecord>(
 );
 
 crmRecordSchema.index({ organizationId: 1, stage: 1, updatedAt: -1 });
-crmRecordSchema.index({ organizationId: 1, recordType: 1, archivedAt: 1 });
+crmRecordSchema.index({ organizationId: 1, archivedAt: 1 });
 crmRecordSchema.index({ organizationId: 1, contactId: 1 });
 crmRecordSchema.index({ organizationId: 1, primaryContactId: 1 });
 crmRecordSchema.index({ organizationId: 1, accountId: 1 });

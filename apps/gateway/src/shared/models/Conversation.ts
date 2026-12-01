@@ -11,6 +11,7 @@ export interface IConversation extends Document {
   priority: "low" | "medium" | "high" | "urgent";
   assignedTo?: Types.ObjectId | null;
   tags: string[];
+  aiCreatedContactTagCount?: number;
   createdBy: Types.ObjectId;
   closedAt?: Date;
   metadata: Record<string, any>;
@@ -30,6 +31,7 @@ const conversationSchema = new Schema<IConversation>(
     priority: { type: String, enum: ["low", "medium", "high", "urgent"], default: "medium" },
     assignedTo: { type: Schema.Types.ObjectId, ref: "User", default: null },
     tags: [{ type: String, trim: true }],
+    aiCreatedContactTagCount: { type: Number, default: 0, min: 0 },
     createdBy: { type: Schema.Types.ObjectId, ref: "User" },
     closedAt: { type: Date, default: null },
     metadata: { type: Schema.Types.Mixed, default: {} },

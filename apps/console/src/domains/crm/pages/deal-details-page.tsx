@@ -48,9 +48,9 @@ import {
 import { DealFileWorkspace } from "../components/deal-file-workspace";
 import { DealDialog } from "../components/deal-dialog";
 import {
-  LeadActivityComposer,
-  type LeadActivityDraft,
-} from "./lead-details-page";
+  DealActivityComposer,
+  type DealActivityDraft,
+} from "../components/deal-activity-composer";
 import {
   useAddCrmRecordActivity,
   useCompleteCrmRecordActivity,
@@ -221,7 +221,7 @@ export function DealDetailsPage() {
     }
   };
 
-  const saveActivity = async (draft: LeadActivityDraft) => {
+  const saveActivity = async (draft: DealActivityDraft) => {
     if (!deal) return;
     const category: "call" | "meeting" | "todo" =
       draft.kind === "call"
@@ -578,7 +578,7 @@ export function DealDetailsPage() {
           >
             {tab === "activity" ? (
               activityComposerOpen ? (
-                <LeadActivityComposer
+                <DealActivityComposer
                   key={editingActivity?.id || "new-activity"}
                   activity={editingActivity || undefined}
                   activities={deal.activities}

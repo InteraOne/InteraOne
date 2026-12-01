@@ -2,8 +2,11 @@ import { Request, Response } from "express";
 import { AuthenticatedRequest } from "@shared/security/middleware";
 import { sendError, sendResponse } from "@shared/core/response";
 import { ContactsService } from "./contacts.service";
+import { ContactsMetadataService } from "./contacts-metadata.service";
+import { verifiedAiEmail } from "@shared/security/ai-identity";
 
 const contactsService = new ContactsService();
+const metadataService = new ContactsMetadataService();
 
 function getOrgId(req: Request): string {
   return (req as AuthenticatedRequest).user.activeOrganizationId;
@@ -19,9 +22,12 @@ export class ContactsController {
           ? parseInt(String(req.query.limit), 10)
           : undefined,
         lifecycleStage: (req.query.lifecycleStage as string) || undefined,
-        leadStatus: (req.query.leadStatus as string) || undefined,
         acquisitionSource: (req.query.acquisitionSource as string) || undefined,
         ownerId: (req.query.ownerId as string) || undefined,
+        organization: (req.query.organization as string) || undefined,
+        customFieldKey: (req.query.customFieldKey as string) || undefined,
+        customFieldValue: (req.query.customFieldValue as string) || undefined,
+        interactionRange: req.query.interactionRange as "7d" | "30d" | "90d" | "never" | undefined,
         followUp: req.query.followUp as "overdue" | "upcoming" | undefined,
         tags: req.query.tags
           ? String(req.query.tags)
@@ -56,7 +62,25 @@ export class ContactsController {
         totalPages: result.totalPages,
       });
     } catch (error: any) {
-      sendError(res, 500, error.message || "Failed to list contacts");
+      sendError(res, error.message === "Contact field not found" ? 400 : 500, error.message || "Failed to list contacts");
+    }
+  }
+
+  static async getContact(req: Request, res: Response): Promise<void> {
+    try {
+      const id = String(req.params.id);
+      if (!/^[a-f\d]{24}$/i.test(id)) {
+        sendError(res, 400, "Invalid contact id");
+        return;
+      }
+      const result = await contactsService.listContacts(getOrgId(req), { contactId: id, limit: 1 });
+      if (!result.contacts[0]) {
+        sendError(res, 404, "Contact not found");
+        return;
+      }
+      sendResponse(res, 200, true, "Contact retrieved", { contact: result.contacts[0] });
+    } catch (error: any) {
+      sendError(res, 500, error.message || "Failed to get contact");
     }
   }
 
@@ -162,7 +186,7 @@ export class ContactsController {
 
   static async aiSeekContact(req: Request, res: Response): Promise<void> {
     try {
-      const { organizationId, email, phone, name } = req.query as Record<
+      const { organizationId, conversationId, email } = req.query as Record<
         string,
         string
       >;
@@ -171,20 +195,17 @@ export class ContactsController {
         sendError(res, 400, "organizationId is required");
         return;
       }
-      if (!email && !phone && !name) {
-        sendError(
-          res,
-          400,
-          "At least one of email, phone, or name is required",
-        );
+      const verifiedEmail = await verifiedAiEmail(organizationId, conversationId);
+      if (!verifiedEmail || (email && email.trim().toLowerCase() !== verifiedEmail)) {
+        sendError(res, 404, "Contact not found");
         return;
       }
 
       const result = await contactsService.listContacts(organizationId, {
-        search: email || phone || name,
+        search: verifiedEmail,
         limit: 5,
       });
-      const contacts = result.contacts;
+      const contacts = result.contacts.filter((contact) => contact.email?.toLowerCase() === verifiedEmail);
 
       const found = contacts.length > 0;
       sendResponse(
@@ -484,6 +505,96 @@ export class ContactsController {
           ? "A contact with this email already exists"
           : error.message || "Failed to update contact",
       );
+    }
+  }
+
+  static async listTags(req: Request, res: Response): Promise<void> {
+    try {
+      const tags = await metadataService.listTags(getOrgId(req));
+      sendResponse(res, 200, true, "Contact tags retrieved", { tags });
+    } catch (error: any) {
+      sendError(res, 500, error.message || "Failed to list contact tags");
+    }
+  }
+
+  static async getAiTaggingSettings(req: Request, res: Response): Promise<void> {
+    try {
+      const settings = await metadataService.getAiTaggingSettings(getOrgId(req));
+      sendResponse(res, 200, true, "AI tagging settings retrieved", settings);
+    } catch (error: any) {
+      sendError(res, 500, error.message || "Failed to retrieve AI tagging settings");
+    }
+  }
+
+  static async updateAiTaggingLimits(req: Request, res: Response): Promise<void> {
+    try {
+      const settings = await metadataService.updateAiTaggingLimits(getOrgId(req), req.body);
+      sendResponse(res, 200, true, "AI tagging limits updated", settings);
+    } catch (error: any) {
+      sendError(res, 400, error.message || "Failed to update AI tagging limits");
+    }
+  }
+
+  static async createTag(req: Request, res: Response): Promise<void> {
+    try {
+      await metadataService.ensureTags(getOrgId(req), [req.body.name]);
+      sendResponse(res, 201, true, "Contact tag created");
+    } catch (error: any) {
+      sendError(res, 400, error.message || "Failed to create contact tag");
+    }
+  }
+
+  static async renameTag(req: Request, res: Response): Promise<void> {
+    try {
+      await metadataService.renameTag(getOrgId(req), String(req.params.name), req.body.name);
+      sendResponse(res, 200, true, "Contact tag renamed");
+    } catch (error: any) {
+      sendError(res, 400, error.message || "Failed to rename contact tag");
+    }
+  }
+
+  static async deleteTag(req: Request, res: Response): Promise<void> {
+    try {
+      await metadataService.deleteTag(getOrgId(req), String(req.params.name));
+      sendResponse(res, 200, true, "Contact tag deleted");
+    } catch (error: any) {
+      sendError(res, 400, error.message || "Failed to delete contact tag");
+    }
+  }
+
+  static async listFields(req: Request, res: Response): Promise<void> {
+    try {
+      const fields = await metadataService.listFields(getOrgId(req));
+      sendResponse(res, 200, true, "Contact fields retrieved", { fields });
+    } catch (error: any) {
+      sendError(res, 500, error.message || "Failed to list contact fields");
+    }
+  }
+
+  static async createField(req: Request, res: Response): Promise<void> {
+    try {
+      const field = await metadataService.createField(getOrgId(req), req.body);
+      sendResponse(res, 201, true, "Contact field created", { field });
+    } catch (error: any) {
+      sendError(res, 400, error.message || "Failed to create contact field");
+    }
+  }
+
+  static async updateField(req: Request, res: Response): Promise<void> {
+    try {
+      const field = await metadataService.updateField(getOrgId(req), String(req.params.key), req.body);
+      sendResponse(res, 200, true, "Contact field updated", { field });
+    } catch (error: any) {
+      sendError(res, 400, error.message || "Failed to update contact field");
+    }
+  }
+
+  static async deleteField(req: Request, res: Response): Promise<void> {
+    try {
+      await metadataService.deleteField(getOrgId(req), String(req.params.key));
+      sendResponse(res, 200, true, "Contact field deleted");
+    } catch (error: any) {
+      sendError(res, 400, error.message || "Failed to delete contact field");
     }
   }
 }

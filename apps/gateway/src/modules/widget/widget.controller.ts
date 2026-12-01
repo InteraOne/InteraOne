@@ -263,6 +263,8 @@ export const initConversation = asyncHandler(
       InteraOnePublicKey,
       sessionId,
       source,
+      visitorName,
+      visitorEmail,
     } = req.body;
 
     try {
@@ -285,6 +287,8 @@ export const initConversation = asyncHandler(
         InteraOnePublicKey: InteraOnePublicKey || widgetSession?.InteraOnePublicKey || undefined,
         sessionId,
         source,
+        visitorName,
+        visitorEmail,
       });
 
       sendResponse(
