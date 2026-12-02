@@ -4,13 +4,13 @@ Thanks for your interest in contributing to InteraOne! Please read these guideli
 
 ## Getting started
 
-- Install Node.js 20 or newer and pnpm 9.15.0 (the version pinned in `package.json`).
+- Install Node.js 22.22.3 or newer (required by `apps/gateway/package.json`) and pnpm 9.15.0 (pinned in the root `package.json`).
 - Start Docker with Docker Compose available, then follow the [README quick start](./README.md). Run the Makefile commands from the repository root in a POSIX shell with GNU Make.
 - `make copy-env` copies the tracked `.env.example` templates to `.env` for the gateway, console, agent, launcher and worker. It preserves existing local settings. The quick start runs this step automatically.
 
 ## Project structure
 
-- `apps/console`: Next.js 15 React 19 app (UI, pages, components)
+- `apps/console`: Vite + React 19 app (UI, pages, components)
 - `apps/gateway`: Express + Socket.IO backend (routes, sockets, models)
 - `packages/*`: shared configs (ESLint, TS)
 - `docker/`: local dev services
