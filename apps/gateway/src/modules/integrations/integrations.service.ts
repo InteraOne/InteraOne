@@ -443,6 +443,7 @@ export class IntegrationsService {
       status: "ready",
       message: "Native Composio session meta-tools are ready",
       sessionId: stored._id.toString(),
+      toolkitSlugs: policy.config.toolkitSlugs,
       tools,
     };
   }

@@ -6,7 +6,7 @@ import {
 import { LLMMessage } from "../../../infrastructure/providers/types/ai.types";
 import { publishResponse } from "../../../infrastructure/queue/reply.queue";
 import { AIJobData } from "../chat.types";
-import { getTool, getToolsForContext } from "../../agents/tools";
+import { getToolsForContext } from "../../agents/tools";
 import {
   publishStreamWithSeq,
   waitForPendingStream,
@@ -15,20 +15,11 @@ import { InternalApiService } from "../../../infrastructure/api/internal-api.ser
 import { redactOtpForLog } from "../utils/chat.utils";
 import { makeTimer } from "../../../shared/timing";
 import { executePreChecks } from "./gates.middleware";
-import {
-  isComposioSessionTool,
-} from "../../agents/tools/composio-session.tools";
-import { buildSystemPrompt } from "../services/system-prompt";
+import { isComposioSessionTool } from "../../agents/tools/composio-session.tools";
 import { isCustomActionTool } from "../../agents/tools/custom-action.tools";
+import { composioSessionInstruction } from "../services/system-prompt/sections/composio";
+import { customActionsInstruction } from "../services/system-prompt/sections/customActions";
 import { customActionOutcomeNotice } from "./action-outcome";
-import { sanitizeAgentDestinations } from "./response-destinations";
-import { ensureWidgetFollowUp } from "./widget-follow-up";
-import {
-  knowledgeSearchQueries,
-  containsFabricatedPlaceholder,
-  insertUntrustedEvidence,
-  verifiedEvidence,
-} from "./knowledge-grounding";
 
 export async function runPipeline(job: AIJobData): Promise<void> {
   const { conversationId, content } = job;
@@ -93,38 +84,34 @@ export async function runPipeline(job: AIJobData): Promise<void> {
     );
     console.timeEnd(t("context:build"));
 
-    context.messages = context.messages.map((message) => ({
-      ...message,
-      content: redactOtpForLog(message.content),
-    }));
+    if (verifiedIdentityEmail) {
+      const verifiedCodePattern = new RegExp(`\\b${otpCode}\\b`, "g");
+      context.messages = context.messages.map((message) => ({
+        ...message,
+        content: message.content.replace(
+          verifiedCodePattern,
+          "[verified code omitted]",
+        ),
+      }));
+      context.systemPrompt += `
 
-    let evidence: ReturnType<typeof verifiedEvidence> = [];
-    if (!otpCode) {
-      const knowledgeTool = getTool("knowledge_retrieval");
-      const toolContext = {
-        organizationId: job.organizationId,
-        conversationId: job.conversationId,
-        messageId: job.messageId,
-      };
-
-      for (const query of knowledgeSearchQueries(content, context.messages)) {
-        if (!knowledgeTool || evidence.length > 0) break;
-        const result = await knowledgeTool.execute({ query }, toolContext);
-        steps.push({ toolName: "knowledge_retrieval", args: { query }, result, timestamp: new Date() });
-        evidence = verifiedEvidence(result);
-      }
+    <runtime_identity_verification>
+      The visitor successfully verified the one-time email code in this turn for ${verifiedIdentityEmail}.
+      Inform them briefly that verification succeeded, then continue the pending account-related request using available tools.
+      Do NOT request or verify another code for this email unless the visitor changes account identity or explicitly requests a new verification.
+    </runtime_identity_verification>`;
     }
 
     console.log(`[Pipeline] turnCount      : ${context.turnCount}`);
 
     // -- 2. Build message thread for LLM ----------------------------------------
-    const messages: LLMMessage[] = insertUntrustedEvidence([
+    const messages: LLMMessage[] = [
       { role: "system", content: context.systemPrompt },
       ...context.messages.map((m) => ({
         role: m.role as LLMMessage["role"],
         content: m.content,
       })),
-    ], evidence);
+    ];
 
     // -- 3. Generate response ----------------------------------------------------
     let generatedText: string;
@@ -138,39 +125,54 @@ export async function runPipeline(job: AIJobData): Promise<void> {
         throw resolvedTools.error || new Error("Tool discovery failed");
       }
       const toolResolution = resolvedTools.result;
-      const tools = capabilities.supportsTools
-        ? toolResolution.tools
-        : [];
-
-      const hasConnectedTools = tools.some(isComposioSessionTool);
+      const tools = capabilities.supportsTools ? toolResolution.tools : [];
+      const hasComposio = tools.some(isComposioSessionTool);
       const hasCustomActions = tools.some(isCustomActionTool);
-
-      messages[0].content = buildSystemPrompt({
-        companyName: job.companyName,
-        fallbackToAgent: job.fallbackToAgent !== false,
-        collectUserInfo: job.collectUserInfo,
-        channel,
-        availableTools: tools.map((tool) => tool.name),
-        hasComposio: hasConnectedTools,
-        hasCustomActions,
-        verifiedEmail: verifiedIdentityEmail,
-      });
-
+      if (hasComposio || hasCustomActions) {
+        const integrationInstructions = [
+          hasComposio ? composioSessionInstruction() : "",
+          hasCustomActions ? customActionsInstruction() : "",
+        ].filter(Boolean).map((section) => `\n\n${section}`).join("");
+        messages[0].content = messages[0].content.replace(
+          "</system>",
+          `${integrationInstructions}\n</system>`,
+        );
+      }
       console.time(t("llm"));
+      const llmStart = performance.now();
+      let hasReceivedFirstToken = false;
 
       // FallbackRouter wraps generation with an ordered provider fallback chain
       const generated = await FallbackRouter.generate(messages, {
         tools,
-        temperature: hasConnectedTools ? 0 : undefined,
+        temperature: hasComposio ? 0 : undefined,
         toolContext: {
           organizationId: job.organizationId,
           conversationId: job.conversationId,
           messageId: job.messageId,
           visitorMessage: content,
         },
-        // Publish only after result and destination validation. Tool progress
-        // events still stream; unreviewed model text does not.
-        onStream: undefined,
+        onStream: capabilities.supportsStreaming && !hasComposio && !hasCustomActions
+          ? (chunk, isThought = false) => {
+              if (!hasReceivedFirstToken) {
+                hasReceivedFirstToken = true;
+                const ttftPipeline = Date.now() - startTime;
+                const ttftLlm = performance.now() - llmStart;
+                console.log(
+                  `[${cid}] ttft: ${ttftPipeline.toFixed(2)}ms (from request) | llm_ttft: ${ttftLlm.toFixed(2)}ms (from LLM start) (isThought=${isThought})`,
+                );
+              }
+              const publish = publishStreamWithSeq({
+                conversationId,
+                messageId: job.messageId,
+                chunk,
+                isThought,
+              }).catch((err) =>
+                console.error("[Pipeline] Stream publish failed:", err.message),
+              );
+              pendingStreamPublishes.push(publish);
+            }
+          : undefined,
         onToolEvent: (event) => {
           const publish = publishStreamWithSeq({
             conversationId,
@@ -278,13 +280,6 @@ export async function runPipeline(job: AIJobData): Promise<void> {
         new Set(tools.filter(isCustomActionTool).map((tool) => tool.name)),
       );
       if (customNotice) generatedText = customNotice;
-      if (
-        evidence.length > 0 &&
-        containsFabricatedPlaceholder(generatedText)
-      ) {
-        generatedText =
-          "I couldn't produce a fully evidence-based answer from the retrieved knowledge, so I won't provide unverified details.";
-      }
       usage = generated.usage;
       if (generated.steps) {
         steps.push(...generated.steps);
@@ -292,10 +287,6 @@ export async function runPipeline(job: AIJobData): Promise<void> {
     } catch (providerErr) {
       console.error("[Pipeline] LLM provider threw an error:", providerErr);
       await Promise.all(pendingStreamPublishes);
-      const providerMessage =
-        providerErr instanceof Error
-          ? providerErr.message
-          : String(providerErr);
       const canEscalate = job.fallbackToAgent !== false;
       const fallback =
         "I'm sorry - I'm having trouble connecting right now. Please try again in a moment." +
@@ -303,11 +294,7 @@ export async function runPipeline(job: AIJobData): Promise<void> {
           ? " If you need immediate help, I can connect you to a human agent."
           : "");
       await waitForPendingStream(conversationId, job.messageId);
-      await publishResponse({
-        conversationId,
-        messageId: job.messageId,
-        content: ensureWidgetFollowUp(fallback, channel),
-      });
+      await publishResponse({ conversationId, messageId: job.messageId, content: fallback });
 
       if (canEscalate) {
         try {
@@ -330,28 +317,22 @@ export async function runPipeline(job: AIJobData): Promise<void> {
         console.timeEnd(t("agent"));
       } catch {}
       status = "failed";
-      error = providerMessage;
+      error =
+        providerErr instanceof Error
+          ? providerErr.message
+          : String(providerErr);
       console.timeEnd(t("total"));
       return;
     }
 
     console.log(
-      `[Pipeline] raw LLM response: ${redactOtpForLog(generatedText).slice(0, 200).replace(/\n/g, " ")}`,
-    );
-
-    generatedText = await sanitizeAgentDestinations(
-      generatedText, content, evidence, steps,
+      `[Pipeline] raw LLM response: ${generatedText.slice(0, 200).replace(/\n/g, " ")}`,
     );
 
     // -- 4. Publish regular response ---------------------------------------------
     console.time(t("publish:response"));
     await waitForPendingStream(conversationId, job.messageId);
-    await publishResponse({
-      conversationId,
-      messageId: job.messageId,
-      content: ensureWidgetFollowUp(generatedText, channel),
-      usage,
-    });
+    await publishResponse({ conversationId, messageId: job.messageId, content: generatedText, usage });
     console.timeEnd(t("publish:response"));
   } catch (err: any) {
     status = "failed";

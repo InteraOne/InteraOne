@@ -12,7 +12,6 @@ import {
 import { makeTimer } from "../../../shared/timing";
 import { Channel, MiddlewareContext, MiddlewareResult } from "../chat.types";
 import { getCustomActionTools } from "../../agents/tools/custom-action.tools";
-import { ensureWidgetFollowUp } from "./widget-follow-up";
 
 // Re-export makeTimer so callers can construct a MiddlewareContext conveniently
 export { makeTimer };
@@ -40,21 +39,15 @@ async function checkConversationGate(
     return { shouldReturn: true, channel: "widget" };
   }
 
-  const channel = (gate?.interactionSource ||
-    job.channel ||
-    "widget") as Channel;
+  const channel = (gate?.interactionSource || job.channel || "widget") as Channel;
 
-  console.log(
-    `\n[Pipeline] --- NEW JOB ----------------------------------------`,
-  );
+  console.log(`\n[Pipeline] --- NEW JOB ----------------------------------------`);
   console.log(`[Pipeline] conversationId : ${conversationId}`);
   console.log(`[Pipeline] messageId      : ${job.messageId}`);
   console.log(`[Pipeline] organizationId : ${job.organizationId}`);
   console.log(`[Pipeline] channel        : ${channel}`);
   console.log(`[Pipeline] fallbackToAgent: ${job.fallbackToAgent ?? true}`);
-  console.log(
-    `[Pipeline] collectUserInfo: ${JSON.stringify(job.collectUserInfo ?? {})}`,
-  );
+  console.log(`[Pipeline] collectUserInfo: ${JSON.stringify(job.collectUserInfo ?? {})}`);
 
   return { shouldReturn: false, channel };
 }
@@ -115,7 +108,7 @@ async function checkSubscription(
  * receives the verified email address to inject into the system prompt.
  * On failure a user-friendly reply is published and processing halts.
  */
-async function checkOtpVerification(ctx: MiddlewareContext, channel: Channel): Promise<{
+async function checkOtpVerification(ctx: MiddlewareContext): Promise<{
   shouldReturn: boolean;
   verifiedIdentityEmail: string | null;
   otpCode: string | null;
@@ -132,28 +125,24 @@ async function checkOtpVerification(ctx: MiddlewareContext, channel: Channel): P
   const stepTimestamp = new Date();
   const verification = verifyTool
     ? ((await verifyTool.execute(
-        { code: otpCode },
-        {
-          organizationId: job.organizationId,
-          conversationId: job.conversationId,
-          messageId: job.messageId,
-        },
-      )) as {
-        status?: string;
-        verified?: boolean;
-        email?: string | null;
-        message?: string;
-      })
-    : {
-        status: "error",
-        verified: false,
-        message: "OTP verifier is unavailable",
-      };
+      { code: otpCode },
+      {
+        organizationId: job.organizationId,
+        conversationId: job.conversationId,
+        messageId: job.messageId,
+      },
+    )) as {
+      status?: string;
+      verified?: boolean;
+      email?: string | null;
+      message?: string;
+    })
+    : { status: "error", verified: false, message: "OTP verifier is unavailable" };
   console.timeEnd(t("otp:verify"));
 
   steps.push({
     toolName: "verify_email_otp",
-    args: { code: "[redacted verification code]" },
+    args: { code: otpCode },
     result: verification,
     error: verification.status === "error" ? verification.message : undefined,
     timestamp: stepTimestamp,
@@ -167,26 +156,22 @@ async function checkOtpVerification(ctx: MiddlewareContext, channel: Channel): P
     };
   }
 
-  let reply =
-    "That verification code did not match. Please check the latest code in your email and try again.";
+  // Verification failed — only respond if a code was actually active
   if (verification.message === "No active verification code found") {
-    reply = "There is no active verification code for this chat. Please request a new code.";
-  } else if (verification.message?.includes("expired")) {
-    reply =
-      "That verification code has expired. Please request a new code and try again.";
-  } else if (verification.message?.includes("Too many attempts")) {
-    reply =
-      "Too many verification attempts were made. Please request a new code and try again.";
-  } else if (verification.message && verification.message !== "Invalid OTP") {
-    reply =
-      "I could not verify that code right now. Please try again in a moment.";
+    return { shouldReturn: false, verifiedIdentityEmail: null, otpCode };
   }
 
-  await publishResponse({
-    conversationId,
-    messageId: job.messageId,
-    content: ensureWidgetFollowUp(reply, channel),
-  });
+  let reply =
+    "That verification code did not match. Please check the latest code in your email and try again.";
+  if (verification.message?.includes("expired")) {
+    reply = "That verification code has expired. Please request a new code and try again.";
+  } else if (verification.message?.includes("Too many attempts")) {
+    reply = "Too many verification attempts were made. Please request a new code and try again.";
+  } else if (verification.message && verification.message !== "Invalid OTP") {
+    reply = "I could not verify that code right now. Please try again in a moment.";
+  }
+
+  await publishResponse({ conversationId, messageId: job.messageId, content: reply });
 
   try {
     await InternalApiService.saveAgentRunLogs(conversationId, {
@@ -214,7 +199,6 @@ async function checkOtpVerification(ctx: MiddlewareContext, channel: Channel): P
 async function checkFaqFastPath(
   ctx: MiddlewareContext,
   otpCode: string | null,
-  channel: Channel,
 ): Promise<{ shouldReturn: boolean }> {
   const { job, conversationId, content, startTime, steps, t } = ctx;
 
@@ -222,13 +206,8 @@ async function checkFaqFastPath(
     return { shouldReturn: false };
   }
 
-  // When connected apps are enabled, the LLM must decide whether a request is
-  // an execution intent using native session tools. The FAQ shortcut cannot
-  // safely substitute documentation for a real external action.
+  // A connected-app request must reach the model and its session tools.
   if (process.env.COMPOSIO_ENABLED === "true") {
-    console.log(
-      "[Pipeline] Skipping FAQ fast-path while Composio sessions are enabled",
-    );
     return { shouldReturn: false };
   }
 
@@ -271,11 +250,7 @@ async function checkFaqFastPath(
       `[Pipeline] FAQ match (score: ${match.score.toFixed(4)}) - returning directly, no LLM`,
     );
 
-    await publishResponse({
-      conversationId,
-      messageId: job.messageId,
-      content: ensureWidgetFollowUp(faqAnswer, channel),
-    });
+    await publishResponse({ conversationId, messageId: job.messageId, content: faqAnswer });
 
     steps.push({
       toolName: "faq_fast_path",
@@ -298,10 +273,7 @@ async function checkFaqFastPath(
         usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
       });
     } catch (apiErr: any) {
-      console.error(
-        "[Pipeline] Failed to save agent run logs:",
-        apiErr.message,
-      );
+      console.error("[Pipeline] Failed to save agent run logs:", apiErr.message);
     }
 
     console.timeEnd(t("total"));
@@ -330,18 +302,17 @@ export async function executePreChecks(
   const subCheck = await checkSubscription(ctx);
   if (subCheck.shouldReturn) return { shouldReturn: true };
 
-  // Threads customers sign in before sending a message.
-  const otpCheck = gateCheck.channel === "threads"
-    ? { shouldReturn: false, verifiedIdentityEmail: null, otpCode: null }
-    : await checkOtpVerification(ctx, gateCheck.channel);
+  // Gate 3 — OTP verification
+  const otpCheck = await checkOtpVerification(ctx);
   if (otpCheck.shouldReturn) return { shouldReturn: true };
 
   // Gate 4 — FAQ fast-path (skipped when message was an OTP code)
-  const customActions = gateCheck.channel === "threads" ? undefined : await getCustomActionTools({
-    organizationId: ctx.job.organizationId, conversationId: ctx.conversationId,
+  const customActions = await getCustomActionTools({
+    organizationId: ctx.job.organizationId,
+    conversationId: ctx.conversationId,
   });
-  if (!customActions?.tools.length) {
-    const faqCheck = await checkFaqFastPath(ctx, otpCheck.otpCode, gateCheck.channel);
+  if (!customActions.tools.length) {
+    const faqCheck = await checkFaqFastPath(ctx, otpCheck.otpCode);
     if (faqCheck.shouldReturn) return { shouldReturn: true };
   }
 

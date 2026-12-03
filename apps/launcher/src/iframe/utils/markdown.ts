@@ -136,6 +136,13 @@ function normalizeHtmlEntities(text: string) {
     .replace(/&#39;/gi, "'");
 }
 
+function stripLegacyReplyInput(text: string) {
+  return normalizeHtmlEntities(text).replace(
+    /<interaone-input\s+name=(["'])reply\1\s+placeholder=(["'])Your answer\2\s*\/?>/gi,
+    '',
+  );
+}
+
 function renderInlineMarkdown(text: string) {
   return text
     .replace(/\*\*\*([\s\S]+?)\*\*\*/g, '<strong><em>$1</em></strong>')
@@ -253,7 +260,7 @@ export function scanStreamingMarkdownBlocks(text: string): MarkdownBlock[] {
   if (!text) return [];
 
   // Clean up initial HTML-like tags (thinking blocks etc)
-  const cleanedText = stripHtmlLikeMarkupOutsideCode(normalizeHtmlEntities(text), true);
+  const cleanedText = stripHtmlLikeMarkupOutsideCode(stripLegacyReplyInput(text), true);
 
   const lines = cleanedText.split('\n');
   const blocks: MarkdownBlock[] = [];
@@ -618,7 +625,7 @@ function renderMarkdownTables(html: string) {
 
 export function parseMarkdown(text: string) {
   let s = escapeHtml(stripHtmlLikeMarkupOutsideCode(
-    normalizeHtmlEntities(text || ""),
+    stripLegacyReplyInput(text || ""),
     true,
     true,
   ));
@@ -651,7 +658,9 @@ export function parseMarkdown(text: string) {
       const name = protectGeneratedAttribute(attrs.name || '');
       const placeholder = protectGeneratedAttribute(attrs.placeholder || '');
       const val = protectGeneratedAttribute(attrs.value || '');
-      return `<div class="vx-form-row"><input type="text" class="vx-form-input" name="${name}" placeholder="${placeholder}" value="${val}" data-interaone-input /></div>`;
+      const inputType = name.toLowerCase() === 'email' ? 'email' : 'text';
+      const autocomplete = inputType === 'email' ? 'email' : name.toLowerCase() === 'name' ? 'name' : 'off';
+      return `<div class="vx-form-row"><input type="${inputType}" autocomplete="${autocomplete}" class="vx-form-input" name="${name}" placeholder="${placeholder}" value="${val}" data-interaone-input /></div>`;
     });
     content = content.replace(/&lt;interaone-checkbox\s+name=&quot;([^&]+?)&quot;&gt;([\s\S]+?)&lt;\/interaone-checkbox&gt;/g,
       function(_: string, name: string, label: string) {

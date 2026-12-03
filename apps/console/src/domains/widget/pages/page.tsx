@@ -25,7 +25,7 @@ const DEFAULT_WIDGET_FORM_DATA: CreateWidgetData = {
     logoUrl: "",
     position: "bottom-center",
     theme: "dark",
-    welcomeMessage: "Need help? Ask here and we’ll point you in the right direction.",
+    welcomeMessage: "Hi! How can I help?",
     pattern: "paper-sculpture",
     primaryColor: "#F46D50",
   },
@@ -52,11 +52,7 @@ const DEFAULT_WIDGET_FORM_DATA: CreateWidgetData = {
   features: {
     endUserDomAccess: false,
   },
-  suggestions: [
-    { text: "Get help with a question", showOutside: true },
-    { text: "Learn about services", showOutside: false },
-    { text: "Contact support", showOutside: true },
-  ],
+  suggestions: [],
   verifiedDomains: [],
   verifiedDomain: null,
   domainVerificationToken: null,

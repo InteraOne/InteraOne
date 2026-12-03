@@ -757,13 +757,18 @@ portal.use(async (req, res, next) => {
     (await Organization.findOne({
       slug: req.params.slug,
       isActive: true,
-      threadsEnabled: true,
     })
       .select(
-        "name slug logoUrl subscriptionStatus threadsTitle threadsAccent threadsAiEnabled threadsLogoUrl threadsLogoKey",
+        "name slug logoUrl subscriptionStatus threadsEnabled threadsTitle threadsAccent threadsAiEnabled threadsLogoUrl threadsLogoKey",
       )
       .lean());
   if (!org) throw new AppError("Portal not found", 404);
+  if (!org.threadsEnabled)
+    throw new AppError(
+      "This portal is unpublished. An organization admin can publish it in Threads settings.",
+      404,
+      "PORTAL_UNPUBLISHED",
+    );
   res.locals.org = org;
   res.locals.orgId = String(org._id);
   res.locals.actor = await session(res.locals.orgId, req.get("Authorization"));

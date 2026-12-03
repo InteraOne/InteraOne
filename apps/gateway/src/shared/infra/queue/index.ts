@@ -17,6 +17,7 @@ export interface AIJobData {
     email?: boolean;
     phone?: boolean;
   };
+  knowledgeSuggestions?: string[];
   channel?: "widget" | "email" | "whatsapp" | "telegram" | "threads";
   aiEnabled?: boolean;
   subscriptionExpired?: boolean;

@@ -23,12 +23,12 @@ export class GetTicketStatusTool implements Tool {
       if (!ticketIdentifier) {
         return { status: "error", message: "ticketIdentifier is required" };
       }
-      if (!organizationId || !context?.conversationId) {
-        return { status: "error", message: "organizationId and conversationId are required" };
+      if (!organizationId) {
+        return { status: "error", message: "organizationId is required" };
       }
 
       const response = await internalApi.get("/tickets/ai/status", {
-        params: { organizationId, conversationId: context.conversationId, ticketIdentifier },
+        params: { organizationId, ticketIdentifier },
       });
 
       const ticket = response.data?.data?.ticket;

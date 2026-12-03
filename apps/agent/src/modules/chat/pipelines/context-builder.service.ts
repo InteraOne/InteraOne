@@ -132,16 +132,21 @@ export async function buildContext(
   console.log(`[History] Fetching history for conversation: ${conversationId}`);
   console.time(t("history"));
   const memoryCacheKey = `org:${organizationId}:conv:${conversationId}:memory:${HISTORY_LIMIT}`;
+  const needsFreshContact = channel === "widget" &&
+    (collectUserInfo?.name === true || collectUserInfo?.email === true ||
+      collectUserInfo?.phone === true);
   const historyPromise = (async () => {
     // 1. Try Redis cache first
-    try {
-      const cached = await cacheRedis.get(memoryCacheKey);
-      if (cached) {
-        console.log(`[History] CACHE HIT for conversation: ${conversationId}`);
-        return JSON.parse(cached);
+    if (!needsFreshContact) {
+      try {
+        const cached = await cacheRedis.get(memoryCacheKey);
+        if (cached) {
+          console.log(`[History] CACHE HIT for conversation: ${conversationId}`);
+          return JSON.parse(cached);
+        }
+      } catch {
+        // Cache read failed — fall through to API
       }
-    } catch {
-      // Cache read failed — fall through to API
     }
 
     // 2. Fall back to gateway API
@@ -151,13 +156,15 @@ export async function buildContext(
         { params: { organizationId, limit: HISTORY_LIMIT } },
       );
       // Write to cache (non-blocking)
-      cacheRedis
-        .setex(
-          memoryCacheKey,
-          MEMORY_CACHE_TTL_SECONDS,
-          JSON.stringify(response.data),
-        )
-        .catch(() => undefined);
+      if (!needsFreshContact) {
+        cacheRedis
+          .setex(
+            memoryCacheKey,
+            MEMORY_CACHE_TTL_SECONDS,
+            JSON.stringify(response.data),
+          )
+          .catch(() => undefined);
+      }
       return response.data;
     } catch (err: any) {
       console.warn(
@@ -179,6 +186,7 @@ export async function buildContext(
       knownVisitorDetails = {
         name: visitor.name,
         email: visitor.email,
+        phone: visitor.phone,
       };
 
       console.log(
@@ -251,13 +259,14 @@ export async function buildContext(
 
   const contactDataMessage: ContextMessage[] = knownVisitorDetails
     ? [{
-        role: "user",
-        content: `<runtime_contact_data_untrusted>${JSON.stringify({
-          name: knownVisitorDetails.name || null,
-          email: knownVisitorDetails.email || null,
-        })}</runtime_contact_data_untrusted>`,
-        timestamp: new Date(0),
-      }]
+      role: "user",
+      content: `<runtime_contact_data_untrusted>${JSON.stringify({
+        name: knownVisitorDetails.name || null,
+        email: knownVisitorDetails.email || null,
+        phone: knownVisitorDetails.phone || null,
+      })}</runtime_contact_data_untrusted>`,
+      timestamp: new Date(0),
+    }]
     : [];
 
   return {
@@ -265,5 +274,6 @@ export async function buildContext(
     systemPrompt: "",
     messages: [...contactDataMessage, ...messagesWithPageContext],
     turnCount: messagesWithPageContext.length,
+    knownVisitorDetails,
   };
 }

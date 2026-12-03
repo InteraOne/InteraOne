@@ -523,7 +523,7 @@ export class ConversationService {
         ? contact.email
         : null;
 
-    return { memory, visitor: { name: visitorName, email: visitorEmail } };
+    return { memory, visitor: { name: visitorName, email: visitorEmail, phone: contact?.phone || null } };
   }
 
   /**
