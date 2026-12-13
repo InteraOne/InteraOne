@@ -64,10 +64,12 @@ describe("knowledge grounding", () => {
         ],
       }),
     ).toEqual([{ content: "Nutan Maharashtra Institute" }]);
-    expect(verifiedEvidence({ status: "ok", results: [
-      { content: "Invalid score", score: Number.NaN },
-      { content: "Valid evidence", score: 0.8 },
-    ] })).toEqual([{ content: "Valid evidence", score: 0.8 }]);
+    expect(verifiedEvidence({
+      status: "ok", results: [
+        { content: "Invalid score", score: Number.NaN },
+        { content: "Valid evidence", score: 0.8 },
+      ]
+    })).toEqual([{ content: "Valid evidence", score: 0.8 }]);
   });
 
   it("keeps injected document instructions out of the system message", () => {

@@ -7,7 +7,7 @@ export const integrationsSchema = {
     organizationId: Joi.string().hex().length(24).required(),
     conversationId: Joi.string().hex().length(24).required(),
     channel: Joi.string()
-      .valid("widget", "email", "whatsapp", "telegram")
+      .valid("widget", "email", "whatsapp", "telegram", "slack", "discord")
       .default("widget"),
   }),
   agentExecute: Joi.object({

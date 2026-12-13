@@ -16,6 +16,8 @@ export type ContactChannel =
   | "email"
   | "whatsapp"
   | "telegram"
+  | "slack"
+  | "discord"
   | "phone";
 export type ContactAcquisitionSource =
   | ContactChannel

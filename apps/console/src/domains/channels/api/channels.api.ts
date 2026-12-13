@@ -2,6 +2,8 @@ import { apiClient } from "@/shared/lib/api-client";
 import type {
   ChannelListResponse,
   ChannelResponse,
+  DiscordOAuthStartResponse,
+  SlackOAuthStartResponse,
   VerifyChannelResponse,
 } from "../types/types";
 
@@ -24,6 +26,14 @@ export interface CreateTelegramChannelPayload {
   botToken: string;
 }
 
+export interface StartSlackOAuthPayload {
+  name?: string;
+}
+
+export interface StartDiscordOAuthPayload {
+  name?: string;
+}
+
 export const channelsApi = {
   /** List all channels for the active org */
   listChannels: () => apiClient.get<ChannelListResponse>("/channels"),
@@ -39,6 +49,14 @@ export const channelsApi = {
   /** Create + provision the Telegram channel */
   createTelegramChannel: (payload: CreateTelegramChannelPayload) =>
     apiClient.post<ChannelResponse>("/channels/telegram", payload),
+
+  /** Start Slack OAuth v2 workspace connection */
+  startSlackOAuth: (payload: StartSlackOAuthPayload = {}) =>
+    apiClient.post<SlackOAuthStartResponse>("/channels/slack/oauth/start", payload),
+
+  /** Start Discord OAuth2 bot installation */
+  startDiscordOAuth: (payload: StartDiscordOAuthPayload = {}) =>
+    apiClient.post<DiscordOAuthStartResponse>("/channels/discord/oauth/start", payload),
 
   /** Re-trigger Resend/SES domain verification */
   verifyChannel: (channelId: string) =>

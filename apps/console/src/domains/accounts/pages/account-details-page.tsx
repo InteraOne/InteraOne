@@ -1168,23 +1168,17 @@ export function AccountDetailsPage() {
                   <Tag className="h-4 w-4" />
                   {account.labels.length ? (
                     <span className="flex flex-wrap gap-1">
-                      {account.labels.map((label) => {
-                        const color =
-                          ORGANIZATION_LABEL_SWATCHES.find(
-                            (swatch) => swatch.id === labelColors[label],
-                          ) || ORGANIZATION_LABEL_SWATCHES[0];
-                        return (
+                      {account.labels.map((label) => (
                           <span
                             key={label}
-                            className={`rounded-sm px-2 py-0.5 text-[11px] font-medium ${color.badge}`}
+                            className="rounded-sm border border-border/70 px-2 py-0.5 text-[11px] font-medium text-foreground"
                           >
                             {label}
                           </span>
-                        );
-                      })}
+                      ))}
                     </span>
                   ) : (
-                    <span className="rounded-sm bg-blue-50 px-2 py-1 text-blue-700">Add labels</span>
+                    <span className="text-sm text-primary-emphasis">Add labels</span>
                   )}
                 </button>
                 {labelsOpen && (
@@ -1259,10 +1253,6 @@ export function AccountDetailsPage() {
                         </div>
                         <div className="max-h-44 overflow-y-auto border-y p-2">
                           {availableLabels.map((label) => {
-                            const color =
-                              ORGANIZATION_LABEL_SWATCHES.find(
-                                (swatch) => swatch.id === labelColors[label],
-                              ) || ORGANIZATION_LABEL_SWATCHES[0];
                             const selected = selectedLabels.includes(label);
                             return (
                               <button
@@ -1278,7 +1268,7 @@ export function AccountDetailsPage() {
                                 className="flex w-full items-center justify-between rounded-none px-2 py-2 hover:bg-muted"
                               >
                                 <span
-                                  className={`rounded-sm px-2 py-0.5 text-[11px] font-medium ${color.badge}`}
+                                  className="rounded-sm border border-border/70 px-2 py-0.5 text-[11px] font-medium text-foreground"
                                 >
                                   {label}
                                 </span>

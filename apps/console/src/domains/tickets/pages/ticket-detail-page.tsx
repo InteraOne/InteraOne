@@ -77,9 +77,11 @@ const SOURCE_LABELS: Record<string, string> = {
   email: "Email",
   whatsapp: "WhatsApp",
   telegram: "Telegram",
+  slack: "Slack",
+  discord: "Discord",
 };
 
-const CHANNEL_SOURCES = new Set(["widget", "email", "whatsapp", "telegram"]);
+const CHANNEL_SOURCES = new Set(["widget", "email", "whatsapp", "telegram", "slack", "discord"]);
 
 function SourceLabel({ source }: { source: string }) {
   return (

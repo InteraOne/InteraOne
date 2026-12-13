@@ -32,27 +32,12 @@ import {
   classifyMetaExecution,
 } from "./integrations.policy";
 
-const SESSION_TTL_MS = Math.max(
-  60_000,
-  Number(process.env.COMPOSIO_SESSION_TTL_MS || 15 * 60_000),
-);
-const APPROVAL_TTL_MS = Math.max(
-  60_000,
-  Number(process.env.COMPOSIO_APPROVAL_TTL_MS || 10 * 60_000),
-);
-const MAX_SESSION_EXECUTIONS = Math.max(
-  1,
-  Number(process.env.COMPOSIO_MAX_SESSION_EXECUTIONS || 50),
-);
+const SESSION_TTL_MS = config.composio.sessionTtlMs;
+const APPROVAL_TTL_MS = config.composio.approvalTtlMs;
+const MAX_SESSION_EXECUTIONS = config.composio.maxSessionExecutions;
 const APPROVAL_TOOL_NAME = "INTERAONE_RESOLVE_COMPOSIO_APPROVAL";
 function isChannelAllowed(channel: string): boolean {
-  return (
-    process.env.COMPOSIO_AGENT_CHANNELS || "widget,email,whatsapp,telegram"
-  )
-    .split(",")
-    .map((value) => value.trim().toLowerCase())
-    .filter(Boolean)
-    .includes(channel.toLowerCase());
+  return config.composio.agentChannels.includes(channel.toLowerCase());
 }
 
 async function audit(input: {
@@ -443,6 +428,7 @@ export class IntegrationsService {
       status: "ready",
       message: "Native Composio session meta-tools are ready",
       sessionId: stored._id.toString(),
+      toolkitSlugs: policy.config.toolkitSlugs,
       tools,
     };
   }

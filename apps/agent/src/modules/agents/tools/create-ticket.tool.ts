@@ -44,7 +44,7 @@ export class CreateTicketTool implements Tool {
       type: "string",
       description: "The channel from which this ticket originated.",
       required: false,
-      enum: ["ai", "widget", "email", "whatsapp", "telegram"],
+      enum: ["ai", "widget", "email", "whatsapp", "telegram", "slack", "discord"],
     },
     organizationId: {
       type: "string",

@@ -19,7 +19,9 @@ import {
 } from "lucide-react";
 import {
   AllChannelsIcon,
+  DiscordIcon,
   EmailIcon,
+  SlackIcon,
   TelegramIcon,
   WebIcon,
   WhatsAppIcon,
@@ -89,6 +91,22 @@ const CHANNEL_FILTERS: {
       "bg-sky-100 dark:bg-sky-900/40 ring-1 ring-sky-300 dark:ring-sky-700",
     inactiveClass: "hover:bg-sky-50 dark:hover:bg-sky-900/20",
   },
+  {
+    id: "slack",
+    label: "Slack",
+    icon: SlackIcon,
+    activeClass:
+      "bg-fuchsia-100 dark:bg-fuchsia-900/40 ring-1 ring-fuchsia-300 dark:ring-fuchsia-700",
+    inactiveClass: "hover:bg-fuchsia-50 dark:hover:bg-fuchsia-900/20",
+  },
+  {
+    id: "discord",
+    label: "Discord",
+    icon: DiscordIcon,
+    activeClass:
+      "bg-indigo-100 dark:bg-indigo-900/40 ring-1 ring-indigo-300 dark:ring-indigo-700",
+    inactiveClass: "hover:bg-indigo-50 dark:hover:bg-indigo-900/20",
+  },
 ];
 
 const getChannelValue = (conv: ConversationListItem) =>
@@ -123,6 +141,20 @@ const getChannelDisplay = (channel: string) => {
       label: "Telegram",
       Icon: TelegramIcon,
       className: "text-sky-500 dark:text-sky-400",
+    };
+  }
+  if (channel.includes("slack")) {
+    return {
+      label: "Slack",
+      Icon: SlackIcon,
+      className: "text-[#4A154B] dark:text-[#E01E5A]",
+    };
+  }
+  if (channel.includes("discord")) {
+    return {
+      label: "Discord",
+      Icon: DiscordIcon,
+      className: "text-[#5865F2] dark:text-[#7289DA]",
     };
   }
 

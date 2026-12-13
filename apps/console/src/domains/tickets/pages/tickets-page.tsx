@@ -42,7 +42,7 @@ const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || "http://localhost:3002";
 
 // ─── Source badge ─────────────────────────────────────────────────────────────
 
-type TicketSource = "ai" | "widget" | "email" | "whatsapp" | "telegram" | "agent" | "admin" | "owner";
+type TicketSource = "ai" | "widget" | "email" | "whatsapp" | "telegram" | "slack" | "discord" | "agent" | "admin" | "owner";
 
 const SOURCE_META: Record<TicketSource, { label: string; icon: React.ReactNode }> = {
   ai:       { label: "AI Agent", icon: <Bot className="h-3.5 w-3.5 shrink-0" /> },
@@ -50,6 +50,8 @@ const SOURCE_META: Record<TicketSource, { label: string; icon: React.ReactNode }
   email:    { label: "Email",    icon: <ChannelIcon channel="email" className="h-2.5 w-2.5" /> },
   whatsapp: { label: "WhatsApp", icon: <ChannelIcon channel="whatsapp" className="h-2.5 w-2.5" /> },
   telegram: { label: "Telegram", icon: <ChannelIcon channel="telegram" className="h-2.5 w-2.5" /> },
+  slack:    { label: "Slack",    icon: <ChannelIcon channel="slack" className="h-2.5 w-2.5" /> },
+  discord:  { label: "Discord",  icon: <ChannelIcon channel="discord" className="h-2.5 w-2.5" /> },
   agent:    { label: "Agent",    icon: <User className="h-2.5 w-2.5" /> },
   admin:    { label: "Admin",    icon: <Shield className="h-2.5 w-2.5" /> },
   owner:    { label: "Owner",    icon: <Zap className="h-2.5 w-2.5" /> },

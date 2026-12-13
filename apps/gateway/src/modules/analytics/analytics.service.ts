@@ -70,7 +70,7 @@ export class AnalyticsService {
     const agentMessagesByDay = new Map<string, number>();
     const responseTimesByDay = new Map<string, number[]>();
     const pendingCustomerMessageAt = new Map<string, dayjs.Dayjs>();
-    const customerSources = new Set(["widget", "web", "email", "whatsapp", "telegram", "link", "qr"]);
+    const customerSources = new Set(["widget", "web", "email", "whatsapp", "telegram", "slack", "discord", "link", "qr"]);
     const isCustomerSource = (source: string) =>
       customerSources.has(source) ||
       customerSources.has(source.replace(/_channel$/, ""));
@@ -554,13 +554,15 @@ export class AnalyticsService {
       ? Math.round((conv.escalatedConversations / conv.totalConversations) * 100)
       : 0;
 
-    const source = { widget: 0, qr: 0, link: 0, email: 0, whatsapp: 0, telegram: 0, web: 0 };
+    const source = { widget: 0, qr: 0, link: 0, email: 0, whatsapp: 0, telegram: 0, slack: 0, discord: 0, web: 0 };
     (conversationResults.sources || []).forEach((row: any) => {
       const rawKey = String(row._id || "unknown").toLowerCase();
       let sourceKey = rawKey;
       if (rawKey.includes("email")) sourceKey = "email";
       else if (rawKey.includes("whatsapp")) sourceKey = "whatsapp";
       else if (rawKey.includes("telegram")) sourceKey = "telegram";
+      else if (rawKey.includes("slack")) sourceKey = "slack";
+      else if (rawKey.includes("discord")) sourceKey = "discord";
 
       if (sourceKey in source) {
         source[sourceKey as keyof typeof source] += row.count;

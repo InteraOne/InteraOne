@@ -412,7 +412,7 @@ export const aiEscalate = asyncHandler(async (req: Request, res: Response) => {
     $or: [{ conversationId: conv._id }, { sessionId: conv.sessionId }],
   }).select("name email").lean();
   if (!savedContact?.name?.trim() || savedContact.name === "Anonymous User" ||
-      !savedContact.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(savedContact.email)) {
+    !savedContact.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(savedContact.email)) {
     return sendError(res, 409, "A saved contact with a valid name and email is required before human escalation");
   }
 
@@ -447,6 +447,10 @@ the ${company} Team`;
         to = convMeta.phone || conv.sessionId?.replace("whatsapp-", "");
       } else if (conv.channel === "telegram_channel") {
         to = convMeta.chatId || conv.sessionId?.replace("telegram-", "");
+      } else if (conv.channel === "slack_channel") {
+        to = convMeta.slackChannelId;
+      } else if (conv.channel === "discord_channel") {
+        to = convMeta.discordChannelId;
       }
 
       if (to) {
@@ -456,6 +460,9 @@ the ${company} Team`;
             subject: conv.subject || "Support Status Update",
             body: messageText,
             from: convMeta.supportEmail,
+            threadTs: convMeta.threadTs,
+            messageReferenceId:
+              conv.channel === "discord_channel" ? convMeta.lastInboundMessageId : undefined,
           });
         } catch (err: any) {
           logger.error("[AI Escalate] Failed to send escalation notification to channel:", err.message);

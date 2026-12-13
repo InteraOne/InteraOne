@@ -1,4 +1,4 @@
-export type ChannelType = "email" | "whatsapp" | "telegram";
+export type ChannelType = "email" | "whatsapp" | "telegram" | "slack" | "discord";
 export type ChannelVerificationStatus = "pending" | "verified" | "failed";
 
 export interface DnsRecord {
@@ -33,6 +33,35 @@ export interface TelegramChannelConfig {
   verificationStatus: ChannelVerificationStatus;
 }
 
+export interface SlackChannelConfig {
+  teamId: string;
+  teamName: string;
+  appId?: string;
+  botUserId: string;
+  botToken: string;
+  scopes: string[];
+  authedUserId?: string;
+  verificationStatus: ChannelVerificationStatus;
+  connectedAt?: string;
+  lastVerifiedAt?: string;
+}
+
+export interface DiscordChannelConfig {
+  guildId: string;
+  guildName: string;
+  guildIcon?: string;
+  applicationId?: string;
+  botUserId: string;
+  botUsername?: string;
+  botToken: string;
+  scopes: string[];
+  permissions?: string;
+  authedUserId?: string;
+  verificationStatus: ChannelVerificationStatus;
+  connectedAt?: string;
+  lastVerifiedAt?: string;
+}
+
 export interface Channel {
   _id: string;
   organizationId: string;
@@ -43,9 +72,25 @@ export interface Channel {
     email?: EmailChannelConfig;
     whatsapp?: WhatsAppChannelConfig;
     telegram?: TelegramChannelConfig;
+    slack?: SlackChannelConfig;
+    discord?: DiscordChannelConfig;
   };
   createdAt: string;
   updatedAt: string;
+}
+
+export interface SlackOAuthStartResponse {
+  success: boolean;
+  data: {
+    url: string;
+  };
+}
+
+export interface DiscordOAuthStartResponse {
+  success: boolean;
+  data: {
+    url: string;
+  };
 }
 
 // API response wrappers

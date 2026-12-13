@@ -1,6 +1,6 @@
 import { CollectUserInfo, KnownVisitorDetails } from "../../chat.types";
 
-export type Channel = "widget" | "email" | "whatsapp" | "telegram" | "threads";
+export type Channel = "widget" | "email" | "whatsapp" | "telegram" | "slack" | "discord";
 
 export interface BuildSystemPromptOptions {
     companyName?: string;
@@ -8,10 +8,6 @@ export interface BuildSystemPromptOptions {
     collectUserInfo?: CollectUserInfo;
     knownVisitorDetails?: KnownVisitorDetails;
     channel?: Channel;
-    availableTools?: readonly string[];
-    hasComposio?: boolean;
-    hasCustomActions?: boolean;
-    verifiedEmail?: string | null;
 }
 
 /**

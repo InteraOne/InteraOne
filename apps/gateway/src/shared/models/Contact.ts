@@ -19,6 +19,8 @@ export type ContactChannel =
   | "email"
   | "whatsapp"
   | "telegram"
+  | "slack"
+  | "discord"
   | "phone";
 export type ContactAcquisitionSource =
   | ContactChannel
@@ -188,6 +190,8 @@ const contactSchema = new Schema<IContact>(
         "email",
         "whatsapp",
         "telegram",
+        "slack",
+        "discord",
         "phone",
         "qr",
         "manual",
@@ -199,7 +203,7 @@ const contactSchema = new Schema<IContact>(
     },
     preferredChannel: {
       type: String,
-      enum: ["widget", "email", "whatsapp", "telegram", "phone", null],
+      enum: ["widget", "email", "whatsapp", "telegram", "slack", "discord", "phone", null],
       default: null,
     },
     manualNextFollowUpAt: { type: Date, default: null },

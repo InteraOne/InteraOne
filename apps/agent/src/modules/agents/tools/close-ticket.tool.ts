@@ -31,9 +31,9 @@ export class CloseTicketTool implements Tool {
 
       const organizationId =
         (typeof args.organizationId === "string" ? args.organizationId : "") || context?.organizationId || "";
-      if (!organizationId || !context?.conversationId) return { status: "error", message: "organizationId and conversationId are required" };
+      if (!organizationId) return { status: "error", message: "organizationId is required" };
 
-      const payload: Record<string, unknown> = { organizationId, conversationId: context.conversationId };
+      const payload: Record<string, unknown> = { organizationId };
       if (typeof args.resolutionNote === "string") payload.resolutionNote = args.resolutionNote.trim();
 
       const response = await internalApi.patch(`/tickets/ai/${ticketId}/close`, payload);

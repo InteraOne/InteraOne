@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import config from "@shared/infra/config";
 import { AuthenticatedRequest } from "@shared/security/middleware";
 import { sendError, sendResponse } from "@shared/core/response";
 import { ContactsService } from "./contacts.service";
@@ -31,9 +32,9 @@ export class ContactsController {
         followUp: req.query.followUp as "overdue" | "upcoming" | undefined,
         tags: req.query.tags
           ? String(req.query.tags)
-              .split(",")
-              .map((tag) => tag.trim())
-              .filter(Boolean)
+            .split(",")
+            .map((tag) => tag.trim())
+            .filter(Boolean)
           : undefined,
         activityRange: req.query.activityRange as
           | "24h"
@@ -117,8 +118,8 @@ export class ContactsController {
 
   static async upsertFromAI(req: Request, res: Response): Promise<void> {
     try {
-      const secret = process.env.AI_TOOL_SECRET;
-      const isDev = (process.env.NODE_ENV || "development") === "development";
+      const secret = config.security?.aiToolSecret;
+      const isDev = (config.app?.env || "development") === "development";
 
       if (secret) {
         const provided = req.headers["x-ai-tool-secret"];

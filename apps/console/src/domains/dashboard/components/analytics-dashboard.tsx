@@ -69,6 +69,8 @@ export function AnalyticsDashboard({ title = "Analytics Dashboard" }: { title?: 
     email: 0,
     whatsapp: 0,
     telegram: 0,
+    slack: 0,
+    discord: 0,
     web: 0,
   };
   const hasSourceData = hasInteractionSourceData(sourceData);

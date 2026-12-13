@@ -85,6 +85,8 @@ const SOURCE_OPTIONS = [
   { value: "email", label: "Email" },
   { value: "whatsapp", label: "WhatsApp" },
   { value: "telegram", label: "Telegram" },
+  { value: "slack", label: "Slack" },
+  { value: "discord", label: "Discord" },
   { value: "phone", label: "Phone" },
   { value: "qr", label: "QR code" },
 ];

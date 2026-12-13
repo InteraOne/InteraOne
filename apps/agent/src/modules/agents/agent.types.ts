@@ -48,7 +48,7 @@ export interface Tool {
 
 export interface ToolFilterOptions {
   fallbackToAgent?: boolean;
-  channel?: "widget" | "email" | "whatsapp" | "telegram" | "threads";
+  channel?: "widget" | "email" | "whatsapp" | "telegram" | "slack" | "discord" | "threads";
   organizationId?: string;
   conversationId?: string;
 }

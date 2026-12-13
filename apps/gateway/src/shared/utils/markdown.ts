@@ -171,3 +171,37 @@ export function parseWhatsAppMarkdown(text: string): string {
 
   return s;
 }
+
+/**
+ * Converts standard markdown text into Slack mrkdwn syntax.
+ * Slack supports *bold*, _italic_, ~strike~, `code`, ```code```, <url|text>, and bullet lists.
+ */
+export function parseSlackMrkdwn(text: string): string {
+  if (!text) return "";
+
+  let s = text;
+
+  // Links: [text](url) -> <url|text>
+  s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, "<$2|$1>");
+
+  // Bold + italic -> *_text_*
+  s = s.replace(/\*\*\*([\s\S]+?)\*\*\*/g, "*_$1_*");
+
+  // Bold: **text** or __text__ -> *text*
+  s = s.replace(/\*\*([\s\S]+?)\*\*/g, "*$1*");
+  s = s.replace(/__([\s\S]+?)__/g, "*$1*");
+
+  // Strikethrough: ~~text~~ -> ~text~
+  s = s.replace(/~~([\s\S]+?)~~/g, "~$1~");
+
+  // Headers: # Heading -> *Heading*
+  s = s.replace(/^#{1,6}\s+(.+)$/gm, "*$1*");
+
+  // Unordered lists: - item or * item -> • item
+  s = s.replace(/^[ \t]*[-*+] (.+)$/gm, "• $1");
+
+  // Horizontal divider
+  s = s.replace(/^[-*]{3,}$/gm, "───");
+
+  return s;
+}

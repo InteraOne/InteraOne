@@ -6,7 +6,7 @@ import {
   enqueueDomainVerificationPendingEmail,
   enqueueDomainVerificationCompletedEmail,
 } from "@shared/queues/email.queue";
-import { buildDefaultWidgetConfig } from "@shared/core/widget-default-config";
+import { buildDefaultWidgetConfig, USER_MESSAGE_CHANNELS } from "@shared/constants";
 import config from "@shared/infra/config";
 import jwt from "jsonwebtoken";
 import dns from "dns";
@@ -24,6 +24,7 @@ import {
   InitConversationResult,
 } from "./widget.types";
 import { tracker } from "@shared/utils/tracker";
+import { indexedFaqSuggestions } from "./widget-suggestions";
 
 const AI_INTERACTION_SOURCES = new Set<AIInteractionSource>([
   "widget",
@@ -202,6 +203,10 @@ export class WidgetService {
 
     const defaults = buildDefaultWidgetConfig();
     const appearance = (widget as any).appearance || {};
+    const suggestions = await indexedFaqSuggestions(
+      (widget as any).organizationId,
+      (widget as any).suggestions,
+    );
 
     // Local development and self-hosted installs do not require DNS verification.
     const isDomainVerified =
@@ -239,9 +244,7 @@ export class WidgetService {
           ...((widget as any).features || {}),
           endUserDomAccess,
         },
-        suggestions: Array.isArray((widget as any).suggestions)
-          ? (widget as any).suggestions
-          : defaults.suggestions,
+        suggestions,
       },
     };
   }
@@ -1204,7 +1207,7 @@ export class WidgetService {
     return messages.map((msg) => ({
       content: msg.content,
       type: msg.type,
-      sender: ["widget", "telegram_channel", "whatsapp_channel", "email_channel"].includes(
+      sender: (USER_MESSAGE_CHANNELS as readonly string[]).includes(
         msg.metadata?.source
       )
         ? "visitor"

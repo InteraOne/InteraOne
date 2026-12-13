@@ -19,6 +19,8 @@ export interface DashboardSummary {
     email: number;
     whatsapp: number;
     telegram: number;
+    slack: number;
+    discord: number;
     web: number;
   };
   aiCost: {

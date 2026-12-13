@@ -41,6 +41,14 @@ export const channelsSchema = {
     }),
   }),
 
+  startSlackOAuth: Joi.object({
+    name: Joi.string().trim().min(2).max(100).optional(),
+  }),
+
+  startDiscordOAuth: Joi.object({
+    name: Joi.string().trim().min(2).max(100).optional(),
+  }),
+
   channelParams: Joi.object({
     channelId: Joi.string().required(),
   }),

@@ -3,7 +3,7 @@ import { IOrganization } from "./Organization";
 
 export type TicketStatus = "open" | "in_progress" | "resolved" | "closed";
 export type TicketPriority = "low" | "medium" | "high" | "urgent";
-export type TicketSource = "widget" | "email" | "whatsapp" | "telegram" | "agent" | "admin" | "owner" | "ai" | "api";
+export type TicketSource = "widget" | "email" | "whatsapp" | "telegram" | "slack" | "discord" | "agent" | "admin" | "owner" | "ai" | "api";
 
 export interface ITicketNote {
   id: string;
@@ -86,7 +86,7 @@ const ticketSchema = new Schema<ITicket>(
     },
     source: {
       type: String,
-      enum: ["widget", "email", "whatsapp", "telegram", "agent", "admin", "owner", "ai", "api"],
+      enum: ["widget", "email", "whatsapp", "telegram", "slack", "discord", "agent", "admin", "owner", "ai", "api"],
       default: "widget",
     },
     assignedTo: {

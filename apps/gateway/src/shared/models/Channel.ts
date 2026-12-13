@@ -1,6 +1,6 @@
 import mongoose, { Document, Schema, Types } from "mongoose";
 
-export type ChannelType = "email" | "whatsapp" | "telegram";
+export type ChannelType = "email" | "whatsapp" | "telegram" | "slack" | "discord";
 export type ChannelVerificationStatus = "pending" | "verified" | "failed";
 
 export interface IDnsRecord {
@@ -53,12 +53,72 @@ export interface ITelegramChannelConfig {
   verificationStatus: ChannelVerificationStatus;
 }
 
+export interface ISlackChannelConfig {
+  /** Slack Workspace / Team ID (e.g. T01234567) */
+  teamId: string;
+  /** Slack Workspace Name */
+  teamName: string;
+  /** Slack App ID */
+  appId?: string;
+  /** Slack Bot User ID (e.g. U01234567) */
+  botUserId: string;
+  /** Encrypted Slack Bot User OAuth Token (AES-256-GCM ciphertext) */
+  botToken: string;
+  /** Granted OAuth scopes */
+  scopes: string[];
+  /** Slack User ID of the installer */
+  authedUserId?: string;
+  /** InteraOne User ID of the admin who connected the workspace */
+  installedByUserId?: string;
+  /** Verification status */
+  verificationStatus: ChannelVerificationStatus;
+  /** When the workspace was connected via OAuth */
+  connectedAt?: Date;
+  /** Last successful auth.test check */
+  lastVerifiedAt?: Date;
+}
 
+export interface IDiscordChannelConfig {
+  /** Discord Guild (Server) ID */
+  guildId: string;
+  /** Discord Guild (Server) Name */
+  guildName: string;
+  /** Discord Guild icon hash */
+  guildIcon?: string;
+  /** Discord Application ID */
+  applicationId?: string;
+  /** Discord Bot User ID */
+  botUserId: string;
+  /** Discord Bot Username */
+  botUsername?: string;
+  /** Encrypted Discord Bot Token (AES-256-GCM ciphertext) */
+  botToken: string;
+  /** Encrypted OAuth2 user access token (AES-256-GCM ciphertext) */
+  oauthAccessToken?: string;
+  /** Encrypted OAuth2 user refresh token (AES-256-GCM ciphertext) */
+  oauthRefreshToken?: string;
+  /** Granted OAuth2 scopes */
+  scopes: string[];
+  /** Granted bot permissions bitfield */
+  permissions?: string;
+  /** Discord User ID of the installer */
+  authedUserId?: string;
+  /** InteraOne User ID of the admin who connected the server */
+  installedByUserId?: string;
+  /** Verification status */
+  verificationStatus: ChannelVerificationStatus;
+  /** When the server was connected via OAuth2 */
+  connectedAt?: Date;
+  /** Last successful verification check */
+  lastVerifiedAt?: Date;
+}
 
 export interface IChannelConfig {
   email?: IEmailChannelConfig;
   whatsapp?: IWhatsAppChannelConfig;
   telegram?: ITelegramChannelConfig;
+  slack?: ISlackChannelConfig;
+  discord?: IDiscordChannelConfig;
 }
 
 export interface IChannel extends Document {
@@ -109,7 +169,7 @@ const channelSchema = new Schema<IChannel>(
     },
     type: {
       type: String,
-      enum: ["email", "whatsapp", "telegram"],
+      enum: ["email", "whatsapp", "telegram", "slack", "discord"],
       required: true,
     },
     name: { type: String, required: true, trim: true, maxlength: 100 },
@@ -148,6 +208,57 @@ const channelSchema = new Schema<IChannel>(
         ),
         default: undefined,
       },
+      slack: {
+        type: new Schema(
+          {
+            teamId: { type: String, required: true, trim: true },
+            teamName: { type: String, required: true, trim: true },
+            appId: { type: String, trim: true },
+            botUserId: { type: String, required: true, trim: true },
+            botToken: { type: String, required: true, trim: true },
+            scopes: { type: [String], default: [] },
+            authedUserId: { type: String, trim: true },
+            installedByUserId: { type: String, trim: true },
+            verificationStatus: {
+              type: String,
+              enum: ["pending", "verified", "failed"],
+              default: "verified",
+            },
+            connectedAt: { type: Date, default: Date.now },
+            lastVerifiedAt: { type: Date, default: null },
+          },
+          { _id: false },
+        ),
+        default: undefined,
+      },
+      discord: {
+        type: new Schema(
+          {
+            guildId: { type: String, required: true, trim: true },
+            guildName: { type: String, required: true, trim: true },
+            guildIcon: { type: String, trim: true },
+            applicationId: { type: String, trim: true },
+            botUserId: { type: String, required: true, trim: true },
+            botUsername: { type: String, trim: true },
+            botToken: { type: String, required: true, trim: true },
+            oauthAccessToken: { type: String, trim: true },
+            oauthRefreshToken: { type: String, trim: true },
+            scopes: { type: [String], default: [] },
+            permissions: { type: String, trim: true },
+            authedUserId: { type: String, trim: true },
+            installedByUserId: { type: String, trim: true },
+            verificationStatus: {
+              type: String,
+              enum: ["pending", "verified", "failed"],
+              default: "verified",
+            },
+            connectedAt: { type: Date, default: Date.now },
+            lastVerifiedAt: { type: Date, default: null },
+          },
+          { _id: false },
+        ),
+        default: undefined,
+      },
     },
   },
   { timestamps: true },
@@ -159,5 +270,21 @@ channelSchema.index(
   { unique: true, sparse: false, name: "unique_channel_type_per_org" },
 );
 channelSchema.index({ organizationId: 1, isActive: 1 });
+channelSchema.index(
+  { "config.slack.teamId": 1 },
+  {
+    unique: true,
+    partialFilterExpression: { "config.slack.teamId": { $type: "string" } },
+    name: "unique_slack_team_id",
+  },
+);
+channelSchema.index(
+  { "config.discord.guildId": 1 },
+  {
+    unique: true,
+    partialFilterExpression: { "config.discord.guildId": { $type: "string" } },
+    name: "unique_discord_guild_id",
+  },
+);
 
 export const Channel = mongoose.model<IChannel>("Channel", channelSchema);

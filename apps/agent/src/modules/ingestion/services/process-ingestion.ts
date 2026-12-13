@@ -126,6 +126,7 @@ export async function processIngestion(
   let chunksTotal = 0;
   let chunksSucceeded = 0;
   let chunksFailed = 0;
+  let firstEmbeddingError: string | undefined;
   let wordCount = 0;
   let nextChunkIndex = 0;
   let batchNumber = 0;
@@ -195,6 +196,11 @@ export async function processIngestion(
         upsertPoints.push(result.value);
       } else {
         chunksFailed += 1;
+        const failureMessage =
+          result.reason instanceof Error
+            ? result.reason.message
+            : String(result.reason);
+        firstEmbeddingError ??= failureMessage;
         const failedChunk = currentBatch[i];
         logEvent("chunk.failed", {
           organizationId: input.organizationId,
@@ -202,10 +208,7 @@ export async function processIngestion(
           batchNumber,
           chunkId: failedChunk.deterministicId,
           sourceRef: failedChunk.payload.sourceRef,
-          error:
-            result.reason instanceof Error
-              ? result.reason.message
-              : String(result.reason),
+          error: failureMessage,
         });
       }
     }
@@ -337,7 +340,7 @@ export async function processIngestion(
     throw new Error("No ingestible content was produced from source stream");
   }
   if (chunksSucceeded === 0) {
-    throw new Error("All chunk embeddings failed");
+    throw new Error(`All chunk embeddings failed: ${firstEmbeddingError || "Unknown embedding error"}`);
   }
 
   const result: ProcessIngestionResult = {

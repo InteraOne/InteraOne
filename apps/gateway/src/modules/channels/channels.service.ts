@@ -10,7 +10,22 @@ import logger from "@shared/core/logger";
 import config from "@shared/infra/config";
 import { enqueueChannelVerifiedEmail } from "@shared/queues/email.queue";
 import { buildTicketLifecycleEmail } from "@shared/utils/email";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
+import { redisClient } from "@shared/infra/redis";
+import { AppError } from "@shared/core/errors";
+import { encryptChannelCredential } from "@shared/security/credential-cipher";
+import {
+  buildSlackOAuthAuthorizeUrl,
+  exchangeSlackOAuthCode,
+} from "./strategies/SlackChannelStrategy";
+import {
+  buildDiscordOAuthAuthorizeUrl,
+  exchangeDiscordOAuthCode,
+  fetchDiscordCurrentBot,
+  fetchDiscordGuild,
+  fetchDiscordOAuthUser,
+} from "./strategies/DiscordChannelStrategy";
+import { discordGatewayManager } from "./services/discord-gateway.service";
 import {
   CreateEmailChannelInput,
   CreateWhatsAppChannelInput,
@@ -235,6 +250,405 @@ export class ChannelService {
     return Channel.findOne({ organizationId, type: "telegram" }).lean() as unknown as Promise<IChannel | null>;
   }
 
+  static async getSlackChannel(organizationId: string): Promise<IChannel | null> {
+    return Channel.findOne({ organizationId, type: "slack" }).lean() as unknown as Promise<IChannel | null>;
+  }
+
+  static async getDiscordChannel(organizationId: string): Promise<IChannel | null> {
+    return Channel.findOne({ organizationId, type: "discord" }).lean() as unknown as Promise<IChannel | null>;
+  }
+
+  // ─── Shared OAuth State Helpers ──────────────────────────────────────────────
+
+  private static async storeOAuthState(
+    provider: "slack" | "discord",
+    organizationId: string,
+    userId: string,
+    name: string,
+  ): Promise<string> {
+    if (!redisClient?.isReady) {
+      throw new AppError("Session store is unavailable. Please try again.", 503);
+    }
+
+    const state = randomBytes(24).toString("hex");
+    const statePayload = JSON.stringify({
+      organizationId,
+      userId,
+      name,
+      createdAt: Date.now(),
+    });
+
+    await redisClient.set(`${provider}:oauth:state:${state}`, statePayload, {
+      EX: 600,
+    });
+
+    return state;
+  }
+
+  static async consumeOAuthState(
+    provider: "slack" | "discord",
+    state: string,
+  ): Promise<{ organizationId: string; userId: string; name: string } | null> {
+    if (!state || !redisClient?.isReady) {
+      return null;
+    }
+
+    const key = `${provider}:oauth:state:${state}`;
+    const raw =
+      typeof (redisClient as any).getDel === "function"
+        ? await (redisClient as any).getDel(key)
+        : await (async () => {
+            const val = await redisClient.get(key);
+            if (val) await redisClient.del(key);
+            return val;
+          })();
+
+    if (!raw) return null;
+
+    try {
+      return JSON.parse(raw) as {
+        organizationId: string;
+        userId: string;
+        name: string;
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  // ─── Slack OAuth v2 ──────────────────────────────────────────────────────────
+
+  private static getSlackRedirectUri(): string {
+    if (config.slack.redirectUri) {
+      return config.slack.redirectUri;
+    }
+    const baseUrl = config.app.apiUrl.replace(/\/+$/, "");
+    return `${baseUrl}/api/v1/channels/slack/oauth/callback`;
+  }
+
+  static async createSlackOAuthUrl(
+    organizationId: string,
+    userId: string,
+    name?: string,
+  ): Promise<{ url: string }> {
+    if (!config.slack.clientId || !config.slack.clientSecret) {
+      throw new AppError(
+        "Slack OAuth is not configured on the server (SLACK_CLIENT_ID / SLACK_CLIENT_SECRET missing)",
+        503,
+      );
+    }
+
+    const existing = await Channel.findOne({ organizationId, type: "slack" }).lean();
+    if (existing) {
+      throw new AppError(
+        "A Slack channel already exists for this organization. Disconnect it first to connect a new workspace.",
+        409,
+      );
+    }
+
+    const state = await this.storeOAuthState(
+      "slack",
+      organizationId,
+      userId,
+      (name || "Support Slack").trim().slice(0, 100),
+    );
+
+    const url = buildSlackOAuthAuthorizeUrl({
+      clientId: config.slack.clientId,
+      redirectUri: this.getSlackRedirectUri(),
+      scopes: config.slack.scopes,
+      state,
+    });
+
+    return { url };
+  }
+
+  static async consumeSlackOAuthState(
+    state: string,
+  ): Promise<{ organizationId: string; userId: string; name: string } | null> {
+    return this.consumeOAuthState("slack", state);
+  }
+
+  static async completeSlackOAuthCallback(
+    code: string,
+    state: string,
+  ): Promise<IChannel> {
+    if (!code || !state) {
+      throw new AppError("Missing OAuth code or state parameter", 400);
+    }
+
+    if (!config.slack.clientId || !config.slack.clientSecret) {
+      throw new AppError("Slack OAuth is not configured on the server", 503);
+    }
+
+    const stateData = await this.consumeSlackOAuthState(state);
+    if (!stateData?.organizationId) {
+      throw new AppError("Invalid or expired Slack OAuth state. Please try connecting again.", 400);
+    }
+
+    const existingForOrg = await Channel.findOne({
+      organizationId: stateData.organizationId,
+      type: "slack",
+    }).lean();
+    if (existingForOrg) {
+      throw new AppError(
+        "A Slack channel already exists for this organization.",
+        409,
+      );
+    }
+
+    const tokenRes = await exchangeSlackOAuthCode({
+      clientId: config.slack.clientId,
+      clientSecret: config.slack.clientSecret,
+      code,
+      redirectUri: this.getSlackRedirectUri(),
+    });
+
+    const teamId = tokenRes.team!.id!;
+    const teamName = tokenRes.team?.name || "Slack Workspace";
+    const botUserId = tokenRes.bot_user_id!;
+
+    // Enforce strict tenant isolation: one Slack workspace cannot belong to multiple orgs
+    const existingForTeam = await Channel.findOne({
+      type: "slack",
+      "config.slack.teamId": teamId,
+    }).lean();
+
+    if (existingForTeam) {
+      throw new AppError(
+        "This Slack workspace is already connected to another organization.",
+        409,
+      );
+    }
+
+    const encryptedBotToken = encryptChannelCredential(tokenRes.access_token!);
+    const scopes = (tokenRes.scope || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const channel = await Channel.create({
+      organizationId: stateData.organizationId,
+      type: "slack" as ChannelType,
+      name: stateData.name || `${teamName} Slack`,
+      isActive: true,
+      config: {
+        slack: {
+          teamId,
+          teamName,
+          appId: tokenRes.app_id,
+          botUserId,
+          botToken: encryptedBotToken,
+          scopes,
+          authedUserId: tokenRes.authed_user?.id,
+          installedByUserId: stateData.userId,
+          verificationStatus: "verified",
+          connectedAt: new Date(),
+          lastVerifiedAt: new Date(),
+        },
+      },
+    });
+
+    this.notifyChannelVerification(
+      stateData.organizationId,
+      "Slack",
+      teamName,
+    ).catch((err) => {
+      logger.error(`[completeSlackOAuthCallback] Failed to send verification email: ${err.message}`);
+    });
+
+    logger.info("[ChannelService] Slack workspace connected via OAuth", {
+      channelId: channel._id.toString(),
+      organizationId: stateData.organizationId,
+      teamId,
+      teamName,
+    });
+
+    return channel;
+  }
+
+  // ─── Discord OAuth2 + Bot Installation ───────────────────────────────────────
+
+  private static getDiscordRedirectUri(): string {
+    if (config.discord.redirectUri) {
+      return config.discord.redirectUri;
+    }
+    const baseUrl = config.app.apiUrl.replace(/\/+$/, "");
+    return `${baseUrl}/api/v1/channels/discord/oauth/callback`;
+  }
+
+  static async createDiscordOAuthUrl(
+    organizationId: string,
+    userId: string,
+    name?: string,
+  ): Promise<{ url: string }> {
+    if (!config.discord.clientId || !config.discord.clientSecret || !config.discord.botToken) {
+      throw new AppError(
+        "Discord OAuth2 is not configured on the server (DISCORD_CLIENT_ID / DISCORD_CLIENT_SECRET / DISCORD_BOT_TOKEN missing)",
+        503,
+      );
+    }
+
+    const existing = await Channel.findOne({ organizationId, type: "discord" }).lean();
+    if (existing) {
+      throw new AppError(
+        "A Discord channel already exists for this organization. Disconnect it first to connect a new server.",
+        409,
+      );
+    }
+
+    const state = await this.storeOAuthState(
+      "discord",
+      organizationId,
+      userId,
+      (name || "Support Discord").trim().slice(0, 100),
+    );
+
+    const url = buildDiscordOAuthAuthorizeUrl({
+      clientId: config.discord.clientId,
+      redirectUri: this.getDiscordRedirectUri(),
+      scopes: config.discord.scopes,
+      permissions: config.discord.permissions,
+      state,
+    });
+
+    return { url };
+  }
+
+  static async consumeDiscordOAuthState(
+    state: string,
+  ): Promise<{ organizationId: string; userId: string; name: string } | null> {
+    return this.consumeOAuthState("discord", state);
+  }
+
+  static async completeDiscordOAuthCallback(
+    code: string,
+    state: string,
+    callbackGuildId?: string,
+  ): Promise<IChannel> {
+    if (!code || !state) {
+      throw new AppError("Missing OAuth2 code or state parameter", 400);
+    }
+
+    if (!config.discord.clientId || !config.discord.clientSecret || !config.discord.botToken) {
+      throw new AppError("Discord OAuth2 is not configured on the server", 503);
+    }
+
+    const stateData = await this.consumeDiscordOAuthState(state);
+    if (!stateData?.organizationId) {
+      throw new AppError("Invalid or expired Discord OAuth2 state. Please try connecting again.", 400);
+    }
+
+    const existingForOrg = await Channel.findOne({
+      organizationId: stateData.organizationId,
+      type: "discord",
+    }).lean();
+    if (existingForOrg) {
+      throw new AppError(
+        "A Discord channel already exists for this organization.",
+        409,
+      );
+    }
+
+    const tokenRes = await exchangeDiscordOAuthCode({
+      clientId: config.discord.clientId,
+      clientSecret: config.discord.clientSecret,
+      code,
+      redirectUri: this.getDiscordRedirectUri(),
+    });
+
+    const guildId = tokenRes.guild?.id || callbackGuildId || "";
+    if (!guildId) {
+      throw new AppError("No Discord server was selected during bot authorization.", 400);
+    }
+
+    // Enforce strict tenant isolation: one Discord server cannot belong to multiple orgs
+    const existingForGuild = await Channel.findOne({
+      type: "discord",
+      "config.discord.guildId": guildId,
+    }).lean();
+    if (existingForGuild) {
+      throw new AppError(
+        "This Discord server is already connected to another organization.",
+        409,
+      );
+    }
+
+    const [botUser, guildInfo, installerUser] = await Promise.all([
+      fetchDiscordCurrentBot(config.discord.botToken),
+      tokenRes.guild?.name
+        ? Promise.resolve({
+            id: guildId,
+            name: tokenRes.guild.name,
+            icon: tokenRes.guild.icon ?? null,
+          })
+        : fetchDiscordGuild(config.discord.botToken, guildId),
+      fetchDiscordOAuthUser(tokenRes.access_token),
+    ]);
+
+    const encryptedBotToken = encryptChannelCredential(config.discord.botToken);
+    const encryptedOAuthAccess = encryptChannelCredential(tokenRes.access_token);
+    const encryptedOAuthRefresh = tokenRes.refresh_token
+      ? encryptChannelCredential(tokenRes.refresh_token)
+      : undefined;
+
+    const scopes = (tokenRes.scope || "")
+      .split(/[\s,]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const channel = await Channel.create({
+      organizationId: stateData.organizationId,
+      type: "discord" as ChannelType,
+      name: stateData.name || `${guildInfo.name} Discord`,
+      isActive: true,
+      config: {
+        discord: {
+          guildId,
+          guildName: guildInfo.name,
+          guildIcon: guildInfo.icon ?? undefined,
+          applicationId: config.discord.clientId,
+          botUserId: botUser.id,
+          botUsername: botUser.username,
+          botToken: encryptedBotToken,
+          oauthAccessToken: encryptedOAuthAccess,
+          ...(encryptedOAuthRefresh ? { oauthRefreshToken: encryptedOAuthRefresh } : {}),
+          scopes,
+          permissions: tokenRes.guild?.permissions || config.discord.permissions,
+          authedUserId: installerUser?.id,
+          installedByUserId: stateData.userId,
+          verificationStatus: "verified",
+          connectedAt: new Date(),
+          lastVerifiedAt: new Date(),
+        },
+      },
+    });
+
+    // Ensure the Gateway WebSocket client is connected so incoming events are received immediately
+    discordGatewayManager.ensureConnected().catch((err) => {
+      logger.warn("[ChannelService] Discord Gateway ensureConnected failed", {
+        error: err?.message,
+      });
+    });
+
+    this.notifyChannelVerification(
+      stateData.organizationId,
+      "Discord",
+      guildInfo.name,
+    ).catch((err) => {
+      logger.error(`[completeDiscordOAuthCallback] Failed to send verification email: ${err.message}`);
+    });
+
+    logger.info("[ChannelService] Discord server connected via OAuth2", {
+      channelId: channel._id.toString(),
+      organizationId: stateData.organizationId,
+      guildId,
+      guildName: guildInfo.name,
+    });
+
+    return channel;
+  }
+
 
 
   static async getAllChannels(organizationId: string): Promise<IChannel[]> {
@@ -256,26 +670,64 @@ export class ChannelService {
       throw new Error("Channel not found");
     }
 
-    const previousStatus = channel.config.email?.verificationStatus;
+    const previousStatus =
+      channel.type === "email"
+        ? channel.config.email?.verificationStatus
+        : channel.type === "slack"
+          ? channel.config.slack?.verificationStatus
+          : channel.config.discord?.verificationStatus;
 
     const strategy = ChannelStrategyFactory.create(channel.type);
     const result = await strategy.checkVerification(channelId, channel.config);
 
     if (result.updatedConfig) {
-      // Merge updated fields back (deep merge email config)
+      // Merge updated fields back
       if (result.updatedConfig.email) {
         channel.config.email = {
           ...channel.config.email!,
           ...result.updatedConfig.email,
         };
       }
+      if (result.updatedConfig.slack) {
+        channel.config.slack = {
+          ...channel.config.slack!,
+          ...result.updatedConfig.slack,
+        };
+      }
+      if (result.updatedConfig.discord) {
+        channel.config.discord = {
+          ...channel.config.discord!,
+          ...result.updatedConfig.discord,
+        };
+      }
       channel.markModified("config");
       await channel.save();
     }
 
-    const currentStatus = channel.config.email?.verificationStatus;
+    const currentStatus =
+      channel.type === "email"
+        ? channel.config.email?.verificationStatus
+        : channel.type === "slack"
+          ? channel.config.slack?.verificationStatus
+          : channel.config.discord?.verificationStatus;
     if (currentStatus === "verified" && previousStatus !== "verified") {
-      this.notifyChannelVerification(organizationId, "Email", channel.config.email?.domain || channel.name).catch((err) => {
+      const displayName =
+        channel.type === "email"
+          ? channel.config.email?.domain || channel.name
+          : channel.type === "slack"
+            ? channel.config.slack?.teamName || channel.name
+            : channel.config.discord?.guildName || channel.name;
+      const label =
+        channel.type === "email"
+          ? "Email"
+          : channel.type === "slack"
+            ? "Slack"
+            : "Discord";
+      this.notifyChannelVerification(
+        organizationId,
+        label,
+        displayName,
+      ).catch((err) => {
         logger.error(`[verifyChannel] Failed to send verification email: ${err.message}`);
       });
     }
@@ -344,6 +796,10 @@ export class ChannelService {
     await strategy.deprovision(channelId, channel.config);
 
     await Channel.findByIdAndDelete(channelId);
+
+    if (channel.type === "discord") {
+      discordGatewayManager.disconnectIfNoActiveChannels().catch(() => {});
+    }
 
     logger.info("[ChannelService] Channel deleted", {
       channelId,
@@ -546,6 +1002,10 @@ export class ChannelService {
       if (!to && convMeta.chatId) {
         to = convMeta.chatId;
       }
+    } else if (channelType === "slack_channel") {
+      to = convMeta.slackChannelId;
+    } else if (channelType === "discord_channel") {
+      to = convMeta.discordChannelId;
     }
 
     if (to) {
@@ -556,6 +1016,9 @@ export class ChannelService {
         from: convMeta.supportEmail,
         inReplyTo: convMeta.lastInboundMessageId,
         references: convMeta.lastInboundMessageId,
+        threadTs: convMeta.threadTs,
+        messageReferenceId:
+          channelType === "discord_channel" ? convMeta.lastInboundMessageId : undefined,
       });
     }
   }

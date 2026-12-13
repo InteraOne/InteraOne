@@ -14,3 +14,4 @@ export function normalizeKnowledgeUrl(value: string): string {
   url.searchParams.sort();
   return url.toString();
 }
+

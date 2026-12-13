@@ -9,7 +9,7 @@ import {
 import { ClientSession, Types } from "mongoose";
 import { generateTokens } from "@shared/security/auth/jwt";
 import crypto from "crypto";
-import { buildDefaultWidgetConfig } from "@shared/core/widget-default-config";
+import { buildDefaultWidgetConfig } from "@shared/constants";
 import { loadEeModule } from "@shared/ee";
 import {
   CreateOrganizationInput,

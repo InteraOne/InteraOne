@@ -2,21 +2,16 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import {
   Building2,
-  CalendarClock,
   ChevronLeft,
   ChevronRight,
-  CircleCheckBig,
-  CircleDotDashed,
-  Filter,
   ExternalLink,
   GripVertical,
-  MapPin,
   MoreHorizontal,
   Plus,
   Search,
   TriangleAlert,
-  UserRound,
-  Users,
+  Download,
+  Tag,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -46,6 +41,8 @@ import {
 import { useContactOwners } from "@/domains/contacts/hooks/use-contacts";
 import { useAuth } from "@/domains/auth/hooks/useAuth";
 import { LabelPicker } from "@/shared/components/label-editor";
+import { Card, CardContent, CardHeader } from "@/shared/ui/card";
+import type { AccountSummary } from "../types/types";
 
 const DEFAULT_ORGANIZATION_LABELS = [
   "Customer",
@@ -72,27 +69,43 @@ const ORGANIZATION_COLUMNS: Record<
   OrganizationColumnId,
   { label: string; width: string }
 > = {
-  name: { label: "Name", width: "minmax(280px,1.35fr)" },
-  address: { label: "Address", width: "minmax(260px,1.2fr)" },
-  owner: { label: "Owner", width: "minmax(200px,.9fr)" },
-  people: { label: "People", width: "140px" },
-  closedDeals: { label: "Closed deals", width: "155px" },
-  openDeals: { label: "Open deals", width: "155px" },
-  nextActivity: { label: "Next activity", width: "minmax(210px,1fr)" },
+  name: { label: "Name", width: "22%" },
+  address: { label: "Address", width: "18%" },
+  owner: { label: "Owner", width: "14%" },
+  people: { label: "People", width: "8%" },
+  closedDeals: { label: "Closed deals", width: "10%" },
+  openDeals: { label: "Open deals", width: "9%" },
+  nextActivity: { label: "Next activity", width: "11%" },
 };
 const DEFAULT_ORGANIZATION_COLUMN_ORDER = Object.keys(
   ORGANIZATION_COLUMNS,
 ) as OrganizationColumnId[];
 
-const organizationColumnIcon = (id: OrganizationColumnId) => {
-  if (id === "name") return Building2;
-  if (id === "address") return MapPin;
-  if (id === "owner") return UserRound;
-  if (id === "people") return Users;
-  if (id === "closedDeals") return CircleCheckBig;
-  if (id === "openDeals") return CircleDotDashed;
-  return CalendarClock;
-};
+const formatNextActivity = (date: string | null) =>
+  date ? new Date(date).toLocaleDateString() : "—";
+
+function renderOrganizationCell(
+  organization: AccountSummary,
+  columnId: OrganizationColumnId,
+) {
+  if (columnId === "name") {
+    return (
+      <Link
+        to={`/dashboard/crm/organizations/${organization.id}`}
+        className="block truncate font-medium text-foreground hover:text-primary-emphasis hover:underline"
+        title={organization.name}
+      >
+        {organization.name}
+      </Link>
+    );
+  }
+  if (columnId === "address") return organization.address || "—";
+  if (columnId === "owner") return organization.owner?.name || "Unassigned";
+  if (columnId === "people") return organization.contactCount;
+  if (columnId === "closedDeals") return organization.closedDeals;
+  if (columnId === "openDeals") return organization.openDeals;
+  return formatNextActivity(organization.nextActivityAt);
+}
 
 export function AccountsPage() {
   const navigate = useNavigate();
@@ -184,10 +197,6 @@ export function AccountsPage() {
       return next;
     });
   };
-  const columnGridTemplate = columnOrder
-    .map((id) => ORGANIZATION_COLUMNS[id].width)
-    .join(" ");
-
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     try {
@@ -219,6 +228,14 @@ export function AccountsPage() {
       allSelected
         ? current.filter((id) => !pageIds.includes(id))
         : [...new Set([...current, ...pageIds])],
+    );
+  };
+
+  const toggleOrganization = (id: string) => {
+    setSelectedOrganizations((current) =>
+      current.includes(id)
+        ? current.filter((selectedId) => selectedId !== id)
+        : [...current, id],
     );
   };
 
@@ -300,276 +317,224 @@ export function AccountsPage() {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Organizations</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage organizations, people, deals, and upcoming activity.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-semibold">
-            {data?.total || 0} organizations
-          </span>
-          <Button variant="outline">
-            <Filter className="mr-2 h-4 w-4" /> Filter
-          </Button>
-          <Button onClick={openCreateOrganization}>
-            <Plus className="mr-2 h-4 w-4" /> Organization
-          </Button>
-        </div>
-      </div>
+    <div className="crm-workspace space-y-4 pb-8">
+      <header className="flex flex-col gap-3 border-b border-border/60 pb-4 sm:flex-row sm:items-end sm:justify-between">
+        <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.025em]">
+          Organizations
+        </h1>
+        <Button
+          size="lg"
+          className="w-full cursor-pointer rounded-lg px-4 shadow-sm sm:w-auto"
+          onClick={openCreateOrganization}
+        >
+          <Plus className="mr-1 h-4 w-4" /> New organization
+        </Button>
+      </header>
 
-      <div className="relative max-w-md">
-        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search organizations…"
-          className="pl-9"
-        />
-      </div>
-
-      <div className="space-y-3">
-        {selectedOrganizations.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-border p-3">
-            <span className="text-sm text-muted-foreground">
-              {selectedOrganizations.length} organization
-              {selectedOrganizations.length === 1 ? "" : "s"} selected
-            </span>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setBulkTagsOpen(true)}
-              >
-                Add tags
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={exportSelectedOrganizations}
-              >
-                Export
-              </Button>
+      <Card className="min-w-0 gap-0 rounded-xl border border-border/70 bg-transparent py-0 shadow-none ring-0">
+        <CardHeader className="space-y-0 border-b border-border/60 p-0">
+          <div className="p-3">
+            <div className="relative max-w-sm">
+              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search organizations…"
+                aria-label="Search organizations"
+                className="h-9 pl-9 shadow-none"
+              />
             </div>
           </div>
-        )}
-        <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-          <label className="flex cursor-pointer items-center gap-2">
-            <input
-              type="checkbox"
-              checked={
-                organizations.length > 0 &&
-                organizations.every((organization) =>
-                  selectedOrganizations.includes(organization.id),
-                )
-              }
-              onChange={toggleSelectPage}
-              className="cursor-pointer accent-primary"
-            />
-            Select page
-          </label>
-          <span>
-            Showing {organizations.length} of {data?.total || 0} results
-          </span>
-        </div>
-      </div>
-
-      <div className="overflow-hidden rounded-xl border border-border/80 bg-background shadow-sm">
-        {isLoading ? (
-          <div className="flex justify-center py-16">
-            <Loader size="lg" />
-          </div>
-        ) : organizations.length ? (
-          <div className="overflow-x-auto">
-            <div className="min-w-[1500px]">
-              <div
-                className="grid items-stretch border-b-2 border-primary/20 bg-muted/90 text-[11px] font-bold uppercase tracking-[0.08em] text-foreground dark:bg-sidebar/80 dark:text-card"
-                style={{
-                  gridTemplateColumns: `48px ${columnGridTemplate} 48px`,
-                }}
-              >
-                <span className="flex items-center justify-center border-r border-border/60">
-                  <input
-                    type="checkbox"
-                    aria-label="Select all organizations"
-                    checked={
-                      organizations.length > 0 &&
-                      organizations.every((organization) =>
-                        selectedOrganizations.includes(organization.id),
-                      )
-                    }
-                    onChange={(event) =>
-                      setSelectedOrganizations(
-                        event.target.checked
-                          ? organizations.map((organization) => organization.id)
-                          : [],
-                      )
-                    }
-                    className="cursor-pointer accent-primary"
-                  />
+        </CardHeader>
+        <CardContent className="space-y-0 p-0">
+          {selectedOrganizations.length > 0 && (
+            <div className="m-3 mb-0 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-foreground/[0.03] px-3 py-2.5">
+              <div className="flex items-center gap-2 text-sm font-medium">
+                <span className="tabular-nums">
+                  {selectedOrganizations.length}
                 </span>
-                {columnOrder.map((columnId, index) => {
-                  const HeaderIcon = organizationColumnIcon(columnId);
-                  return (
-                    <div
-                      key={columnId}
-                      draggable
-                      onDragStart={(event) => {
-                        setDraggedColumn(columnId);
-                        event.dataTransfer.effectAllowed = "move";
-                      }}
-                      onDragEnd={() => setDraggedColumn(null)}
-                      onDragOver={(event) => {
-                        event.preventDefault();
-                        event.dataTransfer.dropEffect = "move";
-                      }}
-                      onDrop={(event) => {
-                        event.preventDefault();
-                        if (draggedColumn && draggedColumn !== columnId)
-                          moveColumn(draggedColumn, index);
-                        setDraggedColumn(null);
-                      }}
-                      className={`group flex cursor-grab items-center gap-1 border-r border-border/60 px-2 py-3 active:cursor-grabbing ${draggedColumn === columnId ? "bg-primary/10 opacity-60" : "hover:bg-primary/[0.05]"}`}
-                    >
-                      <GripVertical className="h-4 w-4 shrink-0 text-muted-foreground/70" />
-                      <HeaderIcon className="h-3.5 w-3.5 shrink-0 text-primary-emphasis" />
-                      <span className="min-w-0 flex-1 truncate">
-                        {ORGANIZATION_COLUMNS[columnId].label}
-                      </span>
-                      <span className="hidden shrink-0 group-hover:flex group-focus-within:flex">
-                        <button
-                          type="button"
-                          disabled={index === 0}
-                          onClick={() => moveColumn(columnId, index - 1)}
-                          className="rounded-none p-0.5 hover:bg-background disabled:opacity-20"
-                          aria-label={`Move ${ORGANIZATION_COLUMNS[columnId].label} left`}
-                        >
-                          <ChevronLeft className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={index === columnOrder.length - 1}
-                          onClick={() => moveColumn(columnId, index + 1)}
-                          className="rounded-none p-0.5 hover:bg-background disabled:opacity-20"
-                          aria-label={`Move ${ORGANIZATION_COLUMNS[columnId].label} right`}
-                        >
-                          <ChevronRight className="h-3.5 w-3.5" />
-                        </button>
-                      </span>
-                    </div>
-                  );
-                })}
-                <span />
+                selected
               </div>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" size="sm" onClick={() => setBulkTagsOpen(true)} className="cursor-pointer">
+                  <Tag className="h-3.5 w-3.5" /> Add tags
+                </Button>
+                <Button variant="outline" size="sm" onClick={exportSelectedOrganizations} className="cursor-pointer">
+                  <Download className="h-3.5 w-3.5" /> Export
+                </Button>
+              </div>
+            </div>
+          )}
 
-              <div className="flex flex-col">
-                {organizations.map((organization) => {
-                  const selected = selectedOrganizations.includes(
-                    organization.id,
-                  );
-                  return (
-                    <div
-                      key={organization.id}
-                      className={`grid min-h-[52px] border-b border-border/70 last:border-b-0 ${selected ? "bg-primary/[0.07] shadow-[inset_3px_0_0_hsl(var(--primary))]" : "hover:bg-muted/30"}`}
-                      style={{
-                        gridTemplateColumns: `48px ${columnGridTemplate} 48px`,
-                      }}
-                    >
-                      <div className="flex items-center justify-center border-r border-border/40">
+          <div className="border-b border-border/60 px-4 py-2 text-xs text-muted-foreground">
+            {isLoading ? "Loading organizations…" : organizations.length === 0
+              ? "No organizations"
+              : `Showing ${organizations.length} of ${data?.total || 0} organizations`}
+          </div>
+
+          {isLoading ? (
+            <div className="flex justify-center py-16"><Loader size="lg" /></div>
+          ) : (
+            <>
+              <div className="hidden lg:block">
+                <table className="w-full table-fixed border-collapse text-sm">
+                  <colgroup>
+                    <col className="w-11" />
+                    {columnOrder.map((columnId, index) => (
+                      <col
+                        key={columnId}
+                        style={
+                          index === columnOrder.length - 1
+                            ? undefined
+                            : { width: ORGANIZATION_COLUMNS[columnId].width }
+                        }
+                      />
+                    ))}
+                    <col className="w-12" />
+                  </colgroup>
+                  <thead className="border-b border-border/60 text-left text-xs text-muted-foreground">
+                    <tr>
+                      <th scope="col" className="px-3 py-2.5">
                         <input
                           type="checkbox"
-                          aria-label={`Select ${organization.name}`}
-                          checked={selected}
-                          onChange={() =>
-                            setSelectedOrganizations((current) =>
-                              selected
-                                ? current.filter((id) => id !== organization.id)
-                                : [...current, organization.id],
-                            )
-                          }
-                          className="cursor-pointer accent-primary"
+                          aria-label="Select all organizations on this page"
+                          checked={organizations.length > 0 && organizations.every((organization) => selectedOrganizations.includes(organization.id))}
+                          onChange={toggleSelectPage}
+                          className="crm-checkbox cursor-pointer"
                         />
-                      </div>
-                      {columnOrder.map((columnId) => (
-                        <div
+                      </th>
+                      {columnOrder.map((columnId, index) => (
+                        <th
                           key={columnId}
-                          className="flex min-w-0 items-center border-r border-border/40 px-4 py-2"
+                          scope="col"
+                          draggable
+                          onDragStart={(event) => {
+                            setDraggedColumn(columnId);
+                            event.dataTransfer.effectAllowed = "move";
+                          }}
+                          onDragEnd={() => setDraggedColumn(null)}
+                          onDragOver={(event) => {
+                            event.preventDefault();
+                            event.dataTransfer.dropEffect = "move";
+                          }}
+                          onDrop={(event) => {
+                            event.preventDefault();
+                            if (draggedColumn && draggedColumn !== columnId) moveColumn(draggedColumn, index);
+                            setDraggedColumn(null);
+                          }}
+                          className="group relative px-3 py-2.5 font-medium select-none"
                         >
-                          {columnId === "name" ? (
-                            <Link
-                              to={`/dashboard/crm/organizations/${organization.id}`}
-                              className="min-w-0 font-medium text-primary-emphasis hover:underline"
-                            >
-                              <span className="block truncate font-semibold">
-                                {organization.name}
-                              </span>
-                            </Link>
-                          ) : columnId === "address" ? (
-                            <span className="truncate text-muted-foreground">
-                              {organization.address || "—"}
+                          <div className="flex min-w-0 items-center gap-1">
+                            <GripVertical
+                              className="hidden size-3.5 shrink-0 cursor-grab text-muted-foreground/70 group-hover:block group-focus-within:block"
+                              aria-hidden="true"
+                            />
+                            <span className="truncate">{ORGANIZATION_COLUMNS[columnId].label}</span>
+                            <span className="ml-auto hidden shrink-0 group-hover:flex group-focus-within:flex">
+                              <button type="button" disabled={index === 0} onClick={() => moveColumn(columnId, index - 1)} className="rounded p-0.5 hover:bg-muted disabled:opacity-20" aria-label={`Move ${ORGANIZATION_COLUMNS[columnId].label} left`}>
+                                <ChevronLeft className="size-3.5" />
+                              </button>
+                              <button type="button" disabled={index === columnOrder.length - 1} onClick={() => moveColumn(columnId, index + 1)} className="rounded p-0.5 hover:bg-muted disabled:opacity-20" aria-label={`Move ${ORGANIZATION_COLUMNS[columnId].label} right`}>
+                                <ChevronRight className="size-3.5" />
+                              </button>
                             </span>
-                          ) : columnId === "owner" ? (
-                            <span className="flex min-w-0 items-center gap-2">
-                              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold">
-                                {organization.owner?.name
-                                  ?.split(" ")
-                                  .map((part) => part[0])
-                                  .join("")
-                                  .slice(0, 2)
-                                  .toUpperCase() || "—"}
-                              </span>
-                              <span className="truncate">
-                                {organization.owner?.name || "Unassigned"}
-                              </span>
-                            </span>
-                          ) : columnId === "people" ? (
-                            <span className="font-semibold">
-                              {organization.contactCount}
-                            </span>
-                          ) : columnId === "closedDeals" ? (
-                            <span className="font-semibold text-emerald-700 dark:text-emerald-300">
-                              {organization.closedDeals}
-                            </span>
-                          ) : columnId === "openDeals" ? (
-                            <span className="font-semibold text-blue-700 dark:text-blue-300">
-                              {organization.openDeals}
-                            </span>
-                          ) : (
-                            <span className="text-muted-foreground">
-                              {organization.nextActivityAt
-                                ? new Date(
-                                    organization.nextActivityAt,
-                                  ).toLocaleDateString()
-                                : "—"}
-                            </span>
-                          )}
-                        </div>
+                          </div>
+                        </th>
                       ))}
-                      <div className="flex items-center justify-center">
-                        <Button
-                          variant="ghost"
-                          size="icon-xs"
-                          aria-label={`More actions for ${organization.name}`}
-                        >
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  );
-                })}
+                      <th scope="col" className="px-2 py-2.5"><span className="sr-only">Actions</span></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/60">
+                    {organizations.map((organization) => (
+                      <tr key={organization.id} className="group transition-colors hover:bg-foreground/[0.02]">
+                        <td className="px-3 py-2.5">
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${organization.name} for bulk actions`}
+                            checked={selectedOrganizations.includes(organization.id)}
+                            onChange={() => toggleOrganization(organization.id)}
+                            className="crm-checkbox cursor-pointer"
+                          />
+                        </td>
+                        {columnOrder.map((columnId) => (
+                          <td
+                            key={columnId}
+                            className={`min-w-0 truncate px-3 py-2.5 text-muted-foreground ${
+                              columnId === "people" ||
+                              columnId === "closedDeals" ||
+                              columnId === "openDeals" ||
+                              columnId === "nextActivity"
+                                ? "tabular-nums"
+                                : ""
+                            }`}
+                          >
+                            {renderOrganizationCell(organization, columnId)}
+                          </td>
+                        ))}
+                        <td className="px-2 py-2.5">
+                          <Button variant="ghost" size="icon-xs" aria-label={`View ${organization.name}`} onClick={() => navigate(`/dashboard/crm/organizations/${organization.id}`)} className="text-muted-foreground lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">
+                            <MoreHorizontal className="size-4" />
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            </div>
-          </div>
-        ) : (
-          <div className="py-16 text-center text-muted-foreground">
-            <Building2 className="mx-auto mb-3 h-8 w-8" />
-            <p>No organizations found.</p>
-          </div>
-        )}
-      </div>
+
+              <table className="w-full table-fixed border-collapse text-sm lg:hidden">
+                <colgroup><col className="w-10" /><col /><col className="w-10" /></colgroup>
+                <thead className="border-b border-border/60 text-left text-xs text-muted-foreground">
+                  <tr>
+                    <th scope="col" className="px-3 py-2.5">
+                      <input type="checkbox" aria-label="Select all organizations on this page" checked={organizations.length > 0 && organizations.every((organization) => selectedOrganizations.includes(organization.id))} onChange={toggleSelectPage} className="crm-checkbox cursor-pointer" />
+                    </th>
+                    <th scope="col" className="px-2 py-2.5 font-medium">Organization</th>
+                    <th scope="col" className="px-1 py-2.5"><span className="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/60">
+                  {organizations.map((organization) => (
+                    <tr key={organization.id} className="group">
+                      <td className="px-3 py-3 align-top">
+                        <input type="checkbox" aria-label={`Select ${organization.name} for bulk actions`} checked={selectedOrganizations.includes(organization.id)} onChange={() => toggleOrganization(organization.id)} className="crm-checkbox cursor-pointer" />
+                      </td>
+                      <td className="min-w-0 px-2 py-2.5 align-top">
+                        {renderOrganizationCell(organization, "name")}
+                        <p className="mt-1 truncate text-xs text-muted-foreground">{organization.address || "No address"}</p>
+                        <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                          <span>{organization.owner?.name || "Unassigned"}</span>
+                          <span>{organization.contactCount} people</span>
+                          <span>{organization.openDeals} open deals</span>
+                          <span>{organization.closedDeals} closed deals</span>
+                        </div>
+                        {organization.nextActivityAt && <p className="mt-1 text-xs text-muted-foreground">Next activity: {formatNextActivity(organization.nextActivityAt)}</p>}
+                      </td>
+                      <td className="px-1 py-2.5 align-top">
+                        <Button variant="ghost" size="icon-xs" aria-label={`View ${organization.name}`} onClick={() => navigate(`/dashboard/crm/organizations/${organization.id}`)} className="text-muted-foreground">
+                          <MoreHorizontal className="size-4" />
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              {organizations.length === 0 && (
+                <div className="m-4 rounded-xl border border-dashed border-border/80 p-8 text-center">
+                  <span className="mx-auto mb-4 flex size-11 items-center justify-center rounded-xl bg-foreground/[0.05]">
+                    <Building2 className="size-5 text-muted-foreground" />
+                  </span>
+                  <p className="font-medium">No organizations found</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {search ? "No organizations match your search." : "Create the first organization to begin building your CRM."}
+                  </p>
+                </div>
+              )}
+            </>
+          )}
+        </CardContent>
+      </Card>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">

@@ -41,6 +41,8 @@ import { CustomActionEditorPage } from "@/domains/custom-actions/pages/custom-ac
 import { EmailChannelSetupPage } from "@/domains/channels/pages/email-channel-setup";
 import { WhatsAppChannelSetupPage } from "@/domains/channels/pages/whatsapp-channel-setup";
 import { TelegramChannelSetupPage } from "@/domains/channels/pages/telegram-channel-setup";
+import { SlackChannelSetupPage } from "@/domains/channels/pages/slack-channel-setup";
+import { DiscordChannelSetupPage } from "@/domains/channels/pages/discord-channel-setup";
 import { AcceptInvitePage } from "@/domains/auth/pages/accept-invite/page";
 import { PipelinePage } from "@/domains/crm/pages/pipeline-page";
 import { DealDetailsPage } from "@/domains/crm/pages/deal-details-page";
@@ -363,6 +365,26 @@ const router = createBrowserRouter([
       <ProtectedRoute requiredRole="admin">
         <DashboardLayout>
           <TelegramChannelSetupPage />
+        </DashboardLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/dashboard/channels/slack",
+    element: (
+      <ProtectedRoute requiredRole="admin">
+        <DashboardLayout>
+          <SlackChannelSetupPage />
+        </DashboardLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/dashboard/channels/discord",
+    element: (
+      <ProtectedRoute requiredRole="admin">
+        <DashboardLayout>
+          <DiscordChannelSetupPage />
         </DashboardLayout>
       </ProtectedRoute>
     ),

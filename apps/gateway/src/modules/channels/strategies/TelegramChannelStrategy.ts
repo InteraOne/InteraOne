@@ -13,6 +13,7 @@ import logger from "@shared/core/logger";
 import { Types } from "mongoose";
 import config from "@shared/infra/config";
 import { parseTelegramHtml } from "@shared/utils/markdown";
+import { TELEGRAM_API_BASE } from "../channels.constants";
 
 /**
  * Concrete Strategy for the Telegram channel.
@@ -30,7 +31,7 @@ export class TelegramChannelStrategy implements IChannelStrategy {
 
     try {
       // 1. Verify Bot Token validity using Telegram getMe API
-      const getMeRes = await fetch(`https://api.telegram.org/bot${tgCfg.botToken}/getMe`);
+      const getMeRes = await fetch(`${TELEGRAM_API_BASE}/bot${tgCfg.botToken}/getMe`);
       if (!getMeRes.ok) {
         throw new Error(`Telegram returned status ${getMeRes.status}`);
       }
@@ -47,7 +48,7 @@ export class TelegramChannelStrategy implements IChannelStrategy {
       const webhookUrl = `${config.app.apiUrl}/api/v1/channels/telegram/inbound/${channelId}`;
       logger.info(`[TelegramChannelStrategy] Registering webhook...`, { webhookUrl });
 
-      const setWebhookRes = await fetch(`https://api.telegram.org/bot${tgCfg.botToken}/setWebhook`, {
+      const setWebhookRes = await fetch(`${TELEGRAM_API_BASE}/bot${tgCfg.botToken}/setWebhook`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: webhookUrl }),
@@ -101,7 +102,7 @@ export class TelegramChannelStrategy implements IChannelStrategy {
     }
 
     try {
-      const getMeRes = await fetch(`https://api.telegram.org/bot${tgCfg.botToken}/getMe`);
+      const getMeRes = await fetch(`${TELEGRAM_API_BASE}/bot${tgCfg.botToken}/getMe`);
       if (!getMeRes.ok) {
         throw new Error("Invalid bot token status response");
       }
@@ -185,7 +186,7 @@ export class TelegramChannelStrategy implements IChannelStrategy {
         };
       }
 
-      const res = await fetch(`https://api.telegram.org/bot${tgCfg.botToken}/sendMessage`, {
+      const res = await fetch(`${TELEGRAM_API_BASE}/bot${tgCfg.botToken}/sendMessage`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -241,7 +242,7 @@ export class TelegramChannelStrategy implements IChannelStrategy {
 
       const tgCfg = (await Channel.findById(payload.channelId).lean())?.config.telegram;
       if (isCallback && tgCfg?.botToken) {
-        fetch(`https://api.telegram.org/bot${tgCfg.botToken}/answerCallbackQuery`, {
+        fetch(`${TELEGRAM_API_BASE}/bot${tgCfg.botToken}/answerCallbackQuery`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ callback_query_id: callbackQueryId }),
@@ -337,7 +338,7 @@ export class TelegramChannelStrategy implements IChannelStrategy {
 
     try {
       logger.info("[TelegramChannelStrategy] Deleting webhook...", { channelId });
-      await fetch(`https://api.telegram.org/bot${tgCfg.botToken}/deleteWebhook`);
+      await fetch(`${TELEGRAM_API_BASE}/bot${tgCfg.botToken}/deleteWebhook`);
     } catch (err: any) {
       logger.warn("[TelegramChannelStrategy] Failed to delete Telegram webhook", {
         channelId,

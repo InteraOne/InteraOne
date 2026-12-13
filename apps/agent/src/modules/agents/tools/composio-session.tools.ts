@@ -122,7 +122,7 @@ function wrapSessionTool(
 export async function getComposioSessionTools(input: {
   organizationId?: string;
   conversationId?: string;
-  channel: "widget" | "email" | "whatsapp" | "telegram";
+  channel: "widget" | "email" | "whatsapp" | "telegram" | "slack" | "discord";
 }): Promise<ComposioSessionResolution> {
   if (!input.organizationId || !input.conversationId) {
     return {

@@ -33,6 +33,7 @@ import { analyticsRouter } from "@modules/analytics/analytics.routes";
 import { ticketsRouter } from "@modules/tickets";
 import { emailRouter } from "@modules/email";
 import { channelsRouter } from "@modules/channels";
+import { discordGatewayManager } from "@modules/channels/services/discord-gateway.service";
 import { observabilityRouter } from "@modules/observability/observability.routes";
 import { templatesRouter } from "@modules/templates";
 import { dealsRouter } from "@modules/deals";
@@ -231,6 +232,11 @@ class Application {
       // Start Assist response consumer
       startAssistResponseConsumer();
 
+      // Start Discord Gateway client if active Discord channels are connected
+      discordGatewayManager.startIfActive().catch((error) => {
+        logger.error("Discord Gateway startup failed", { error });
+      });
+
       // Initialize Silo (non-blocking - log error but don't crash)
       initializeSilo().catch((error) => {
         logger.error("Silo initialization failed; will retry on first use", {
@@ -259,6 +265,9 @@ class Application {
   private setupGracefulShutdown(): void {
     const gracefulShutdown = async (signal: string) => {
       logger.info(`Received ${signal}. Starting graceful shutdown...`);
+
+      // Close Discord Gateway WebSocket
+      discordGatewayManager.shutdown();
 
       // Close server
       this.server.close(() => {

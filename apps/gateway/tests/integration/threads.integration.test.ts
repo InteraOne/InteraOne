@@ -134,6 +134,25 @@ describe.skipIf(!process.env.THREADS_TEST_MONGO)(
         .expect(401);
       return "Bearer " + r.body.token;
     }
+    it("explains when an existing portal is unpublished", async () => {
+      await Organization.updateOne(
+        { _id: organizationId },
+        { $set: { threadsEnabled: false } },
+      );
+      try {
+        const response = await request(app).get(base).expect(404);
+        expect(response.body).toMatchObject({
+          code: "PORTAL_UNPUBLISHED",
+          message: expect.stringContaining("Threads settings"),
+        });
+        await request(app).get("/threads/p/unknown-portal").expect(404);
+      } finally {
+        await Organization.updateOne(
+          { _id: organizationId },
+          { $set: { threadsEnabled: true } },
+        );
+      }
+    });
     it("returns exact pagination metadata for public community threads", async () => {
       await Conversation.insertMany(
         Array.from({ length: 30 }, (_, index) => ({
