@@ -1,9 +1,7 @@
-import { ThreadParticipation } from "./participation";
 import logger from "@shared/core/logger";
-import { Organization } from "@shared/models/Organization";
+import { Message, Organization, ThreadParticipation } from "@shared/models";
 import { enqueueRawEmail } from "@shared/queues/email.queue";
-import { portalUrl } from "./domains";
-import { Message } from "@shared/models";
+import { portalUrl } from "./threads-domain.service";
 
 type ThreadUpdate = {
   _id: unknown;

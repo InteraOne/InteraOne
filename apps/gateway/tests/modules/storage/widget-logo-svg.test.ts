@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sanitizeWidgetLogoSvg } from "./widget-logo-svg";
+import { sanitizeWidgetLogoSvg } from "@modules/storage/widget-logo-svg";
 
 describe("widget SVG logo sanitization", () => {
   it("keeps drawing geometry, gradients, and safe inline colors", () => {

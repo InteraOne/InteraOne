@@ -279,7 +279,10 @@ const config: Config = {
     ),
   },
   cors: {
-    allowedOrigins: ["*"],
+    allowedOrigins: (process.env.CORS_ALLOWED_ORIGINS || "")
+      .split(",")
+      .map((origin) => origin.trim())
+      .filter(Boolean),
   },
   silo: parseSiloConfig(),
   aws: {

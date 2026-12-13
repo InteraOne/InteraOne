@@ -1,20 +1,19 @@
-import { notifyThreadOwner, recordThreadActivity } from "@modules/threads/notifications";
-import { handoffThread } from "@modules/threads/handoff";
+import {
+  notifyThreadOwner,
+  recordThreadActivity,
+} from "@modules/threads/services/threads-notifications.service";
 import { Request, Response } from "express";
-import { Types } from "mongoose";
 import { asyncHandler, sendError, sendResponse } from "@shared/core/response";
 import { ConversationService } from "./conversation.service";
-import { AuthenticatedRequest } from "@shared/security/middleware/auth";
-import { Contact, Message, Conversation, Organization } from "@shared/models";
+import {
+  AuthenticatedRequest,
+  getOrgId,
+} from "@shared/security/middleware/auth";
 import { socketService } from "@sockets/services/socket.service";
 import logger from "@shared/core/logger";
 import { tracker } from "@shared/utils/tracker";
-import { ChannelService } from "../channels/channels.service";
 
 const conversationService = new ConversationService();
-
-const getOrgId = (req: Request): string =>
-  (req as AuthenticatedRequest).user.activeOrganizationId;
 
 // ─── GET all conversations ──────────────────────────────────────────────────────
 
@@ -274,14 +273,12 @@ export const updateConversationStatus = asyncHandler(
       );
     if (!result.found) return sendError(res, 404, "Conversation not found");
 
-    socketService.getIO()
-      .to(`org:${orgId}:conv:${conversationId}`)
-      .emit("status_updated", {
-        conversationId: result.conversation!._id,
-        status,
-        updatedBy: (req as any).user?.name || "Agent",
-        timestamp: new Date(),
-      });
+    socketService.emitToConversation(conversationId, "status_updated", {
+      conversationId: result.conversation!._id,
+      status,
+      updatedBy: (req as any).user?.name || "Agent",
+      timestamp: new Date(),
+    });
 
     // Broadcast to the whole organization so other agents' inbox lists refresh in real-time
     socketService.emitToOrg(orgId, "status_updated", {
@@ -388,211 +385,17 @@ export const aiEscalate = asyncHandler(async (req: Request, res: Response) => {
 
   if (!organizationId) return sendError(res, 400, "organizationId is required");
 
-  // Fetch conversation first to resolve channel details for outbound notifications
-  const conv = await Conversation.findOne({ _id: conversationId, organizationId })
-    .select("channel channelId sessionId metadata subject status assignedTo")
-    .lean();
-
-  if (!conv) return sendError(res, 404, "Conversation not found");
-  if (conv.channel === "threads") {
-    if (conv.metadata?.thread?.category !== "support")
-      return sendError(res, 404, "Conversation not found");
-    await handoffThread(organizationId, conversationId, reason || "AI requested the support team");
-    return sendResponse(res, 200, true, "Escalated to human support", {
-      conversationId,
-      assignedAgent: conv.assignedTo?.toString() || null,
-      status: conv.status,
-    });
-  }
-
-  // Enforce the contact gate at the trusted API boundary, including calls that
-  // bypass the model prompt or arrive from another internal client.
-  const savedContact = await Contact.findOne({
-    organizationId,
-    $or: [{ conversationId: conv._id }, { sessionId: conv.sessionId }],
-  }).select("name email").lean();
-  if (!savedContact?.name?.trim() || savedContact.name === "Anonymous User" ||
-    !savedContact.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(savedContact.email)) {
-    return sendError(res, 409, "A saved contact with a valid name and email is required before human escalation");
-  }
-
-  let bodyText = "";
-  if (conv && conv.channel === "email_channel") {
-    const recipientName = savedContact.name;
-    const organization = await Organization.findById(organizationId).lean();
-    const company = organization?.name || "Support";
-
-    bodyText = `Dear ${recipientName},
-
-I've saved your contact details so the right team member can follow up with you.
-
-Your inquiry has been handed to our support team for review.
-
-If you want to continue talking with me, please create a new email instead of replying to this thread. This thread is now connected to a human agent who will continue the conversation; the AI assistant is only available on a new email thread.
-
-If there's anything else I can help you with in the meantime, please don't hesitate to let me know.
-
-Best regards,
-the ${company} Team`;
-  }
-
-  const notifyChannel = async (messageText: string) => {
-    if (conv && conv.channel && conv.channelId) {
-      let to: string | undefined;
-      const convMeta = (conv.metadata as any) || {};
-
-      if (conv.channel === "email_channel") {
-        to = convMeta.senderEmail || conv.sessionId?.replace("email-", "");
-      } else if (conv.channel === "whatsapp_channel") {
-        to = convMeta.phone || conv.sessionId?.replace("whatsapp-", "");
-      } else if (conv.channel === "telegram_channel") {
-        to = convMeta.chatId || conv.sessionId?.replace("telegram-", "");
-      } else if (conv.channel === "slack_channel") {
-        to = convMeta.slackChannelId;
-      } else if (conv.channel === "discord_channel") {
-        to = convMeta.discordChannelId;
-      }
-
-      if (to) {
-        try {
-          await ChannelService.sendViaChannel(organizationId, conv.channelId.toString(), {
-            to,
-            subject: conv.subject || "Support Status Update",
-            body: messageText,
-            from: convMeta.supportEmail,
-            threadTs: convMeta.threadTs,
-            messageReferenceId:
-              conv.channel === "discord_channel" ? convMeta.lastInboundMessageId : undefined,
-          });
-        } catch (err: any) {
-          logger.error("[AI Escalate] Failed to send escalation notification to channel:", err.message);
-        }
-      }
-    }
-  };
-
-  // Determine if we should attempt auto-assignment
-  let resolvedAgentId = agentId;
-  if (!unassigned && !resolvedAgentId) {
-    const autoAssign =
-      await conversationService.autoAssignConversation(organizationId);
-    resolvedAgentId = autoAssign.agentId || undefined;
-  }
-
-  // PATH A: Route to an online agent
-  if (resolvedAgentId) {
-    const result = await conversationService.routeConversation(
-      organizationId,
-      conversationId,
-      { agentId: resolvedAgentId, reason },
-      "ai_tool",
-    );
-
-    if (!result.found) return sendError(res, 404, "Conversation not found");
-
-    // Set status to open
-    await conversationService.updateConversationStatus(
-      organizationId,
-      conversationId,
-      "open",
-      "ai_tool",
-    );
-
-    // Fire real-time events for assigned agent & conversation room
-    if (result.selectedAgentId) {
-      try {
-        socketService.emitToConversation(conversationId, "conversation_escalated", {
-          conversationId,
-          reason: reason || "AI escalated this conversation to a human agent",
-          agent: {
-            id: result.selectedAgentId.toString(),
-            name: result.agentName,
-            email: result.agentEmail,
-          },
-        });
-
-        // Broadcast to the whole organization so other agents' inbox lists refresh in real-time
-        socketService.emitToOrg(organizationId, "conversation_assigned", { conversationId });
-        socketService.emitToOrg(organizationId, "conversation_escalated", { conversationId });
-      } catch (err: any) {
-        logger.error(`[AI Escalate] Socket emit failed: ${err?.message}`);
-      }
-    }
-
-    // Send Telegram/WhatsApp/Email notification to user
-    await notifyChannel(bodyText || `You are being connected to ${result.agentName || "a support agent"}.`);
-
-    return sendResponse(res, 200, true, "Escalated to human agent", {
-      conversationId,
-      assignedAgent: result.selectedAgentId?.toString() || null,
-      agentName: result.agentName || null,
-      status: "open",
-    });
-  }
-
-  // PATH B: Escalated as Unassigned (both AI is disabled, or no agents are online)
-  // Create and save an elegant system/backlog escalation notification message
-  const supportMsg = new Message({
+  const result = await conversationService.escalateFromAI(
     organizationId,
     conversationId,
-    senderId: "support-team",
-    content: bodyText || "Your request has been handed to our support team for review.",
-    type: "text",
-    metadata: {
-      senderName: "Support Team",
-      senderEmail: "support@interaone.internal",
-      source: "system",
-    },
-  });
-  await supportMsg.save();
-
-  // Update conversation record to be open and unassigned
-  await Conversation.findByIdAndUpdate(conversationId, {
-    $set: {
-      status: "open",
-      assignedTo: null,
-      "metadata.escalatedAt": new Date(),
-      "metadata.escalationReason": reason,
-      "metadata.pendingEscalation": false,
-    },
-  });
-
-  // Send Telegram/WhatsApp/Email notification to user
-  await notifyChannel(bodyText || "Our team will get back to you shortly.");
-
-  // Notify organization room so lists refresh in real-time
-  socketService.getIO().to(`org:${organizationId}`).emit("conversation_pending", {
-    conversationId,
-    reason: reason || "AI escalated — awaiting agent",
-  });
-  socketService.emitToConversation(conversationId, "status_updated", {
-    conversationId,
-    status: "open",
-  });
-  socketService.emitToConversation(conversationId, "new_message", {
-    conversationId,
-    message: {
-      _id: supportMsg._id,
-      senderId: supportMsg.senderId,
-      content: supportMsg.content,
-      type: supportMsg.type,
-      metadata: supportMsg.metadata,
-      createdAt: supportMsg.createdAt,
-    },
-  });
-
-  return sendResponse(
-    res,
-    200,
-    true,
-    "Escalated to human backlog (unassigned)",
-    {
-      conversationId,
-      assignedAgent: null,
-      agentName: null,
-      status: "open",
-    },
+    { reason, agentId, unassigned },
   );
+
+  if (!result.ok) {
+    return sendError(res, result.statusCode, result.error);
+  }
+
+  return sendResponse(res, 200, true, result.message, result.data);
 });
 
 // ─── Save Agent Run (AI-Internal) ───────────────────────────────────────────────
@@ -668,109 +471,18 @@ export const updateContactAssociation = asyncHandler(
     const organizationId = getOrgId(req);
     const { name, email, phone, company, tags } = req.body;
 
-    const conversation = await Conversation.findOne({
-      _id: conversationId,
+    const contact = await conversationService.updateContactAssociation(
       organizationId,
-    });
+      conversationId,
+      { name, email, phone, company, tags },
+    );
 
-    if (!conversation) {
+    if (!contact) {
       return sendError(res, 404, "Conversation not found");
     }
 
-    const sessionId = conversation.sessionId || `conv:${conversationId}`;
-    let contact = null;
-
-    // 1. If email is provided, check if a contact already exists with that email
-    if (email && email.trim() !== "") {
-      const trimmedEmail = email.trim().toLowerCase();
-      contact = await Contact.findOne({
-        organizationId,
-        email: trimmedEmail,
-      });
-
-      if (contact) {
-        // Attach/merge existing contact to this conversation by matching session ID
-        contact.sessionId = sessionId;
-        contact.conversationId = new Types.ObjectId(conversationId);
-        if (name) contact.name = name.trim();
-        if (phone) contact.phone = phone.trim();
-        if (company) contact.company = company.trim();
-        if (tags) contact.tags = tags;
-        await contact.save();
-      }
-    }
-
-    // 2. If no contact was found by email, check if one already exists with the current sessionId
-    if (!contact) {
-      contact = await Contact.findOne({
-        organizationId,
-        sessionId,
-      });
-
-      if (contact) {
-        // Update its fields
-        if (name) contact.name = name.trim();
-        if (email) contact.email = email.trim().toLowerCase();
-        if (phone) contact.phone = phone.trim();
-        if (company) contact.company = company.trim();
-        if (tags) contact.tags = tags;
-        await contact.save();
-      } else {
-        // 3. Create a brand new contact linked to this conversation session
-        contact = await Contact.create({
-          organizationId,
-          sessionId,
-          conversationId: new Types.ObjectId(conversationId),
-          name: name ? name.trim() : "Anonymous User",
-          email: email ? email.trim().toLowerCase() : undefined,
-          phone: phone ? phone.trim() : undefined,
-          company: company ? company.trim() : undefined,
-          tags: tags || [],
-          source: "agent",
-          lastActivityAt: new Date(),
-        });
-      }
-    }
-
-    // Also sync key conversation metadata
-    const conversationUpdate: Record<string, any> = {};
-    if (contact.name) conversationUpdate["metadata.senderName"] = contact.name;
-    if (contact.email)
-      conversationUpdate["metadata.senderEmail"] = contact.email;
-    if (contact.phone)
-      conversationUpdate["metadata.visitorPhone"] = contact.phone;
-
-    if (Object.keys(conversationUpdate).length > 0) {
-      await Conversation.updateOne(
-        { _id: conversationId },
-        { $set: conversationUpdate },
-      );
-    }
-
-    // Emit socket changes so the frontend UI re-fetches or updates
-    try {
-      socketService.emitToConversation(conversationId, "conversation_updated", {
-        conversationId,
-        contact: {
-          id: contact._id.toString(),
-          name: contact.name,
-          email: contact.email,
-          phone: contact.phone,
-          company: contact.company,
-        },
-      });
-    } catch (err: any) {
-      logger.error(`Failed to emit contact update socket: ${err?.message}`);
-    }
-
     sendResponse(res, 200, true, "Contact associated successfully", {
-      contact: {
-        id: contact._id.toString(),
-        name: contact.name,
-        email: contact.email,
-        phone: contact.phone,
-        company: contact.company,
-      },
+      contact,
     });
   },
 );

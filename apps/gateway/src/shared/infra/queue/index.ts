@@ -61,7 +61,7 @@ export interface AnalyticsJobData {
 }
 
 // Shared ioredis client connection instance for BullMQ queues
-const connection = new Redis({
+export const queueConnection = new Redis({
   host: config.redis.host,
   port: config.redis.port,
   password: config.redis.password,
@@ -69,18 +69,18 @@ const connection = new Redis({
 });
 
 export const aiQueue = new Queue<AIJobData, void, string>(QUEUE_NAMES.AI_PROCESSING, {
-  connection: connection as any,
+  connection: queueConnection as any,
   defaultJobOptions: DEFAULT_QUEUE_JOB_OPTIONS,
 });
 
 export const ingestionQueue = new Queue<IngestionJobData, void, string>(
   QUEUE_NAMES.DOCUMENT_INGESTION,
-  { connection: connection as any, defaultJobOptions: DEFAULT_QUEUE_JOB_OPTIONS },
+  { connection: queueConnection as any, defaultJobOptions: DEFAULT_QUEUE_JOB_OPTIONS },
 );
 
 export const analyticsQueue = new Queue<AnalyticsJobData, void, string>(
   QUEUE_NAMES.PLATFORM_ANALYTICS,
-  { connection: connection as any, defaultJobOptions: DEFAULT_QUEUE_JOB_OPTIONS },
+  { connection: queueConnection as any, defaultJobOptions: DEFAULT_QUEUE_JOB_OPTIONS },
 );
 
 export interface AnalyzerJobData {
@@ -90,7 +90,7 @@ export interface AnalyzerJobData {
 
 export const analyzerQueue = new Queue<AnalyzerJobData, void, string>(
   QUEUE_NAMES.CONVERSATION_ANALYZER,
-  { connection: connection as any, defaultJobOptions: DEFAULT_QUEUE_JOB_OPTIONS },
+  { connection: queueConnection as any, defaultJobOptions: DEFAULT_QUEUE_JOB_OPTIONS },
 );
 
 export interface AssistJobData {
@@ -109,5 +109,16 @@ export interface AssistJobData {
 
 export const assistQueue = new Queue<AssistJobData, void, string>(
   QUEUE_NAMES.ASSIST_PROCESSING,
-  { connection: connection as any, defaultJobOptions: DEFAULT_QUEUE_JOB_OPTIONS },
+  { connection: queueConnection as any, defaultJobOptions: DEFAULT_QUEUE_JOB_OPTIONS },
 );
+
+export async function closeQueues(): Promise<void> {
+  await Promise.allSettled([
+    aiQueue.close(),
+    ingestionQueue.close(),
+    analyticsQueue.close(),
+    analyzerQueue.close(),
+    assistQueue.close(),
+  ]);
+  await queueConnection.quit().catch(() => {});
+}

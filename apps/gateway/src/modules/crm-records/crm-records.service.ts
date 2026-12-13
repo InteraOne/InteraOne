@@ -372,7 +372,7 @@ export class CrmRecordsService {
       updates.customFields = input.customFields;
 
     const record = await CrmRecord.findOneAndUpdate(
-      { _id: recordId, organizationId: orgId },
+      { _id: recordId, organizationId: orgId, archivedAt: null },
       {
         $set: updates,
         $push: {
@@ -399,6 +399,7 @@ export class CrmRecordsService {
     const record = await CrmRecord.findOneAndDelete({
       _id: recordId,
       organizationId,
+      archivedAt: null,
     });
     if (!record) throw new Error("CRM record not found");
 
@@ -417,11 +418,12 @@ export class CrmRecordsService {
     const existing = await CrmRecord.findOne({
       _id: recordId,
       organizationId,
+      archivedAt: null,
     });
     if (!existing) throw new Error("CRM record not found");
     const previousStage = existing.stage;
     const record = await CrmRecord.findOneAndUpdate(
-      { _id: recordId, organizationId },
+      { _id: recordId, organizationId, archivedAt: null },
       {
         $set: { stage: pipelineStage.id },
         $push: {
@@ -448,7 +450,7 @@ export class CrmRecordsService {
 
   async updateColor(organizationId: string, recordId: string, color: string) {
     const record = await CrmRecord.findOneAndUpdate(
-      { _id: recordId, organizationId },
+      { _id: recordId, organizationId, archivedAt: null },
       { $set: { color } },
       { returnDocument: "after", runValidators: true },
     );
@@ -462,7 +464,7 @@ export class CrmRecordsService {
     nextAction: string,
   ) {
     const record = await CrmRecord.findOneAndUpdate(
-      { _id: recordId, organizationId },
+      { _id: recordId, organizationId, archivedAt: null },
       { $set: { nextAction: nextAction.trim() } },
       { returnDocument: "after", runValidators: true },
     );
@@ -492,7 +494,7 @@ export class CrmRecordsService {
       customFields,
     };
     const record = await CrmRecord.findOneAndUpdate(
-      { _id: recordId, organizationId },
+      { _id: recordId, organizationId, archivedAt: null },
       { $push: { activities: { $each: [activity], $position: 0 } } },
       { returnDocument: "after", runValidators: true },
     );
@@ -510,7 +512,7 @@ export class CrmRecordsService {
     priority: 1 | 2 | 3,
   ) {
     const record = await CrmRecord.findOneAndUpdate(
-      { _id: recordId, organizationId },
+      { _id: recordId, organizationId, archivedAt: null },
       { $set: { priority } },
       { returnDocument: "after", runValidators: true },
     );
@@ -524,7 +526,7 @@ export class CrmRecordsService {
     activityId: string,
   ) {
     const record = await CrmRecord.findOneAndUpdate(
-      { _id: recordId, organizationId, "activities.id": activityId },
+      { _id: recordId, organizationId, archivedAt: null, "activities.id": activityId },
       { $set: { "activities.$.completedAt": new Date() } },
       { returnDocument: "after" },
     );
@@ -551,6 +553,7 @@ export class CrmRecordsService {
     const record = await CrmRecord.findOne({
       _id: recordId,
       organizationId,
+      archivedAt: null,
     });
     const activity = record?.activities.find((item) => item.id === activityId);
     if (!record || !activity) throw new Error("Activity not found");
@@ -580,6 +583,7 @@ export class CrmRecordsService {
       {
         _id: recordId,
         organizationId,
+        archivedAt: null,
         "activities.id": activityId,
       },
       { $pull: { activities: { id: activityId } } },
@@ -599,6 +603,7 @@ export class CrmRecordsService {
     const record = await CrmRecord.findOne({
       _id: recordId,
       organizationId,
+      archivedAt: null,
     });
     if (!record) throw new Error("CRM record not found");
 

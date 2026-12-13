@@ -14,6 +14,8 @@ import { decryptChannelCredential } from "@shared/security/credential-cipher";
 import { redisClient } from "@shared/infra/redis";
 import config from "@shared/infra/config";
 import logger from "@shared/core/logger";
+import { stripInteraOneWidgetTags } from "@shared/utils/markdown";
+import { escapeRegex } from "@shared/utils/regex";
 import {
   DISCORD_API_BASE,
   DISCORD_DEDUP_TTL_SECONDS,
@@ -33,19 +35,6 @@ const ALLOWED_DISCORD_MESSAGE_TYPES = new Set<number | undefined>([
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function stripInteraOneWidgetTags(body: string): string {
-  return (body || "")
-    .replace(/<interaone-button\s+action="([^"]+)">([^<]+)<\/interaone-button>/gi, "")
-    .replace(/<interaone-radio\s+name="[^"]+"\s+options="([^"]+)"\s*\/?>/gi, "")
-    .replace(/<interaone-input\s+name="([^"]+)"\s+placeholder="([^"]+)"\s*\/?>/gi, "")
-    .replace(/<\/?interaone-form[^>]*>/gi, "")
-    .trim();
 }
 
 export function cleanIncomingDiscordText(rawText: string, botUserId?: string): string {

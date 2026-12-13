@@ -17,6 +17,7 @@ import {
 } from "./organization.types";
 import { ingestionQueue } from "@shared/infra/queue";
 import { TemplatesService } from "@modules/templates/templates.service";
+import logger from "@shared/core/logger";
 
 export class OrganizationService {
   /**
@@ -101,15 +102,15 @@ export class OrganizationService {
             content: faq.content,
           })
           .catch((err) => {
-            console.error(
-              "[OrganizationService] Failed to enqueue default FAQ ingestion:",
-              err,
+            logger.error(
+              "[OrganizationService] Failed to enqueue default FAQ ingestion",
+              { error: err },
             );
           });
       } catch (err) {
-        console.error(
+        logger.error(
           `[OrganizationService] Failed to create default FAQ: ${faq.title}`,
-          err,
+          { error: err },
         );
       }
     }

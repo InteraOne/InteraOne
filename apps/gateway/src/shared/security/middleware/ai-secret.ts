@@ -1,6 +1,14 @@
+import { timingSafeEqual } from "crypto";
 import { Request, Response, NextFunction } from "express";
 import config from "@shared/infra/config";
 import { sendError } from "@shared/core/response";
+
+function isMatchingSecret(provided: string, expected: string): boolean {
+  const a = Buffer.from(provided, "utf8");
+  const b = Buffer.from(expected, "utf8");
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
 
 /**
  * Middleware: validates the x-ai-tool-secret header.
@@ -23,7 +31,7 @@ export const validateAiSecret = (req: Request, res: Response, next: NextFunction
   }
 
   const provided = req.headers["x-ai-tool-secret"];
-  if (!provided || provided !== secret) {
+  if (typeof provided !== "string" || !isMatchingSecret(provided, secret)) {
     sendError(res, 401, "Unauthorized AI tool request");
     return;
   }

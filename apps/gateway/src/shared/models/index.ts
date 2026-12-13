@@ -6,6 +6,15 @@ export {
   ThreadDomainStatus,
   ThreadDomainTlsStatus,
 } from "./ThreadDomain";
+export {
+  ThreadParticipation,
+  IThreadParticipation,
+} from "./ThreadParticipation";
+export {
+  ThreadRelease,
+  IThreadRelease,
+  ThreadReleaseKind,
+} from "./ThreadRelease";
 export { Membership, IMembership, MembershipRole } from "./Membership";
 export { Conversation, IConversation } from "./Conversation";
 export { Message, IMessage } from "./Message";

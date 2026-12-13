@@ -4,6 +4,7 @@ import { enqueueTicketLifecycleEmail } from "@shared/queues/email.queue";
 import logger from "@shared/core/logger";
 import type { TicketEmailEvent } from "@shared/utils/email";
 import { socketService } from "@sockets/services/socket.service";
+import { escapeRegex } from "@shared/utils/regex";
 import {
   CreateTicketInput,
   UpdateTicketInput,
@@ -265,7 +266,7 @@ export class TicketsService {
     if (!normalized) return null;
 
     const filters: Record<string, unknown>[] = [
-      { ticketNumber: new RegExp(`^${this.escapeRegex(normalized)}$`, "i") },
+      { ticketNumber: new RegExp(`^${escapeRegex(normalized)}$`, "i") },
     ];
 
     if (Types.ObjectId.isValid(normalized)) {
@@ -585,10 +586,6 @@ export class TicketsService {
     const email = this.normalizeContactValue(value);
     if (!email || email.toLowerCase() === "anonymous@temp.local") return null;
     return email;
-  }
-
-  private escapeRegex(value: string): string {
-    return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   }
 
   private buildUpdateSummary(input: UpdateTicketInput): string {

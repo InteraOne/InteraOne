@@ -1,6 +1,5 @@
 import { Request, Response } from "express";
-import config from "@shared/infra/config";
-import { AuthenticatedRequest } from "@shared/security/middleware";
+import { AuthenticatedRequest, getOrgId } from "@shared/security/middleware";
 import { sendError, sendResponse } from "@shared/core/response";
 import { ContactsService } from "./contacts.service";
 import { ContactsMetadataService } from "./contacts-metadata.service";
@@ -8,10 +7,6 @@ import { verifiedAiEmail } from "@shared/security/ai-identity";
 
 const contactsService = new ContactsService();
 const metadataService = new ContactsMetadataService();
-
-function getOrgId(req: Request): string {
-  return (req as AuthenticatedRequest).user.activeOrganizationId;
-}
 
 export class ContactsController {
   static async listContacts(req: Request, res: Response): Promise<void> {
@@ -118,20 +113,6 @@ export class ContactsController {
 
   static async upsertFromAI(req: Request, res: Response): Promise<void> {
     try {
-      const secret = config.security?.aiToolSecret;
-      const isDev = (config.app?.env || "development") === "development";
-
-      if (secret) {
-        const provided = req.headers["x-ai-tool-secret"];
-        if (provided !== secret) {
-          sendError(res, 401, "Unauthorized AI tool request");
-          return;
-        }
-      } else if (!isDev) {
-        sendError(res, 503, "AI contact tool is not configured");
-        return;
-      }
-
       const {
         organizationId,
         conversationId,

@@ -1,8 +1,8 @@
-import { notifyThreadOwner } from "@modules/threads/notifications";
+import { notifyThreadOwner } from "@modules/threads/services/threads-notifications.service";
 import { Channel, IChannel, ChannelType } from "@shared/models/Channel";
 import { Conversation, Message, Organization, Ticket, Contact, User, Membership } from "@shared/models";
 import { aiQueue } from "@shared/infra/queue";
-import { isQuotaExhausted } from "../../shared/security/middleware/rate-limit";
+import { isQuotaExhausted } from "@shared/security/middleware/rate-limit";
 import { socketService } from "@sockets/services/socket.service";
 import { ChannelStrategyFactory } from "./core/ChannelStrategyFactory";
 import { SendMessageInput } from "./core/IChannelStrategy";

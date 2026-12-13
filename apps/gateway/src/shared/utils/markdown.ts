@@ -205,3 +205,16 @@ export function parseSlackMrkdwn(text: string): string {
 
   return s;
 }
+
+/**
+ * Removes interactive InteraOne widget custom tags before sending messages to
+ * external channels (Slack, Discord, Telegram, WhatsApp).
+ */
+export function stripInteraOneWidgetTags(body: string): string {
+  return (body || "")
+    .replace(/<interaone-button\s+action="([^"]+)">([^<]+)<\/interaone-button>/gi, "")
+    .replace(/<interaone-radio\s+name="[^"]+"\s+options="([^"]+)"\s*\/?>/gi, "")
+    .replace(/<interaone-input\s+name="([^"]+)"\s+placeholder="([^"]+)"\s*\/?>/gi, "")
+    .replace(/<\/?interaone-form[^>]*>/gi, "")
+    .trim();
+}

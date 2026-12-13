@@ -1,15 +1,12 @@
 import type { Request, Response } from "express";
 import { sendError, sendResponse } from "@shared/core/response";
-import type { AuthenticatedRequest } from "@shared/security/middleware/auth";
+import { getOrgId } from "@shared/security/middleware/auth";
 import type { CrmRecordStage } from "@shared/models";
-import type { ScopedCrmRecordsService } from "./scoped-crm-records.service";
-
-const getOrgId = (req: Request) =>
-  (req as AuthenticatedRequest).user.activeOrganizationId;
+import type { CrmRecordsService } from "./crm-records.service";
 
 export class CrmRecordsController {
   constructor(
-    private readonly service: ScopedCrmRecordsService,
+    private readonly service: CrmRecordsService,
     private readonly singular: "Deal",
     private readonly responseKey: "deals",
   ) {}
@@ -22,7 +19,7 @@ export class CrmRecordsController {
 
   list = async (req: Request, res: Response) => {
     try {
-      const records = await this.service.listRecords(getOrgId(req));
+      const records = await this.service.list(getOrgId(req));
       sendResponse(res, 200, true, `${this.responseKey} retrieved`, {
         [this.responseKey]: records,
       });
@@ -33,7 +30,7 @@ export class CrmRecordsController {
 
   create = async (req: Request, res: Response) => {
     try {
-      const record = await this.service.createRecord(getOrgId(req), req.body);
+      const record = await this.service.create(getOrgId(req), req.body);
       sendResponse(res, 201, true, `${this.singular} created`, {
         [this.singular.toLowerCase()]: record,
       });
@@ -44,7 +41,7 @@ export class CrmRecordsController {
 
   update = async (req: Request, res: Response) => {
     try {
-      const record = await this.service.updateRecord(
+      const record = await this.service.update(
         getOrgId(req),
         req.params.id as string,
         req.body,
@@ -59,7 +56,7 @@ export class CrmRecordsController {
 
   remove = async (req: Request, res: Response) => {
     try {
-      await this.service.removeRecord(getOrgId(req), req.params.id as string);
+      await this.service.remove(getOrgId(req), req.params.id as string);
       sendResponse(res, 200, true, `${this.singular} deleted`);
     } catch (error: unknown) {
       this.fail(res, error, `Failed to delete ${this.singular.toLowerCase()}`);
@@ -68,7 +65,7 @@ export class CrmRecordsController {
 
   updateStage = async (req: Request, res: Response) => {
     try {
-      const record = await this.service.updateRecordStage(
+      const record = await this.service.updateStage(
         getOrgId(req),
         req.params.id as string,
         req.body.stage as CrmRecordStage,
@@ -87,7 +84,7 @@ export class CrmRecordsController {
 
   updateColor = async (req: Request, res: Response) => {
     try {
-      const record = await this.service.updateRecordColor(
+      const record = await this.service.updateColor(
         getOrgId(req),
         req.params.id as string,
         req.body.color,
@@ -106,7 +103,7 @@ export class CrmRecordsController {
 
   updatePriority = async (req: Request, res: Response) => {
     try {
-      const record = await this.service.updateRecordPriority(
+      const record = await this.service.updatePriority(
         getOrgId(req),
         req.params.id as string,
         req.body.priority,
@@ -125,7 +122,7 @@ export class CrmRecordsController {
 
   updateNextAction = async (req: Request, res: Response) => {
     try {
-      const record = await this.service.updateRecordNextAction(
+      const record = await this.service.updateNextAction(
         getOrgId(req),
         req.params.id as string,
         req.body.nextAction,
@@ -140,7 +137,7 @@ export class CrmRecordsController {
 
   move = async (req: Request, res: Response) => {
     try {
-      const record = await this.service.moveRecord(
+      const record = await this.service.move(
         getOrgId(req),
         req.params.id as string,
         req.body.stage,
@@ -156,7 +153,7 @@ export class CrmRecordsController {
 
   addActivity = async (req: Request, res: Response) => {
     try {
-      const activity = await this.service.addRecordActivity(
+      const activity = await this.service.addActivity(
         getOrgId(req),
         req.params.id as string,
         req.body.content,
@@ -173,7 +170,7 @@ export class CrmRecordsController {
 
   completeActivity = async (req: Request, res: Response) => {
     try {
-      const record = await this.service.completeRecordActivity(
+      const record = await this.service.completeActivity(
         getOrgId(req),
         req.params.id as string,
         req.params.activityId as string,
@@ -188,7 +185,7 @@ export class CrmRecordsController {
 
   updateActivity = async (req: Request, res: Response) => {
     try {
-      const activity = await this.service.updateRecordActivity(
+      const activity = await this.service.updateActivity(
         getOrgId(req),
         req.params.id as string,
         req.params.activityId as string,
@@ -202,7 +199,7 @@ export class CrmRecordsController {
 
   deleteActivity = async (req: Request, res: Response) => {
     try {
-      await this.service.deleteRecordActivity(
+      await this.service.deleteActivity(
         getOrgId(req),
         req.params.id as string,
         req.params.activityId as string,

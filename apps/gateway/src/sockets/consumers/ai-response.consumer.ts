@@ -1,4 +1,4 @@
-import { handoffThread } from "@modules/threads/handoff";
+import { handoffThread } from "@modules/threads/services/threads-handoff.service";
 import { redisClient } from "@shared/infra/redis";
 import { Conversation, Message, User, Membership } from "@shared/models";
 import { ChannelService } from "@modules/channels/channels.service";

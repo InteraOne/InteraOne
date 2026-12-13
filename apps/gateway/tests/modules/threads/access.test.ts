@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { threadScope } from "@modules/threads/access";
+import { threadScope } from "@modules/threads/threads.access";
 describe("portal access", () => {
   it("requires identity for My Threads", () =>
     expect(() => threadScope("org", undefined, true)).toThrow());

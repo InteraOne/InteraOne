@@ -1,4 +1,3 @@
-import { ScopedCrmRecordsService } from "@modules/crm-records";
+import { CrmRecordsService } from "@modules/crm-records";
 
-export class DealsService extends ScopedCrmRecordsService {
-}
+export class DealsService extends CrmRecordsService {}

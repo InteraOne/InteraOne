@@ -1,5 +1,5 @@
-import { Queue, ConnectionOptions } from "bullmq";
-import config from "@shared/infra/config";
+import { Queue } from "bullmq";
+import { queueConnection } from "@shared/infra/queue";
 import {
   EMAIL_QUEUE_JOB_OPTIONS,
   QUEUE_NAMES,
@@ -28,15 +28,8 @@ import { resolveFromEmail } from "../utils/email-sender";
 
 export const EMAIL_QUEUE = QUEUE_NAMES.PLATFORM_EMAIL;
 
-const connection: ConnectionOptions = {
-  host: config.redis.host,
-  port: config.redis.port,
-  password: config.redis.password,
-  maxRetriesPerRequest: null,
-};
-
 const emailQueue = new Queue<EmailOptions>(EMAIL_QUEUE, {
-  connection,
+  connection: queueConnection as any,
   defaultJobOptions: EMAIL_QUEUE_JOB_OPTIONS,
 });
 

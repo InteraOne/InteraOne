@@ -1,15 +1,9 @@
 import { Request, Response } from "express";
 import { asyncHandler, sendError, sendResponse } from "@shared/core/response";
-import { AuthenticatedRequest } from "@shared/security/middleware";
+import { getOrgId, getUserId } from "@shared/security/middleware";
 import { TemplatesService } from "./templates.service";
 
 const templatesService = new TemplatesService();
-
-const getOrgId = (req: Request): string =>
-  (req as AuthenticatedRequest).user.activeOrganizationId;
-
-const getUserId = (req: Request): string =>
-  (req as AuthenticatedRequest).user.userId;
 
 function validateTemplateInput(
   body: Record<string, unknown>,

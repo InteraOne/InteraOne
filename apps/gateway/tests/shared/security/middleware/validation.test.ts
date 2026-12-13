@@ -126,4 +126,28 @@ describe("validateRequest middleware", () => {
       "\"email\" is required, \"password\" is required"
     );
   });
+
+  it("writes Joi sanitized and defaulted values back onto req.body and req.query", () => {
+    req.body = { email: "  USER@Example.com  " };
+    const bodySchema = {
+      validate: vi.fn().mockReturnValue({
+        error: undefined,
+        value: { email: "user@example.com", role: "agent" },
+      }),
+    } as unknown as ObjectSchema;
+
+    validateRequest(bodySchema, "body")(req as Request, res as Response, next);
+    expect(req.body).toEqual({ email: "user@example.com", role: "agent" });
+
+    const queryReq = { query: { page: "2" } } as any;
+    const querySchema = {
+      validate: vi.fn().mockReturnValue({
+        error: undefined,
+        value: { page: 2, limit: 20 },
+      }),
+    } as unknown as ObjectSchema;
+
+    validateRequest(querySchema, "query")(queryReq as Request, res as Response, next);
+    expect(queryReq.query).toEqual({ page: 2, limit: 20 });
+  });
 });

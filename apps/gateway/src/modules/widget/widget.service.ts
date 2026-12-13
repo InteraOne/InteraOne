@@ -17,8 +17,8 @@ import {
   requiresDomainVerification,
 } from "@shared/utils/domain";
 import { redisClient } from "@shared/infra/redis";
+import { AppError } from "@shared/core/errors";
 import {
-  ServiceError,
   AIInteractionSource,
   InitConversationInput,
   InitConversationResult,
@@ -38,10 +38,8 @@ function normalizeInteractionSource(value: unknown): AIInteractionSource {
   return AI_INTERACTION_SOURCES.has(normalized) ? normalized : "widget";
 }
 
-function createServiceError(message: string, statusCode: number): ServiceError {
-  const err = new Error(message) as ServiceError;
-  err.statusCode = statusCode;
-  return err;
+function createServiceError(message: string, statusCode: number): AppError {
+  return new AppError(message, statusCode);
 }
 
 function withWidgetConfigDefaults(input: any, isUpdate = false): any {

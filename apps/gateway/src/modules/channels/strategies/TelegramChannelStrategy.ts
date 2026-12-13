@@ -12,7 +12,7 @@ import { Conversation, Message } from "@shared/models";
 import logger from "@shared/core/logger";
 import { Types } from "mongoose";
 import config from "@shared/infra/config";
-import { parseTelegramHtml } from "@shared/utils/markdown";
+import { parseTelegramHtml, stripInteraOneWidgetTags } from "@shared/utils/markdown";
 import { TELEGRAM_API_BASE } from "../channels.constants";
 
 /**
@@ -164,12 +164,7 @@ export class TelegramChannelStrategy implements IChannelStrategy {
       }
 
       // Clean HTML custom tags from body text
-      const cleanedBody = input.body
-        .replace(/<interaone-button\s+action="([^"]+)">([^<]+)<\/interaone-button>/gi, '')
-        .replace(/<interaone-radio\s+name="[^"]+"\s+options="([^"]+)"\s*\/?>/gi, '')
-        .replace(/<interaone-input\s+name="([^"]+)"\s+placeholder="([^"]+)"\s*\/?>/gi, '')
-        .replace(/<\/?interaone-form[^>]*>/gi, '')
-        .trim();
+      const cleanedBody = stripInteraOneWidgetTags(input.body);
 
       const formattedText = parseTelegramHtml(cleanedBody);
       const payload: any = {
@@ -240,7 +235,16 @@ export class TelegramChannelStrategy implements IChannelStrategy {
         return { success: false, error: "Missing chat ID or message text" };
       }
 
-      const tgCfg = (await Channel.findById(payload.channelId).lean())?.config.telegram;
+      // Look up the channel once to get bot token and organization details
+      const channel = await Channel.findById(payload.channelId).lean();
+      if (!channel) {
+        logger.warn("[TelegramChannelStrategy] Inbound: channel not found", {
+          channelId: payload.channelId,
+        });
+        return { success: false, error: "Channel not found" };
+      }
+
+      const tgCfg = channel.config.telegram;
       if (isCallback && tgCfg?.botToken) {
         fetch(`${TELEGRAM_API_BASE}/bot${tgCfg.botToken}/answerCallbackQuery`, {
           method: "POST",
@@ -252,15 +256,6 @@ export class TelegramChannelStrategy implements IChannelStrategy {
       const senderName = fromUser
         ? `${fromUser.first_name || ""} ${fromUser.last_name || ""}`.trim() || fromUser.username || chatId.toString()
         : chatId.toString();
-
-      // Look up the channel to get organization details
-      const channel = await Channel.findById(payload.channelId).lean();
-      if (!channel) {
-        logger.warn("[TelegramChannelStrategy] Inbound: channel not found", {
-          channelId: payload.channelId,
-        });
-        return { success: false, error: "Channel not found" };
-      }
 
       const organizationId = channel.organizationId;
 

@@ -7,9 +7,12 @@ import {
   SystemEvent,
   Ticket,
   Contact,
+  Organization,
 } from "@shared/models";
 import { socketService } from "@sockets/services/socket.service";
 import logger from "@shared/core/logger";
+import { handoffThread } from "@modules/threads/services/threads-handoff.service";
+import { ChannelService } from "@modules/channels/channels.service";
 import {
   ListConversationsOptions,
   RouteConversationInput,
@@ -598,13 +601,17 @@ export class ConversationService {
 
   async closeInactiveConversations(
     inactivityLimitMs = 30 * 60 * 1000,
+    batchLimit = 500,
   ): Promise<{ closedCount: number }> {
     const cutoffTime = new Date(Date.now() - inactivityLimitMs);
     const inactiveConversations = await Conversation.find({
       channel: { $ne: "threads" },
       status: { $in: ["open", "pending"] },
       updatedAt: { $lt: cutoffTime },
-    });
+    })
+      .select("_id organizationId")
+      .limit(batchLimit)
+      .lean();
 
     let closedCount = 0;
     for (const conv of inactiveConversations) {
@@ -628,42 +635,73 @@ export class ConversationService {
       .limit(100)
       .lean();
 
-    const results = [];
-    for (const conv of conversations) {
-      const messages = await Message.find({
-        organizationId: conv.organizationId,
-        conversationId: conv._id,
-      })
+    if (conversations.length === 0) return [];
+
+    const convIds = conversations.map((conv) => conv._id);
+    const sessionIds = conversations
+      .map((conv) => conv.sessionId)
+      .filter((id): id is string => Boolean(id));
+
+    const [allMessages, allContacts] = await Promise.all([
+      Message.find({ conversationId: { $in: convIds } })
+        .select("organizationId conversationId content metadata.source createdAt")
         .sort({ createdAt: 1 })
-        .lean();
+        .lean(),
+      sessionIds.length > 0
+        ? Contact.find({ sessionId: { $in: sessionIds } })
+            .select("organizationId sessionId name email phone company")
+            .lean()
+        : Promise.resolve([]),
+    ]);
 
-      const contact = conv.sessionId
-        ? await Contact.findOne({
-          organizationId: conv.organizationId,
-          sessionId: conv.sessionId,
-        }).lean()
-        : null;
-
-      results.push({
-        conversationId: conv._id.toString(),
-        organizationId: conv.organizationId.toString(),
-        visitor: contact
-          ? {
-            sessionId: contact.sessionId,
-            name: contact.name,
-            email: contact.email,
-            phone: contact.phone,
-            company: contact.company,
-          }
-          : { sessionId: conv.sessionId },
-        messages: messages.map((m) => ({
-          role: (USER_MESSAGE_SOURCES as readonly string[]).includes(m.metadata?.source) ? "user" : "assistant",
-          content: m.content || "",
-        })),
-      });
+    const messagesByOrgConv = new Map<string, typeof allMessages>();
+    for (const msg of allMessages) {
+      const key = `${msg.organizationId.toString()}:${msg.conversationId.toString()}`;
+      const list = messagesByOrgConv.get(key);
+      if (list) list.push(msg);
+      else messagesByOrgConv.set(key, [msg]);
     }
 
-    return results;
+    const contactByOrgSession = new Map<string, (typeof allContacts)[number]>();
+    for (const contact of allContacts) {
+      if (contact.sessionId) {
+        contactByOrgSession.set(
+          `${contact.organizationId.toString()}:${contact.sessionId}`,
+          contact,
+        );
+      }
+    }
+
+    return conversations.map((conv) => {
+      const orgId = conv.organizationId.toString();
+      const convId = conv._id.toString();
+      const messages = messagesByOrgConv.get(`${orgId}:${convId}`) || [];
+      const contact = conv.sessionId
+        ? contactByOrgSession.get(`${orgId}:${conv.sessionId}`) || null
+        : null;
+
+      return {
+        conversationId: convId,
+        organizationId: orgId,
+        visitor: contact
+          ? {
+              sessionId: contact.sessionId,
+              name: contact.name,
+              email: contact.email,
+              phone: contact.phone,
+              company: contact.company,
+            }
+          : { sessionId: conv.sessionId },
+        messages: messages.map((m) => ({
+          role: (USER_MESSAGE_SOURCES as readonly string[]).includes(
+            m.metadata?.source,
+          )
+            ? "user"
+            : "assistant",
+          content: m.content || "",
+        })),
+      };
+    });
   }
 
   /**
@@ -693,48 +731,423 @@ export class ConversationService {
         .limit(10)
         .lean();
 
-      const results = [];
-      for (const conv of convs) {
-        // Get last message
-        const lastMsg = await Message.findOne({
-          conversationId: conv._id,
-          organizationId,
-        })
-          .sort({ createdAt: -1 })
-          .lean();
+      if (convs.length === 0) return [];
 
-        // Get contact
+      const orgObjectId = new Types.ObjectId(organizationId);
+      const convIds = convs.map((conv) => conv._id);
+      const sessionIds = convs
+        .map((conv) => conv.sessionId)
+        .filter((id): id is string => Boolean(id));
+
+      const [latestMessages, contacts, tickets] = await Promise.all([
+        Message.aggregate<{ _id: Types.ObjectId; content: string }>([
+          {
+            $match: {
+              organizationId: orgObjectId,
+              conversationId: { $in: convIds },
+            },
+          },
+          { $sort: { createdAt: -1 } },
+          {
+            $group: {
+              _id: "$conversationId",
+              content: { $first: "$content" },
+            },
+          },
+        ]),
+        sessionIds.length > 0
+          ? Contact.find({ organizationId, sessionId: { $in: sessionIds } })
+              .select("sessionId name")
+              .lean()
+          : Promise.resolve([]),
+        Ticket.find({ organizationId, conversationId: { $in: convIds } })
+          .select("_id conversationId ticketNumber")
+          .lean(),
+      ]);
+
+      const lastMessageByConvId = new Map<string, string>();
+      for (const msg of latestMessages) {
+        lastMessageByConvId.set(msg._id.toString(), msg.content);
+      }
+
+      const contactBySession = new Map<string, (typeof contacts)[number]>();
+      for (const contact of contacts) {
+        if (contact.sessionId) {
+          contactBySession.set(contact.sessionId, contact);
+        }
+      }
+
+      const ticketByConvId = new Map<string, (typeof tickets)[number]>();
+      for (const ticket of tickets) {
+        if (ticket.conversationId) {
+          ticketByConvId.set(ticket.conversationId.toString(), ticket);
+        }
+      }
+
+      return convs.map((conv) => {
+        const convId = conv._id.toString();
         const contact = conv.sessionId
-          ? await Contact.findOne({
-            organizationId,
-            sessionId: conv.sessionId,
-          }).lean()
-          : null;
+          ? contactBySession.get(conv.sessionId)
+          : undefined;
+        const linkedTicket = ticketByConvId.get(convId);
 
-        // Get linked ticket (if any) so sidebar can show Ticket badge and pass ticketId in URL
-        const linkedTicket = await Ticket.findOne({
-          organizationId,
-          conversationId: conv._id,
-        })
-          .select("_id ticketNumber")
-          .lean();
-
-        results.push({
-          _id: conv._id.toString(),
+        return {
+          _id: convId,
           subject: conv.subject || "No Subject",
           visitorName: contact?.name || "Anonymous User",
           channel: conv.channel || conv.metadata?.source || "widget",
-          lastMessage: lastMsg?.content || "",
+          lastMessage: lastMessageByConvId.get(convId) || "",
           openedAt: conv.updatedAt.getTime(),
           status: conv.status,
           ticketId: linkedTicket?._id?.toString() || undefined,
           ticketNumber: linkedTicket?.ticketNumber || undefined,
-        });
-      }
-      return results;
+        };
+      });
     } catch (error: any) {
       logger.error(`Error in getRecentConversations: ${error.message}`);
       return [];
     }
+  }
+
+  async escalateFromAI(
+    organizationId: string,
+    conversationId: string,
+    options: { reason?: string; agentId?: string; unassigned?: boolean },
+  ): Promise<
+    | { ok: false; statusCode: number; error: string }
+    | { ok: true; message: string; data: Record<string, unknown> }
+  > {
+    const { reason, agentId, unassigned } = options;
+
+    const conv = await Conversation.findOne({ _id: conversationId, organizationId })
+      .select("channel channelId sessionId metadata subject status assignedTo")
+      .lean();
+
+    if (!conv) {
+      return { ok: false, statusCode: 404, error: "Conversation not found" };
+    }
+
+    if (conv.channel === "threads") {
+      if (conv.metadata?.thread?.category !== "support") {
+        return { ok: false, statusCode: 404, error: "Conversation not found" };
+      }
+      await handoffThread(
+        organizationId,
+        conversationId,
+        reason || "AI requested the support team",
+      );
+      return {
+        ok: true,
+        message: "Escalated to human support",
+        data: {
+          conversationId,
+          assignedAgent: conv.assignedTo?.toString() || null,
+          status: conv.status,
+        },
+      };
+    }
+
+    // Enforce the contact gate at the trusted API boundary
+    const savedContact = await Contact.findOne({
+      organizationId,
+      $or: [{ conversationId: conv._id }, { sessionId: conv.sessionId }],
+    })
+      .select("name email")
+      .lean();
+
+    if (
+      !savedContact?.name?.trim() ||
+      savedContact.name === "Anonymous User" ||
+      !savedContact.email ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(savedContact.email)
+    ) {
+      return {
+        ok: false,
+        statusCode: 409,
+        error:
+          "A saved contact with a valid name and email is required before human escalation",
+      };
+    }
+
+    let bodyText = "";
+    if (conv.channel === "email_channel") {
+      const organization = await Organization.findById(organizationId)
+        .select("name")
+        .lean();
+      const company = organization?.name || "Support";
+
+      bodyText = `Dear ${savedContact.name},
+
+I've saved your contact details so the right team member can follow up with you.
+
+Your inquiry has been handed to our support team for review.
+
+If you want to continue talking with me, please create a new email instead of replying to this thread. This thread is now connected to a human agent who will continue the conversation; the AI assistant is only available on a new email thread.
+
+If there's anything else I can help you with in the meantime, please don't hesitate to let me know.
+
+Best regards,
+the ${company} Team`;
+    }
+
+    const notifyChannel = async (messageText: string) => {
+      if (!conv.channel || !conv.channelId) return;
+      try {
+        await ChannelService.sendConversationReply(
+          organizationId,
+          conversationId,
+          messageText,
+        );
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : String(err);
+        logger.error(
+          "[AI Escalate] Failed to send escalation notification to channel:",
+          message,
+        );
+      }
+    };
+
+    let resolvedAgentId = agentId;
+    if (!unassigned && !resolvedAgentId) {
+      const autoAssign = await this.autoAssignConversation(organizationId);
+      resolvedAgentId = autoAssign.agentId || undefined;
+    }
+
+    // PATH A: Route to an online agent
+    if (resolvedAgentId) {
+      const result = await this.routeConversation(
+        organizationId,
+        conversationId,
+        { agentId: resolvedAgentId, reason },
+        "ai_tool",
+      );
+
+      if (!result.found) {
+        return { ok: false, statusCode: 404, error: "Conversation not found" };
+      }
+
+      await this.updateConversationStatus(
+        organizationId,
+        conversationId,
+        "open",
+        "ai_tool",
+      );
+
+      if (result.selectedAgentId) {
+        try {
+          socketService.emitToConversation(
+            conversationId,
+            "conversation_escalated",
+            {
+              conversationId,
+              reason: reason || "AI escalated this conversation to a human agent",
+              agent: {
+                id: result.selectedAgentId.toString(),
+                name: result.agentName,
+                email: result.agentEmail,
+              },
+            },
+          );
+
+          socketService.emitToOrg(organizationId, "conversation_assigned", {
+            conversationId,
+          });
+          socketService.emitToOrg(organizationId, "conversation_escalated", {
+            conversationId,
+          });
+        } catch (err: unknown) {
+          const message = err instanceof Error ? err.message : String(err);
+          logger.error(`[AI Escalate] Socket emit failed: ${message}`);
+        }
+      }
+
+      await notifyChannel(
+        bodyText ||
+          `You are being connected to ${result.agentName || "a support agent"}.`,
+      );
+
+      return {
+        ok: true,
+        message: "Escalated to human agent",
+        data: {
+          conversationId,
+          assignedAgent: result.selectedAgentId?.toString() || null,
+          agentName: result.agentName || null,
+          status: "open",
+        },
+      };
+    }
+
+    // PATH B: Escalated as Unassigned (no agents online or unassigned requested)
+    const supportMsg = new Message({
+      organizationId,
+      conversationId,
+      senderId: "support-team",
+      content:
+        bodyText || "Your request has been handed to our support team for review.",
+      type: "text",
+      metadata: {
+        senderName: "Support Team",
+        senderEmail: "support@interaone.internal",
+        source: "system",
+      },
+    });
+    await supportMsg.save();
+
+    await Conversation.findOneAndUpdate(
+      { _id: conversationId, organizationId },
+      {
+        $set: {
+          status: "open",
+          assignedTo: null,
+          "metadata.escalatedAt": new Date(),
+          "metadata.escalationReason": reason,
+          "metadata.pendingEscalation": false,
+        },
+      },
+    );
+
+    await notifyChannel(bodyText || "Our team will get back to you shortly.");
+
+    socketService.emitToOrg(organizationId, "conversation_pending", {
+      conversationId,
+      reason: reason || "AI escalated — awaiting agent",
+    });
+    socketService.emitToConversation(conversationId, "status_updated", {
+      conversationId,
+      status: "open",
+    });
+    socketService.emitToConversation(conversationId, "new_message", {
+      conversationId,
+      message: {
+        _id: supportMsg._id,
+        senderId: supportMsg.senderId,
+        content: supportMsg.content,
+        type: supportMsg.type,
+        metadata: supportMsg.metadata,
+        createdAt: supportMsg.createdAt,
+      },
+    });
+
+    return {
+      ok: true,
+      message: "Escalated to human backlog (unassigned)",
+      data: {
+        conversationId,
+        assignedAgent: null,
+        agentName: null,
+        status: "open",
+      },
+    };
+  }
+
+  async updateContactAssociation(
+    organizationId: string,
+    conversationId: string,
+    input: {
+      name?: string;
+      email?: string;
+      phone?: string;
+      company?: string;
+      tags?: string[];
+    },
+  ): Promise<{
+    id: string;
+    name: string;
+    email?: string;
+    phone?: string;
+    company?: string;
+  } | null> {
+    const conversation = await Conversation.findOne({
+      _id: conversationId,
+      organizationId,
+    });
+
+    if (!conversation) return null;
+
+    const { name, email, phone, company, tags } = input;
+    const sessionId = conversation.sessionId || `conv:${conversationId}`;
+    let contact = null;
+
+    if (email && email.trim() !== "") {
+      const trimmedEmail = email.trim().toLowerCase();
+      contact = await Contact.findOne({
+        organizationId,
+        email: trimmedEmail,
+      });
+
+      if (contact) {
+        contact.sessionId = sessionId;
+        contact.conversationId = new Types.ObjectId(conversationId);
+        if (name) contact.name = name.trim();
+        if (phone) contact.phone = phone.trim();
+        if (company) contact.company = company.trim();
+        if (tags) contact.tags = tags;
+        await contact.save();
+      }
+    }
+
+    if (!contact) {
+      contact = await Contact.findOne({
+        organizationId,
+        sessionId,
+      });
+
+      if (contact) {
+        if (name) contact.name = name.trim();
+        if (email) contact.email = email.trim().toLowerCase();
+        if (phone) contact.phone = phone.trim();
+        if (company) contact.company = company.trim();
+        if (tags) contact.tags = tags;
+        await contact.save();
+      } else {
+        contact = await Contact.create({
+          organizationId,
+          sessionId,
+          conversationId: new Types.ObjectId(conversationId),
+          name: name ? name.trim() : "Anonymous User",
+          email: email ? email.trim().toLowerCase() : undefined,
+          phone: phone ? phone.trim() : undefined,
+          company: company ? company.trim() : undefined,
+          tags: tags || [],
+          source: "agent",
+          lastActivityAt: new Date(),
+        });
+      }
+    }
+
+    const conversationUpdate: Record<string, string> = {};
+    if (contact.name) conversationUpdate["metadata.senderName"] = contact.name;
+    if (contact.email)
+      conversationUpdate["metadata.senderEmail"] = contact.email;
+    if (contact.phone)
+      conversationUpdate["metadata.visitorPhone"] = contact.phone;
+
+    if (Object.keys(conversationUpdate).length > 0) {
+      await Conversation.updateOne(
+        { _id: conversationId, organizationId },
+        { $set: conversationUpdate },
+      );
+    }
+
+    const contactSummary = {
+      id: contact._id.toString(),
+      name: contact.name,
+      email: contact.email,
+      phone: contact.phone,
+      company: contact.company,
+    };
+
+    try {
+      socketService.emitToConversation(conversationId, "conversation_updated", {
+        conversationId,
+        contact: contactSummary,
+      });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      logger.error(`Failed to emit contact update socket: ${message}`);
+    }
+
+    return contactSummary;
   }
 }
