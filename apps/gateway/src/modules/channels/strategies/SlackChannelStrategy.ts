@@ -14,7 +14,8 @@ import { Conversation, Message } from "@shared/models";
 import { decryptChannelCredential } from "@shared/security/credential-cipher";
 import { redisClient } from "@shared/infra/redis";
 import logger from "@shared/core/logger";
-import { parseSlackMrkdwn } from "@shared/utils/markdown";
+import { parseSlackMrkdwn, stripInteraOneWidgetTags } from "@shared/utils/markdown";
+import { escapeRegex } from "@shared/utils/regex";
 import {
   SLACK_API_BASE,
   SLACK_DEDUP_TTL_SECONDS,
@@ -30,10 +31,6 @@ const ALLOWED_MESSAGE_SUBTYPES = new Set<string | undefined>([
   "me_message",
   "thread_broadcast",
 ]);
-
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
 
 function cleanIncomingSlackText(rawText: string, botUserId?: string): string {
   let text = rawText || "";
@@ -413,12 +410,7 @@ export class SlackChannelStrategy implements IChannelStrategy {
     try {
       const botToken = this.decryptBotToken(slackCfg.botToken);
 
-      const cleanedBody = input.body
-        .replace(/<interaone-button\s+action="([^"]+)">([^<]+)<\/interaone-button>/gi, "")
-        .replace(/<interaone-radio\s+name="[^"]+"\s+options="([^"]+)"\s*\/?>/gi, "")
-        .replace(/<interaone-input\s+name="([^"]+)"\s+placeholder="([^"]+)"\s*\/?>/gi, "")
-        .replace(/<\/?interaone-form[^>]*>/gi, "")
-        .trim();
+      const cleanedBody = stripInteraOneWidgetTags(input.body);
 
       const formattedText = parseSlackMrkdwn(cleanedBody);
       if (!formattedText) {

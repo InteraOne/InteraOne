@@ -1,10 +1,17 @@
+import type { Socket } from "socket.io";
 import { Message, Conversation } from "@shared/models";
 import logger from "@shared/core/logger";
 import { socketService } from "@sockets/services/socket.service";
 import { tracker } from "@shared/utils/tracker";
 import { ChannelService } from "@modules/channels";
 
-export const handleAgentMessage = ({ socket, io }: { socket: any; io: any }) => {
+type AgentSocket = {
+  data: Socket["data"];
+  on: (event: string, listener: (...args: any[]) => Promise<void>) => unknown;
+  to: (room: string) => { emit: (event: string, payload: unknown) => unknown };
+};
+
+export const handleAgentMessage = ({ socket }: { socket: AgentSocket; io?: unknown }) => {
   socket.on(
     "send_message",
     async (data: {

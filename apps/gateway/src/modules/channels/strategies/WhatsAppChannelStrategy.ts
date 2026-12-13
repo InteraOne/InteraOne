@@ -12,7 +12,7 @@ import { Conversation, Message } from "@shared/models";
 import logger from "@shared/core/logger";
 import { Types } from "mongoose";
 import twilio from "twilio";
-import { parseWhatsAppMarkdown } from "@shared/utils/markdown";
+import { parseWhatsAppMarkdown, stripInteraOneWidgetTags } from "@shared/utils/markdown";
 
 /**
  * Concrete Strategy for the WhatsApp channel using Twilio.
@@ -118,12 +118,7 @@ export class WhatsAppChannelStrategy implements IChannelStrategy {
       const to = input.to.startsWith("whatsapp:") ? input.to : `whatsapp:${input.to}`;
 
       // Clean HTML tags from body text
-      const cleanedBody = input.body
-        .replace(/<interaone-button\s+action="([^"]+)">([^<]+)<\/interaone-button>/gi, '')
-        .replace(/<interaone-radio\s+name="[^"]+"\s+options="([^"]+)"\s*\/?>/gi, '')
-        .replace(/<interaone-input\s+name="([^"]+)"\s+placeholder="([^"]+)"\s*\/?>/gi, '')
-        .replace(/<\/?interaone-form[^>]*>/gi, '')
-        .trim();
+      const cleanedBody = stripInteraOneWidgetTags(input.body);
 
       const formattedBody = parseWhatsAppMarkdown(cleanedBody);
       const message = await client.messages.create({

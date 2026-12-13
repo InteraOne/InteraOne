@@ -13,6 +13,7 @@ import crypto from "crypto";
 import { OrganizationService } from "@modules/organization/organization.service";
 import { WidgetService } from "@modules/widget/widget.service";
 import { SignupContext } from "./auth.types";
+import logger from "@shared/core/logger";
 
 export class AuthService {
 
@@ -127,7 +128,7 @@ export class AuthService {
       ctx.userName,
       "50 AI messages",
       resetDateStr
-    ).catch((err) => console.error("[completeSignup] Failed to send free credits email:", err));
+    ).catch((err) => logger.error("[completeSignup] Failed to send free credits email", { error: err }));
 
     const tokens = await this._issueOrgSession(
       ctx.userId,
@@ -502,7 +503,7 @@ export class AuthService {
       }
     } catch (error) {
       // Log error but don't fail the password reset
-      console.error("Failed to revoke user sessions:", error);
+      logger.error("Failed to revoke user sessions", { error });
     }
   }
 

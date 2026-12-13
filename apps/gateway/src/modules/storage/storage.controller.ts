@@ -4,9 +4,7 @@ import logger from "@shared/core/logger";
 import { randomUUID } from "node:crypto";
 import { siloClient, INTERAONE_BUCKET } from "@shared/infra/silo";
 import { sanitizeWidgetLogoSvg } from "./widget-logo-svg";
-import { AuthenticatedRequest } from "@shared/security/middleware/auth";
-
-const getOrgId = (req: Request): string => (req as AuthenticatedRequest).user.activeOrganizationId;
+import { getOrgId } from "@shared/security/middleware/auth";
 
 // Helper to ensure param is string (not string array)
 const getParamAsString = (param: string | string[] | undefined): string => {

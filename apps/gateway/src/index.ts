@@ -3,12 +3,13 @@ import { createServer } from "http";
 import { randomUUID } from "crypto";
 import cors from "cors";
 import helmet from "helmet";
-import threadsRouter from "./modules/threads/threads.routes";
 import { Router } from "express";
 import config from "@shared/infra/config";
-import { connectDatabase } from "@shared/infra/database";
-import { connectRedis } from "@shared/infra/redis";
+import { connectDatabase, disconnectDatabase } from "@shared/infra/database";
+import { connectRedis, disconnectRedis } from "@shared/infra/redis";
+import { closeQueues } from "@shared/infra/queue";
 import { initializeSilo } from "@shared/infra/silo";
+import { getInteraOneMode } from "@shared/ee";
 import {
   globalRateLimit,
   errorHandler,
@@ -29,12 +30,13 @@ import { organizationRouter } from "@modules/organization";
 import { membershipRouter } from "@modules/membership";
 import { contactsRouter } from "@modules/contacts";
 import { notificationRouter } from "@modules/notification";
-import { analyticsRouter } from "@modules/analytics/analytics.routes";
+import { analyticsRouter } from "@modules/analytics";
 import { ticketsRouter } from "@modules/tickets";
 import { emailRouter } from "@modules/email";
 import { channelsRouter } from "@modules/channels";
 import { discordGatewayManager } from "@modules/channels/services/discord-gateway.service";
-import { observabilityRouter } from "@modules/observability/observability.routes";
+import { observabilityRouter } from "@modules/observability";
+import { threadsRouter } from "@modules/threads";
 import { templatesRouter } from "@modules/templates";
 import { dealsRouter } from "@modules/deals";
 import { accountsRouter } from "@modules/accounts";
@@ -61,9 +63,10 @@ class Application {
     // Security middleware
     this.app.use(helmet());
 
+    const allowedOrigins = config.cors.allowedOrigins;
     this.app.use(
       cors({
-        origin: true, // Reflect request origin — allows requests from any origin
+        origin: allowedOrigins.length > 0 ? allowedOrigins : true,
         credentials: true,
         methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
         allowedHeaders: [
@@ -164,8 +167,7 @@ class Application {
     router.use("/actions", customActionsRouter);
 
     // Public config endpoint
-    router.get("/config", (req, res) => {
-      const { getInteraOneMode } = require("@shared/ee");
+    router.get("/config", (_req, res) => {
       res.json({
         success: true,
         data: {
@@ -225,6 +227,7 @@ class Application {
       }
 
       await connectRedis();
+      await this.socketManager.attachRedisAdapter();
 
       // Start AI response stream consumer (background loop)
       startAIResponseConsumer();
@@ -263,28 +266,50 @@ class Application {
   }
 
   private setupGracefulShutdown(): void {
+    let shuttingDown = false;
     const gracefulShutdown = async (signal: string) => {
+      if (shuttingDown) return;
+      shuttingDown = true;
       logger.info(`Received ${signal}. Starting graceful shutdown...`);
 
-      // Close Discord Gateway WebSocket
-      discordGatewayManager.shutdown();
+      const forceExitTimer = setTimeout(() => {
+        logger.error("Graceful shutdown timed out; forcing exit");
+        process.exit(1);
+      }, 10_000);
+      forceExitTimer.unref();
 
-      // Close server
-      this.server.close(() => {
-        logger.info("HTTP server closed");
-      });
+      try {
+        // Close Discord Gateway WebSocket
+        discordGatewayManager.shutdown();
 
-      // Close Socket.IO
-      this.socketManager.ioInstance.close(() => {
-        logger.info("Socket.IO server closed");
-      });
+        // Close Socket.IO and HTTP server
+        await new Promise<void>((resolve) => {
+          this.socketManager.ioInstance.close(() => {
+            logger.info("Socket.IO server closed");
+            resolve();
+          });
+        });
 
-      // Close database connections would go here
-      // await disconnectDatabase();
-      // await disconnectRedis();
+        await new Promise<void>((resolve) => {
+          this.server.close(() => {
+            logger.info("HTTP server closed");
+            resolve();
+          });
+        });
 
-      logger.info("Graceful shutdown completed");
-      process.exit(0);
+        await Promise.allSettled([
+          closeQueues(),
+          disconnectDatabase(),
+          disconnectRedis(),
+        ]);
+        logger.info("Graceful shutdown completed");
+        clearTimeout(forceExitTimer);
+        process.exit(0);
+      } catch (error) {
+        logger.error("Error during graceful shutdown", { error });
+        clearTimeout(forceExitTimer);
+        process.exit(1);
+      }
     };
 
     process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));

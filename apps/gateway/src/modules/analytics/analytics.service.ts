@@ -11,6 +11,7 @@ import mongoose from "mongoose";
 import { ConversationTrendRecord } from "./analytics.types";
 import { redisClient } from "@shared/infra/redis";
 import logger from "@shared/core/logger";
+import { USER_MESSAGE_CHANNELS } from "@shared/constants";
 
 dayjs.extend(isSameOrBefore);
 
@@ -70,7 +71,12 @@ export class AnalyticsService {
     const agentMessagesByDay = new Map<string, number>();
     const responseTimesByDay = new Map<string, number[]>();
     const pendingCustomerMessageAt = new Map<string, dayjs.Dayjs>();
-    const customerSources = new Set(["widget", "web", "email", "whatsapp", "telegram", "slack", "discord", "link", "qr"]);
+    const customerSources = new Set<string>([
+      ...USER_MESSAGE_CHANNELS.map((channel) => channel.replace(/_channel$/, "")),
+      "web",
+      "link",
+      "qr",
+    ]);
     const isCustomerSource = (source: string) =>
       customerSources.has(source) ||
       customerSources.has(source.replace(/_channel$/, ""));

@@ -6,12 +6,15 @@ import { redisClient } from "@shared/infra/redis";
 import { generateOTP } from "@shared/security/auth/otp";
 import { enqueueRawEmail } from "@shared/queues/email.queue";
 import { Contact } from "@shared/models";
+import type { PortalActor } from "../threads.types";
 
 const digest = (text: string) =>
   createHash("sha256").update(text).digest("hex");
+
 const mac = (text: string) =>
   createHmac("sha256", config.jwt.secret!).update(text).digest("hex");
-function address(value: unknown) {
+
+function normalizeEmail(value: unknown): string {
   const { error, value: email } = Joi.string()
     .trim()
     .lowercase()
@@ -22,12 +25,13 @@ function address(value: unknown) {
   if (error) throw new AppError("Enter a valid email address", 400);
   return email as string;
 }
+
 export async function challenge(
   org: string,
   portalName: string,
   input: unknown,
 ) {
-  const email = address(input);
+  const email = normalizeEmail(input);
   const key = "threads:otp:" + digest(org + "/" + email);
   if (!(await redisClient.set(key + ":cooldown", "1", { EX: 60, NX: true })))
     throw new AppError("Wait a minute before requesting another code", 429);
@@ -51,8 +55,9 @@ export async function challenge(
     throw error;
   }
 }
+
 export async function login(org: string, input: unknown, code: unknown) {
-  const email = address(input);
+  const email = normalizeEmail(input);
   if (typeof code !== "string" || !/^\d{6}$/.test(code))
     throw new AppError("Enter the six-digit code", 400);
   const owner = digest(org + "/" + email);
@@ -92,7 +97,11 @@ export async function login(org: string, input: unknown, code: unknown) {
   );
   return token;
 }
-export async function session(org: string, authorization?: string) {
+
+export async function session(
+  org: string,
+  authorization?: string,
+): Promise<PortalActor | undefined> {
   if (!authorization) return undefined;
   if (!/^Bearer [a-f0-9]{64}$/.test(authorization))
     throw new AppError("Please sign in again", 401);
@@ -100,13 +109,13 @@ export async function session(org: string, authorization?: string) {
   const raw = await redisClient.get(key);
   if (!raw) throw new AppError("Please sign in again", 401);
   return {
-    ...(JSON.parse(raw) as {
-      owner: string;
-      email: string;
-      name: string;
-      contactId: string;
-      sessionId: string;
-    }),
+    ...(JSON.parse(raw) as Omit<PortalActor, "key">),
     key,
   };
+}
+
+export async function logout(actor?: PortalActor): Promise<void> {
+  if (actor) {
+    await redisClient.del(actor.key);
+  }
 }

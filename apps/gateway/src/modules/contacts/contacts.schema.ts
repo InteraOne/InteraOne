@@ -26,8 +26,6 @@ const acquisitionSource = Joi.string().valid(
   "phone",
   "qr",
   "manual",
-  "facebook_lead_ads",
-  "google_forms",
   "unknown",
 );
 

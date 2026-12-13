@@ -78,8 +78,6 @@ const STATUS_TONES: Record<ContactLifecycleStage, string> = {
 };
 
 const SOURCE_OPTIONS = [
-  { value: "facebook_lead_ads", label: "Facebook Lead Ads" },
-  { value: "google_forms", label: "Google Forms" },
   { value: "manual", label: "Manually added" },
   { value: "widget", label: "Website widget" },
   { value: "email", label: "Email" },

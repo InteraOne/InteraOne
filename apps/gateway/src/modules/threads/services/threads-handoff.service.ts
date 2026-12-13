@@ -1,6 +1,6 @@
 import { Conversation } from "@shared/models/Conversation";
 import { socketService } from "@sockets/services/socket.service";
-import { notifyThreadOwner } from "./notifications";
+import { notifyThreadOwner } from "./threads-notifications.service";
 
 export async function handoffThread(
   organizationId: string,

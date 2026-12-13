@@ -6,8 +6,9 @@ import { domainToASCII } from "url";
 import config from "@shared/infra/config";
 import { AppError } from "@shared/core/errors";
 import { Organization, ThreadDomain } from "@shared/models";
+import { parseThreadObjectId } from "../threads.schema";
 
-const reserved = new Set(["localhost", "localhost.localdomain"]);
+const RESERVED_HOSTNAMES = new Set(["localhost", "localhost.localdomain"]);
 
 export function normalizeThreadHostname(input: unknown) {
   if (typeof input !== "string") throw new AppError("Enter a valid domain", 400);
@@ -31,7 +32,7 @@ export function normalizeThreadHostname(input: unknown) {
     !hostname ||
     hostname.length > 253 ||
     isIP(hostname) ||
-    reserved.has(hostname) ||
+    RESERVED_HOSTNAMES.has(hostname) ||
     hostname.endsWith(".localhost") ||
     !hostname.includes(".") ||
     !hostname.split(".").every((label) =>
@@ -52,7 +53,7 @@ export function threadDomainTarget() {
     const hostname = new URL(config.app.apiUrl).hostname
       .toLowerCase()
       .replace(/\.$/, "");
-    return hostname && !isIP(hostname) && !reserved.has(hostname)
+    return hostname && !isIP(hostname) && !RESERVED_HOSTNAMES.has(hostname)
       ? hostname
       : undefined;
   } catch {
@@ -100,21 +101,23 @@ export function domainDto(domain: {
         ? `https://${domain.hostname}`
         : undefined,
     dnsRecords: [
-          {
-            type: "TXT" as const,
-            name: `_interaone-challenge.${domain.hostname}`,
-            value: domain.verificationToken,
-            purpose: "Proves ownership of this domain",
-          },
-          ...(target ? [
-          {
-            type: "CNAME" as const,
-            name: domain.hostname,
-            value: target,
-            purpose: "Routes your support portal to InteraOne",
-          },
-          ] : []),
-        ],
+      {
+        type: "TXT" as const,
+        name: `_interaone-challenge.${domain.hostname}`,
+        value: domain.verificationToken,
+        purpose: "Proves ownership of this domain",
+      },
+      ...(target
+        ? [
+            {
+              type: "CNAME" as const,
+              name: domain.hostname,
+              value: target,
+              purpose: "Routes your support portal to InteraOne",
+            },
+          ]
+        : []),
+    ],
   };
 }
 
@@ -178,8 +181,11 @@ async function hasValidTls(hostname: string) {
   });
 }
 
-export async function verifyDomain(organizationId: string, id: string) {
-  const domain = await ThreadDomain.findOne({ _id: id, organizationId });
+export async function verifyDomain(organizationId: string, domainId: unknown) {
+  const domain = await ThreadDomain.findOne({
+    _id: parseThreadObjectId(domainId),
+    organizationId,
+  });
   if (!domain) throw new AppError("Domain not found", 404);
   const target = threadDomainTarget();
 
@@ -227,6 +233,14 @@ export async function verifyDomain(organizationId: string, id: string) {
   return domain;
 }
 
+export async function deleteDomain(organizationId: string, domainId: unknown) {
+  const removed = await ThreadDomain.deleteOne({
+    _id: parseThreadObjectId(domainId),
+    organizationId,
+  });
+  if (!removed.deletedCount) throw new AppError("Domain not found", 404);
+}
+
 export async function resolvePortalOrganization(hostHeader: string | undefined) {
   const hostname = normalizeThreadHostname(hostHeader?.split(":")[0] || "");
   const custom = await ThreadDomain.findOne({
@@ -242,4 +256,34 @@ export async function resolvePortalOrganization(hostHeader: string | undefined) 
     });
 
   return null;
+}
+
+export async function isDomainAllowedForTls(domainParam: unknown): Promise<boolean> {
+  if (config.app.threads.tlsMode !== "on-demand") {
+    return false;
+  }
+  let hostname: string;
+  try {
+    hostname = normalizeThreadHostname(domainParam);
+  } catch {
+    return false;
+  }
+
+  const allowed = await ThreadDomain.findOne({
+    hostname,
+    ownershipVerifiedAt: { $exists: true },
+    status: { $in: ["verified", "provisioning", "active"] },
+  })
+    .select("organizationId")
+    .lean();
+
+  const organization = allowed
+    ? await Organization.exists({
+        _id: allowed.organizationId,
+        isActive: true,
+        threadsEnabled: true,
+      })
+    : await resolvePortalOrganization(hostname).catch(() => null);
+
+  return Boolean(organization);
 }

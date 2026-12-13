@@ -1,3 +1,4 @@
+import type { Server as HttpServer } from "http";
 import { Server } from "socket.io";
 import { createAdapter } from "@socket.io/redis-adapter";
 import {
@@ -16,23 +17,18 @@ import { updateUserStatus } from "./utils/status";
 
 export class SocketManager {
   private io: Server;
-  // userId -> { socketId, orgId }
-  private connectedUsers = new Map<
-    string,
-    { socketId: string; orgId: string }
-  >();
 
-  constructor(server: any) {
+  constructor(server: HttpServer) {
+    const allowedOrigins = config.cors?.allowedOrigins || [];
     this.io = new Server(server, {
       cors: {
-        origin: config.cors.allowedOrigins,
+        origin: allowedOrigins.length > 0 ? allowedOrigins : true,
         methods: ["GET", "POST"],
         credentials: true,
       },
       transports: ["websocket", "polling"],
     });
 
-    this.setupRedisAdapter();
     this.setupMiddleware();
     this.setupEventHandlers();
 
@@ -44,7 +40,7 @@ export class SocketManager {
     return this.io;
   }
 
-  private async setupRedisAdapter(): Promise<void> {
+  public async attachRedisAdapter(): Promise<void> {
     try {
       const adapter = createAdapter(redisPublisher, redisSubscriber);
       this.io.adapter(adapter);
@@ -66,11 +62,11 @@ export class SocketManager {
         `${isWidget ? "Widget" : "User"} connected: ${userId} (org: ${orgId})`,
       );
 
-      // Store connection in memory + Redis (org-scoped key)
-      this.connectedUsers.set(userId, { socketId: socket.id, orgId });
+      // Store connection in Redis (org-scoped key)
+      const userSocketKey = `org:${orgId}:socket:user:${userId}`;
       redisClient
-        .set(`org:${orgId}:socket:user:${userId}`, socket.id, { EX: 86400 })
-        .catch(() => { });
+        .set(userSocketKey, socket.id, { EX: 86400 })
+        .catch(() => {});
 
       // Join rooms
       if (!isWidget) socket.join(`org:${orgId}`);
@@ -89,8 +85,14 @@ export class SocketManager {
 
       socket.on("disconnect", () => {
         logger.info(`${isWidget ? "Widget" : "User"} disconnected: ${userId}`);
-        this.connectedUsers.delete(userId);
-        redisClient.del(`org:${orgId}:socket:user:${userId}`).catch(() => { });
+        redisClient
+          .get(userSocketKey)
+          .then((activeSocketId) => {
+            if (activeSocketId === socket.id) {
+              return redisClient.del(userSocketKey);
+            }
+          })
+          .catch(() => {});
         if (!isWidget) {
           updateUserStatus(userId, "offline");
         }

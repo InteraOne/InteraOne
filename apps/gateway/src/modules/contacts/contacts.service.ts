@@ -18,6 +18,7 @@ import {
 } from "./contacts.types";
 import logger from "@shared/core/logger";
 import { serializeCustomFields } from "@shared/utils/custom-fields";
+import { escapeRegex } from "@shared/utils/regex";
 import { ChannelService } from "@modules/channels/channels.service";
 import { ContactsMetadataService, normalizeTag } from "./contacts-metadata.service";
 
@@ -40,10 +41,7 @@ export class ContactsService {
 
     if (options.search?.trim()) {
       const term = options.search.trim();
-      const regex = new RegExp(
-        term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
-        "i",
-      );
+      const regex = new RegExp(escapeRegex(term), "i");
       query.$or = [
         { name: regex },
         { email: regex },
@@ -69,84 +67,180 @@ export class ContactsService {
       query.nextFollowUpAt = { $gte: new Date() };
     }
 
-    const contacts = await Contact.find(query)
+    const orgObjectId = new Types.ObjectId(organizationId);
+    const hasCustomFieldFilter =
+      Boolean(options.customFieldKey) && options.customFieldValue !== undefined;
+    if (hasCustomFieldFilter) {
+      const exists = await ContactFieldDefinition.exists({
+        organizationId: orgObjectId,
+        key: options.customFieldKey,
+      });
+      if (!exists) throw new Error("Contact field not found");
+    }
+
+    const canPaginateInDb =
+      !options.tags?.length &&
+      !options.organization?.trim() &&
+      !hasCustomFieldFilter &&
+      !options.interactionRange &&
+      !options.activityRange &&
+      !options.conversationRange &&
+      options.sort !== "conversations";
+
+    const dbSort: Record<string, 1 | -1> =
+      options.sort === "name"
+        ? { name: 1 }
+        : options.sort === "created"
+          ? { createdAt: -1 }
+          : { lastActivityAt: -1 };
+
+    let totalFromDb: number | null = null;
+    let resolvedPageFromDb = page;
+    let contactsQuery = Contact.find(query)
       .populate("ownerId", "name email")
       .populate("accountId", "name website industry")
-      .sort({ lastActivityAt: -1 })
-      .lean();
+      .sort(dbSort);
 
+    if (canPaginateInDb) {
+      totalFromDb = await Contact.countDocuments(query);
+      const totalPagesFromDb = Math.max(Math.ceil(totalFromDb / limit), 1);
+      resolvedPageFromDb = Math.min(page, totalPagesFromDb);
+      contactsQuery = contactsQuery
+        .skip((resolvedPageFromDb - 1) * limit)
+        .limit(limit);
+    }
+
+    const contacts = await contactsQuery.lean();
+
+    if (contacts.length === 0) {
+      return {
+        contacts: [],
+        total: totalFromDb ?? 0,
+        page: 1,
+        limit,
+        totalPages: 1,
+      };
+    }
+
+    const contactIds = contacts.map((c) => c._id);
     const sessionIds = contacts.map((c) => c.sessionId).filter(Boolean);
     const emails = contacts.map((c) => c.email).filter(Boolean);
     const phones = contacts.map((c) => c.phone).filter(Boolean);
 
-    // Query actual recent conversations matching sessionId, email, or phone number
-    const conversations = await Conversation.find({
-      organizationId: new Types.ObjectId(organizationId),
-      $or: [
-        { sessionId: { $in: sessionIds } },
-        ...(emails.length > 0
-          ? [
-            { "metadata.customer.email": { $in: emails } },
-            { "metadata.senderEmail": { $in: emails } },
-          ]
-          : []),
-        ...(phones.length > 0
-          ? [
-            { "metadata.customer.phone": { $in: phones } },
-            { "metadata.visitorPhone": { $in: phones } },
-          ]
-          : []),
-      ],
-    })
-      .sort({ updatedAt: -1 })
-      .lean();
+    const conversationOrClauses: Record<string, unknown>[] = [];
+    if (sessionIds.length > 0) {
+      conversationOrClauses.push({ sessionId: { $in: sessionIds } });
+    }
+    if (emails.length > 0) {
+      conversationOrClauses.push(
+        { "metadata.customer.email": { $in: emails } },
+        { "metadata.senderEmail": { $in: emails } },
+      );
+    }
+    if (phones.length > 0) {
+      conversationOrClauses.push(
+        { "metadata.customer.phone": { $in: phones } },
+        { "metadata.visitorPhone": { $in: phones } },
+      );
+    }
 
+    // Query matching conversations and pending conflicts in parallel
+    const [conversations, pendingConflicts] = await Promise.all([
+      conversationOrClauses.length > 0
+        ? Conversation.find({
+            organizationId: orgObjectId,
+            $or: conversationOrClauses,
+          })
+            .select(
+              "_id sessionId status subject channel tags updatedAt metadata.source metadata.customer.email metadata.customer.phone metadata.senderEmail metadata.visitorPhone",
+            )
+            .sort({ updatedAt: -1 })
+            .lean()
+        : Promise.resolve<Array<Record<string, any>>>([]),
+      ContactConflict.find({
+        organizationId: orgObjectId,
+        status: "pending",
+        contactId: { $in: contactIds },
+      }).lean(),
+    ]);
+
+    type ListedConversation = (typeof conversations)[number];
     const convIds = conversations.map((c) => c._id);
-    // Find the earliest message for each conversation
-    const messages = await Message.find({
-      organizationId: new Types.ObjectId(organizationId),
-      conversationId: { $in: convIds },
-    })
-      .sort({ createdAt: 1 })
-      .lean();
+    // Find only the earliest message content per conversation via aggregation
+    const firstMessages =
+      convIds.length > 0
+        ? await Message.aggregate<{ _id: Types.ObjectId; content: string }>([
+            {
+              $match: {
+                organizationId: orgObjectId,
+                conversationId: { $in: convIds },
+              },
+            },
+            { $sort: { createdAt: 1 } },
+            {
+              $group: {
+                _id: "$conversationId",
+                content: { $first: "$content" },
+              },
+            },
+          ])
+        : [];
 
     const firstMessageMap = new Map<string, string>();
-    for (const msg of messages) {
-      const cid = msg.conversationId.toString();
-      if (!firstMessageMap.has(cid)) {
-        firstMessageMap.set(cid, msg.content);
+    for (const msg of firstMessages) {
+      firstMessageMap.set(msg._id.toString(), msg.content);
+    }
+
+    // Index conversations by sessionId, email, and phone for O(1) lookup per contact
+    const convsBySession = new Map<string, ListedConversation[]>();
+    const convsByEmail = new Map<string, ListedConversation[]>();
+    const convsByPhone = new Map<string, ListedConversation[]>();
+
+    const pushToMap = (
+      map: Map<string, ListedConversation[]>,
+      key: string,
+      conv: ListedConversation,
+    ) => {
+      const list = map.get(key);
+      if (list) list.push(conv);
+      else map.set(key, [conv]);
+    };
+
+    for (const conv of conversations) {
+      if (conv.sessionId) {
+        pushToMap(convsBySession, conv.sessionId, conv);
+      }
+      const convEmail =
+        conv.metadata?.customer?.email || conv.metadata?.senderEmail;
+      if (typeof convEmail === "string" && convEmail) {
+        pushToMap(convsByEmail, convEmail.toLowerCase(), conv);
+      }
+      const convPhone =
+        conv.metadata?.customer?.phone || conv.metadata?.visitorPhone;
+      if (typeof convPhone === "string" && convPhone) {
+        pushToMap(convsByPhone, convPhone, conv);
       }
     }
 
-    // Helper to filter conversations for a specific contact
     const getContactConversations = (contact: any) => {
-      return conversations.filter((conv) => {
-        if (contact.sessionId && conv.sessionId === contact.sessionId)
-          return true;
-
-        const convEmail =
-          conv.metadata?.customer?.email || conv.metadata?.senderEmail;
-        if (
-          contact.email &&
-          convEmail &&
-          convEmail.toLowerCase() === contact.email.toLowerCase()
-        )
-          return true;
-
-        const convPhone =
-          conv.metadata?.customer?.phone || conv.metadata?.visitorPhone;
-        if (contact.phone && convPhone && convPhone === contact.phone)
-          return true;
-
-        return false;
-      });
+      const matched = new Map<string, ListedConversation>();
+      if (contact.sessionId) {
+        for (const conv of convsBySession.get(contact.sessionId) || []) {
+          matched.set(conv._id.toString(), conv);
+        }
+      }
+      if (contact.email) {
+        for (const conv of convsByEmail.get(contact.email.toLowerCase()) || []) {
+          matched.set(conv._id.toString(), conv);
+        }
+      }
+      if (contact.phone) {
+        for (const conv of convsByPhone.get(contact.phone) || []) {
+          matched.set(conv._id.toString(), conv);
+        }
+      }
+      return Array.from(matched.values());
     };
-
-    // Query pending conflicts for all contacts
-    const pendingConflicts = await ContactConflict.find({
-      organizationId: new Types.ObjectId(organizationId),
-      status: "pending",
-    }).lean();
 
     const conflictsMap = new Map<string, any[]>();
     for (const c of pendingConflicts) {
@@ -236,12 +330,7 @@ export class ContactsService {
               const formId = source.formId!;
               const value = {
                 provider,
-                providerLabel:
-                  provider === "google_forms"
-                    ? "Google Forms"
-                    : provider === "facebook_lead_ads"
-                      ? "Facebook Lead Ads"
-                      : provider,
+                providerLabel: provider,
                 formId,
                 formName: source.formName || "Unknown form",
                 receivedAt: source.receivedAt
@@ -360,11 +449,7 @@ export class ContactsService {
       items = items.filter((contact) => (contact.company || "").toLowerCase().includes(term));
     }
 
-    if (options.customFieldKey && options.customFieldValue !== undefined) {
-      const exists = await ContactFieldDefinition.exists({
-        organizationId: new Types.ObjectId(organizationId), key: options.customFieldKey,
-      });
-      if (!exists) throw new Error("Contact field not found");
+    if (hasCustomFieldFilter) {
       items = items.filter((contact) =>
         String(contact.customFields[options.customFieldKey!] ?? "") === options.customFieldValue,
       );
@@ -421,6 +506,17 @@ export class ContactsService {
         new Date(left.lastActivity).getTime()
       );
     });
+
+    if (canPaginateInDb && totalFromDb !== null) {
+      const totalPages = Math.max(Math.ceil(totalFromDb / limit), 1);
+      return {
+        contacts: items,
+        total: totalFromDb,
+        page: resolvedPageFromDb,
+        limit,
+        totalPages,
+      };
+    }
 
     const total = items.length;
     const totalPages = Math.max(Math.ceil(total / limit), 1);

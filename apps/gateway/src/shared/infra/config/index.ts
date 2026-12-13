@@ -17,8 +17,10 @@ import {
   DEFAULT_PUBLIC_API_URL,
   DEFAULT_RATE_LIMIT_MAX_REQUESTS,
   DEFAULT_RATE_LIMIT_WINDOW_MS,
+  DEFAULT_REDIS_HOST,
   DEFAULT_REDIS_PORT,
   DEFAULT_SERVICE_NAME,
+  DEFAULT_SILO_ENDPOINT,
   DEFAULT_SILO_PORT,
   DEFAULT_SLACK_BOT_SCOPES,
 } from "./config.constants";
@@ -156,7 +158,7 @@ function parseRedisConfig(): Config["redis"] {
 
   return {
     redisUri,
-    host: process.env.REDIS_HOST!,
+    host: process.env.REDIS_HOST || DEFAULT_REDIS_HOST,
     port: parseInt(process.env.REDIS_PORT || String(DEFAULT_REDIS_PORT), 10),
     password: process.env.REDIS_PASSWORD,
   };
@@ -188,7 +190,7 @@ function parseSiloConfig(): Config["silo"] {
     bucketName: process.env.SILO_BUCKET_NAME!,
     silo_uri: siloUri || "",
     silo_public_url: siloPublicUrl,
-    endpoint: process.env.SILO_ENDPOINT!,
+    endpoint: process.env.SILO_ENDPOINT || DEFAULT_SILO_ENDPOINT,
     port: parseInt(process.env.SILO_PORT || String(DEFAULT_SILO_PORT), 10),
     useSSL: process.env.SILO_USE_SSL === "true",
     accessKey: process.env.SILO_ACCESS_KEY,
@@ -279,7 +281,10 @@ const config: Config = {
     ),
   },
   cors: {
-    allowedOrigins: ["*"],
+    allowedOrigins: (process.env.CORS_ALLOWED_ORIGINS || "")
+      .split(",")
+      .map((origin) => origin.trim())
+      .filter(Boolean),
   },
   silo: parseSiloConfig(),
   aws: {

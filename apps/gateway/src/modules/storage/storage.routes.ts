@@ -59,7 +59,33 @@ router.get(
 // Apply authentication to all routes below
 router.use(authenticate);
 
-// SVG logos are validated and rewritten on the server before public storage.
+/**
+ * @openapi
+ * /storage/widget-logo-svg:
+ *   post:
+ *     summary: Upload and sanitize a widget SVG logo
+ *     description: Accepts raw image/svg+xml payload (up to 2 MB), sanitizes unsafe SVG elements/attributes, and stores the logo in Silo storage.
+ *     tags:
+ *       - Storage
+ *     security:
+ *       - BearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         image/svg+xml:
+ *           schema:
+ *             type: string
+ *             format: binary
+ *     responses:
+ *       200:
+ *         description: Sanitized SVG logo uploaded successfully
+ *       400:
+ *         description: Invalid or unsafe SVG content
+ *       401:
+ *         description: Unauthorized
+ *       415:
+ *         description: Unsupported media type (expected image/svg+xml)
+ */
 router.post(
   "/widget-logo-svg",
   raw({ type: "image/svg+xml", limit: "2mb" }),

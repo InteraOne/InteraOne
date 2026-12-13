@@ -1,5 +1,6 @@
 import { Contact, Conversation, Ticket } from "@shared/models";
 import { Types } from "mongoose";
+import { escapeRegex } from "@shared/utils/regex";
 
 const VERIFICATION_TTL_MS = 30 * 60_000;
 
@@ -24,7 +25,7 @@ export async function authorizedAiTicketId(
   const normalized = identifier.trim().replace(/^#/, "");
   if (!normalized) return null;
   const filters: Record<string, unknown>[] = [
-    { ticketNumber: new RegExp(`^${normalized.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i") },
+    { ticketNumber: new RegExp(`^${escapeRegex(normalized)}$`, "i") },
   ];
   if (/^[a-f\d]{24}$/i.test(normalized)) filters.push({ _id: normalized });
   const ticket = await Ticket.findOne({

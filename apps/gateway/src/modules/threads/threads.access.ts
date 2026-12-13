@@ -1,11 +1,9 @@
 import { AppError } from "@shared/core/errors";
+import { COMMUNITY_CATEGORIES } from "./threads.constants";
 
 export const categories = [
   "support",
-  "question",
-  "discussion",
-  "bug",
-  "feature",
+  ...COMMUNITY_CATEGORIES,
 ] as const;
 export type Category = (typeof categories)[number];
 
@@ -24,7 +22,7 @@ export function threadScope(
   const shared = {
     "metadata.thread.public": true,
     "metadata.thread.category": {
-      $in: ["question", "discussion", "bug", "feature"],
+      $in: [...COMMUNITY_CATEGORIES],
     },
   };
   return owner

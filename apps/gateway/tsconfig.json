@@ -2,7 +2,6 @@
   "compilerOptions": {
     "target": "ESNext",
     "module": "CommonJS",
-    "rootDir": "src",
     "outDir": "dist",
     "baseUrl": "src",
     "ignoreDeprecations": "5.0",

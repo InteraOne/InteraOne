@@ -1,6 +1,7 @@
+import type { Socket } from "socket.io";
 import logger from "@shared/core/logger";
 
-export function registerRoomHandlers(socket: any) {
+export function registerRoomHandlers(socket: Socket) {
   // Join conversation room
   socket.on("join_conversation", async (conversationId: string) => {
     try {
@@ -16,7 +17,6 @@ export function registerRoomHandlers(socket: any) {
       }
 
       socket.join(`conversation:${conversationId}`);
-      socket.join(`org:${orgId}:conv:${conversationId}`);
       logger.info(
         `${
           socket.data.user.isWidget
@@ -31,11 +31,7 @@ export function registerRoomHandlers(socket: any) {
 
   // Leave conversation room
   socket.on("leave_conversation", (conversationId: string) => {
-    const orgId = socket.data?.user?.orgId;
     socket.leave(`conversation:${conversationId}`);
-    if (orgId) {
-      socket.leave(`org:${orgId}:conv:${conversationId}`);
-    }
     logger.info(
       `${
         socket.data.user.isWidget

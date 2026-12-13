@@ -17,24 +17,24 @@ class SocketService {
   public emitToConversation(
     conversationId: string,
     event: string,
-    data: any,
+    data: unknown,
   ): void {
     this.io?.to(`conversation:${conversationId}`).emit(event, data);
   }
 
-  public emitToOrg(orgId: string, event: string, data: any): void {
+  public emitToOrg(orgId: string, event: string, data: unknown): void {
     this.io?.to(`org:${orgId}`).emit(event, data);
   }
 
   public async emitToUser(
     userId: string,
     event: string,
-    data: any,
+    data: unknown,
   ): Promise<void> {
     this.io?.to(`user:${userId}`).emit(event, data);
   }
 
-  public emitToAllUsers(event: string, data: any): void {
+  public emitToAllUsers(event: string, data: unknown): void {
     this.io?.emit(event, data);
   }
 }

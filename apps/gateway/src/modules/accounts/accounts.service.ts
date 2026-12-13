@@ -1,5 +1,6 @@
 import { randomUUID } from "crypto";
 import { Types } from "mongoose";
+import { escapeRegex } from "@shared/utils/regex";
 import { Account, Contact, Membership, CrmRecord } from "@shared/models";
 import { serializeCustomFields } from "@shared/utils/custom-fields";
 
@@ -65,10 +66,7 @@ export class AccountsService {
     if (options.lifecycleStage) query.lifecycleStage = options.lifecycleStage;
     if (options.ownerId) query.ownerId = new Types.ObjectId(options.ownerId);
     if (options.search?.trim()) {
-      const escaped = options.search
-        .trim()
-        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const regex = new RegExp(escaped, "i");
+      const regex = new RegExp(escapeRegex(options.search.trim()), "i");
       query.$or = [
         { name: regex },
         { domain: regex },

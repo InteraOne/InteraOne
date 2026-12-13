@@ -1,15 +1,12 @@
 import { Request, Response } from "express";
 import { asyncHandler, sendError, sendResponse } from "@shared/core/response";
-import { AuthenticatedRequest } from "@shared/security/middleware";
+import { AuthenticatedRequest, getOrgId } from "@shared/security/middleware";
 import { TicketsService } from "./tickets.service";
 import { ChannelService } from "../channels/channels.service";
 import { User } from "@shared/models";
 import { authorizedAiTicketId } from "@shared/security/ai-identity";
 
 const service = new TicketsService();
-
-const getOrgId = (req: Request): string =>
-  (req as AuthenticatedRequest).user.activeOrganizationId;
 
 const param = (req: Request, key: string): string => String(req.params[key] || "");
 

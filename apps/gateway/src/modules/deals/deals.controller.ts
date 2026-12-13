@@ -1,13 +1,11 @@
 import type { Request, Response } from "express";
 import { sendError, sendResponse } from "@shared/core/response";
-import type { AuthenticatedRequest } from "@shared/security/middleware/auth";
+import { getOrgId } from "@shared/security/middleware/auth";
 import { CrmRecordsController } from "@modules/crm-records/crm-records.controller";
 import { DealsService } from "./deals.service";
 
 const service = new DealsService();
 const records = new CrmRecordsController(service, "Deal", "deals");
-const getOrgId = (req: Request) =>
-  (req as AuthenticatedRequest).user.activeOrganizationId;
 
 export class DealsController {
   static list = records.list;

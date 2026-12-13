@@ -5,7 +5,7 @@ describe("serializeCustomFields", () => {
   it("flattens Mongoose-style maps for API responses", () => {
     expect(
       serializeCustomFields(
-        new Map([
+        new Map<string, unknown>([
           ["custom_company_size", 250],
           ["custom_location", "Pune"],
         ]),

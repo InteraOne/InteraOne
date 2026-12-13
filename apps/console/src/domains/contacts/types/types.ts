@@ -23,8 +23,6 @@ export type ContactAcquisitionSource =
   | ContactChannel
   | "qr"
   | "manual"
-  | "facebook_lead_ads"
-  | "google_forms"
   | "unknown";
 
 export type ContactMethodType = "work" | "home" | "mobile" | "other";
@@ -34,7 +32,7 @@ export interface ContactMethod {
 }
 
 export interface ContactIntegrationSource {
-  provider: "facebook_lead_ads" | "google_forms" | string;
+  provider: string;
   providerLabel: string;
   formId: string;
   formName: string;

@@ -17,6 +17,12 @@ export interface AuthenticatedRequest extends Request {
   };
 }
 
+export const getOrgId = (req: Request): string =>
+  (req as AuthenticatedRequest).user.activeOrganizationId;
+
+export const getUserId = (req: Request): string =>
+  (req as AuthenticatedRequest).user.userId;
+
 // ─────────────── requireAuth ───────────────
 
 /**

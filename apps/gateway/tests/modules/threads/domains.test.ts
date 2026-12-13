@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   domainDto,
   normalizeThreadHostname,
-} from "@modules/threads/domains";
+} from "@modules/threads/services/threads-domain.service";
 
 describe("Threads domains", () => {
   it("normalizes international hostnames and rejects unsafe destinations", () => {

@@ -24,8 +24,8 @@ export const sendResponse = <T>(
 	const response: ApiResponse<T> = {
 		success,
 		message,
-		...(data && { data }),
-		...(pagination && { pagination }),
+		...(data !== undefined && { data }),
+		...(pagination !== undefined && { pagination }),
 	};
 
 	return res.status(statusCode).json(response);
@@ -56,8 +56,8 @@ export const sendSuccess = <T>(
 	const response: ApiResponse<T> = {
 		success: true,
 		message,
-		...(data && { data }),
-		...(pagination && { pagination }),
+		...(data !== undefined && { data }),
+		...(pagination !== undefined && { pagination }),
 	};
 
 	return res.status(statusCode).json(response);

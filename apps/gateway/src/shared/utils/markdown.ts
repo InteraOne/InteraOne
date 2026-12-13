@@ -13,7 +13,7 @@ export function parseMarkdown(text: string): string {
   let s = escapeHtml(text || "");
 
   // Unescape divs to support HTML layout blocks
-  s = s.replace(/&lt;div\s*([\s\S]*?)&gt;/g, function(_, attrs) {
+  s = s.replace(/&lt;div\s*([\s\S]*?)&gt;/g, function (_, attrs) {
     const cleanAttrs = attrs.replace(/&quot;/g, '"').replace(/&amp;/g, '&');
     return `<div ${cleanAttrs}>`.replace(/\s+>/, '>');
   });
@@ -205,3 +205,17 @@ export function parseSlackMrkdwn(text: string): string {
 
   return s;
 }
+
+/**
+ * Removes interactive InteraOne widget custom tags before sending messages to
+ * external channels (Slack, Discord, Telegram, WhatsApp).
+ */
+export function stripInteraOneWidgetTags(body: string): string {
+  return (body || "")
+    .replace(/<interaone-button\s+action="([^"]+)">([^<]+)<\/interaone-button>/gi, "")
+    .replace(/<interaone-radio\s+name="[^"]+"\s+options="([^"]+)"\s*\/?>/gi, "")
+    .replace(/<interaone-input\s+name="([^"]+)"\s+placeholder="([^"]+)"\s*\/?>/gi, "")
+    .replace(/<\/?interaone-form[^>]*>/gi, "")
+    .trim();
+}
+

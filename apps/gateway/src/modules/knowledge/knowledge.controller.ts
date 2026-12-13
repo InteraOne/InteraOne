@@ -1,14 +1,11 @@
 import { Request, Response } from "express";
 import { Types } from "mongoose";
 import { asyncHandler, sendError, sendResponse } from "@shared/core/response";
-import { AuthenticatedRequest } from "@shared/security/middleware/auth";
+import { getOrgId, getUserId } from "@shared/security/middleware/auth";
 import KnowledgeService from "./knowledge.service";
 import { AnalyticsService } from "../analytics/analytics.service";
 import { tracker } from "@shared/utils/tracker";
 import { Knowledge, UnansweredQuestion } from "@shared/models";
-
-const getOrgId = (req: Request): string => (req as AuthenticatedRequest).user.activeOrganizationId;
-const getUserId = (req: Request): string => (req as AuthenticatedRequest).user.userId;
 
 // GET /api/v1/knowledge
 export const getKnowledgeItems = asyncHandler(async (req: Request, res: Response) => {

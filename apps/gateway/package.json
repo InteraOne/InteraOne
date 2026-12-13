@@ -6,7 +6,6 @@
     "node": ">=22.22.3"
   },
   "scripts": {
-    "migrate:threads": "ts-node -r tsconfig-paths/register src/scripts/migrate-threads.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
@@ -14,9 +13,6 @@
     "build": "rm -rf dist && tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json",
     "start": "node dist/index.js",
     "seed:email-templates": "ts-node -r tsconfig-paths/register src/scripts/seeds/email-templates.seed.ts",
-    "migrate:companies": "ts-node -r tsconfig-paths/register src/scripts/migrate-companies.ts",
-    "migrate:crm-leads": "ts-node -r tsconfig-paths/register src/scripts/migrate-crm-leads.ts",
-    "migrate:contact-lifecycle": "ts-node -r tsconfig-paths/register src/scripts/migrate-contact-lifecycle.ts",
     "test:ee-missing": "ts-node -r tsconfig-paths/register src/scripts/ee-missing-smoke.ts"
   },
   "keywords": [
@@ -40,7 +36,6 @@
     "dotenv": "^16.3.1",
     "express": "^5.1.0",
     "express-rate-limit": "^7.1.5",
-    "express-validator": "^7.0.1",
     "fast-xml-parser": "5.7.3",
     "helmet": "^7.1.0",
     "ioredis": "^5.3.2",
@@ -50,7 +45,6 @@
     "mailparser": "^3.9.9",
     "minio": "^8.0.6",
     "mongoose": "^8.0.3",
-    "multer": "^1.4.5-lts.1",
     "redis": "^4.6.12",
     "sns-validator": "^0.3.5",
     "socket.io": "^4.7.5",
@@ -67,7 +61,6 @@
     "@types/js-yaml": "^4.0.9",
     "@types/jsonwebtoken": "^9.0.5",
     "@types/mailparser": "^3.4.6",
-    "@types/multer": "^1.4.11",
     "@types/node": "^24.1.0",
     "@types/sns-validator": "^0.3.3",
     "@types/supertest": "^7.2.0",

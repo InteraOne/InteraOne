@@ -1,9 +1,10 @@
+import type { Event, Socket } from "socket.io";
 import { Conversation } from "@shared/models";
 import { redisClient } from "@shared/infra/redis";
 import logger from "@shared/core/logger";
 
-export const gatekeeperMiddleware = (socket: any) => {
-  return async (packet: any[], next: (err?: Error) => void) => {
+export const gatekeeperMiddleware = (socket: Pick<Socket, "data">) => {
+  return async (packet: Event, next: (err?: Error) => void) => {
     const [event, data] = packet;
     if (
       event === "send_message" ||
