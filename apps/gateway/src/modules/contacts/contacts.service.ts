@@ -330,12 +330,7 @@ export class ContactsService {
               const formId = source.formId!;
               const value = {
                 provider,
-                providerLabel:
-                  provider === "google_forms"
-                    ? "Google Forms"
-                    : provider === "facebook_lead_ads"
-                      ? "Facebook Lead Ads"
-                      : provider,
+                providerLabel: provider,
                 formId,
                 formName: source.formName || "Unknown form",
                 receivedAt: source.receivedAt

@@ -26,8 +26,6 @@ export type ContactAcquisitionSource =
   | ContactChannel
   | "qr"
   | "manual"
-  | "facebook_lead_ads"
-  | "google_forms"
   | "unknown";
 
 export interface IContactNote {
@@ -195,8 +193,6 @@ const contactSchema = new Schema<IContact>(
         "phone",
         "qr",
         "manual",
-        "facebook_lead_ads",
-        "google_forms",
         "unknown",
       ],
       default: "unknown",

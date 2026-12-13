@@ -4,7 +4,9 @@ export const DEFAULT_SERVICE_NAME = "interaone-gateway";
 export const DEFAULT_CLIENT_URL = "http://localhost:5173";
 export const DEFAULT_PUBLIC_API_URL = "http://localhost:3002";
 
+export const DEFAULT_REDIS_HOST = "localhost";
 export const DEFAULT_REDIS_PORT = 6379;
+export const DEFAULT_SILO_ENDPOINT = "localhost";
 export const DEFAULT_SILO_PORT = 9000;
 export const DEFAULT_AWS_REGION = "us-east-1";
 
