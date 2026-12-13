@@ -6,7 +6,7 @@ import {
   enqueueDomainVerificationPendingEmail,
   enqueueDomainVerificationCompletedEmail,
 } from "@shared/queues/email.queue";
-import { buildDefaultWidgetConfig } from "@shared/core/widget-default-config";
+import { buildDefaultWidgetConfig, USER_MESSAGE_CHANNELS } from "@shared/constants";
 import config from "@shared/infra/config";
 import jwt from "jsonwebtoken";
 import dns from "dns";
@@ -1207,7 +1207,7 @@ export class WidgetService {
     return messages.map((msg) => ({
       content: msg.content,
       type: msg.type,
-      sender: ["widget", "telegram_channel", "whatsapp_channel", "email_channel"].includes(
+      sender: (USER_MESSAGE_CHANNELS as readonly string[]).includes(
         msg.metadata?.source
       )
         ? "visitor"

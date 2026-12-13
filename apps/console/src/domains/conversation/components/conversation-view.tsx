@@ -367,6 +367,8 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
         | "email"
         | "whatsapp"
         | "telegram"
+        | "slack"
+        | "discord"
         | "unknown",
       integrationSources: [],
       preferredChannel: null,

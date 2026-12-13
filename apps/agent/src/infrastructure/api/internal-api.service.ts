@@ -42,7 +42,7 @@ export const InternalApiService = {
   async openComposioSession(
     organizationId: string,
     conversationId: string,
-    channel: "widget" | "email" | "whatsapp" | "telegram" = "widget",
+    channel: "widget" | "email" | "whatsapp" | "telegram" | "slack" | "discord" = "widget",
   ): Promise<any> {
     const { data } = await internalApi.post("/integrations/ai/session", {
       organizationId,

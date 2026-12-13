@@ -8,6 +8,8 @@ const channelConfigs: Record<Channel, ChannelPromptConfig> = {
     email: emailConfig,
     whatsapp: chatMessengerConfig,
     telegram: chatMessengerConfig,
+    slack: chatMessengerConfig,
+    discord: chatMessengerConfig,
 };
 
 /** Widget is the default: it's the richest/most common surface and a safe fallback when `channel` is omitted. */

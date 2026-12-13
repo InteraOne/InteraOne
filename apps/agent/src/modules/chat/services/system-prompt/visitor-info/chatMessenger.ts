@@ -13,8 +13,8 @@ const getVisitorInfoInstructions = (fieldList: string): string =>
     `Proactively ask for missing fields: ${fieldList}. Be conversational, explain why useful.`;
 
 /**
- * Shared by both "whatsapp" and "telegram" — they behave identically today.
- * If they ever diverge, split into chatMessenger.ts -> whatsapp.ts / telegram.ts.
+ * Shared by "whatsapp", "telegram", "slack", and "discord" — they behave identically today.
+ * If they ever diverge, split into chatMessenger.ts -> whatsapp.ts / telegram.ts / slack.ts / discord.ts.
  */
 export const chatMessengerConfig: ChannelPromptConfig = {
     style,

@@ -85,7 +85,7 @@ export function ConversationSidebar() {
       }) => {
         if (
           data?.message?.metadata?.source &&
-          ["widget", "telegram_channel", "whatsapp_channel", "email_channel"].includes(
+          ["widget", "telegram_channel", "whatsapp_channel", "email_channel", "slack_channel", "discord_channel"].includes(
             data.message.metadata.source,
           )
         ) {

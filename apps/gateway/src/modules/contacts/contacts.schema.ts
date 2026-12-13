@@ -12,6 +12,8 @@ const contactChannel = Joi.string().valid(
   "email",
   "whatsapp",
   "telegram",
+  "slack",
+  "discord",
   "phone",
 );
 const acquisitionSource = Joi.string().valid(
@@ -19,6 +21,8 @@ const acquisitionSource = Joi.string().valid(
   "email",
   "whatsapp",
   "telegram",
+  "slack",
+  "discord",
   "phone",
   "qr",
   "manual",

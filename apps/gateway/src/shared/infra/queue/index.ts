@@ -1,6 +1,7 @@
 import { Queue } from "bullmq";
 import Redis from "ioredis";
 import config from "@shared/infra/config";
+import { DEFAULT_QUEUE_JOB_OPTIONS, QUEUE_NAMES } from "./queue.constants";
 
 export interface AIJobData {
   organizationId: string;
@@ -18,7 +19,7 @@ export interface AIJobData {
     phone?: boolean;
   };
   knowledgeSuggestions?: string[];
-  channel?: "widget" | "email" | "whatsapp" | "telegram" | "threads";
+  channel?: "widget" | "email" | "whatsapp" | "telegram" | "slack" | "discord" | "threads";
   aiEnabled?: boolean;
   subscriptionExpired?: boolean;
 }
@@ -67,25 +68,19 @@ const connection = new Redis({
   maxRetriesPerRequest: null, // Required by BullMQ
 });
 
-const defaultJobOptions = {
-  attempts: 1,
-  removeOnComplete: 100,
-  removeOnFail: 50,
-};
-
-export const aiQueue = new Queue<AIJobData, void, string>("ai-processing", {
+export const aiQueue = new Queue<AIJobData, void, string>(QUEUE_NAMES.AI_PROCESSING, {
   connection: connection as any,
-  defaultJobOptions,
+  defaultJobOptions: DEFAULT_QUEUE_JOB_OPTIONS,
 });
 
 export const ingestionQueue = new Queue<IngestionJobData, void, string>(
-  "document-ingestion",
-  { connection: connection as any, defaultJobOptions },
+  QUEUE_NAMES.DOCUMENT_INGESTION,
+  { connection: connection as any, defaultJobOptions: DEFAULT_QUEUE_JOB_OPTIONS },
 );
 
 export const analyticsQueue = new Queue<AnalyticsJobData, void, string>(
-  "platform-analytics",
-  { connection: connection as any, defaultJobOptions },
+  QUEUE_NAMES.PLATFORM_ANALYTICS,
+  { connection: connection as any, defaultJobOptions: DEFAULT_QUEUE_JOB_OPTIONS },
 );
 
 export interface AnalyzerJobData {
@@ -94,8 +89,8 @@ export interface AnalyzerJobData {
 }
 
 export const analyzerQueue = new Queue<AnalyzerJobData, void, string>(
-  "conversation-analyzer",
-  { connection: connection as any, defaultJobOptions },
+  QUEUE_NAMES.CONVERSATION_ANALYZER,
+  { connection: connection as any, defaultJobOptions: DEFAULT_QUEUE_JOB_OPTIONS },
 );
 
 export interface AssistJobData {
@@ -113,6 +108,6 @@ export interface AssistJobData {
 }
 
 export const assistQueue = new Queue<AssistJobData, void, string>(
-  "assist-processing",
-  { connection: connection as any, defaultJobOptions },
+  QUEUE_NAMES.ASSIST_PROCESSING,
+  { connection: connection as any, defaultJobOptions: DEFAULT_QUEUE_JOB_OPTIONS },
 );

@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from "express";
+import config from "@shared/infra/config";
 import { sendError } from "@shared/core/response";
 
 /**
@@ -8,8 +9,8 @@ import { sendError } from "@shared/core/response";
  * Set AI_TOOL_SECRET in both apps/gateway and apps/agent .env to the same value.
  */
 export const validateAiSecret = (req: Request, res: Response, next: NextFunction): void => {
-  const secret = process.env.AI_TOOL_SECRET;
-  const isDev = (process.env.NODE_ENV || "development") === "development";
+  const secret = config.security?.aiToolSecret;
+  const isDev = (config.app?.env || "development") === "development";
 
   if (!secret) {
     if (isDev) {

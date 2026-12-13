@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import mongoose, { Types } from "mongoose";
 import { AppError } from "@shared/core/errors";
+import { USER_MESSAGE_CHANNELS } from "@shared/constants";
 import { Conversation, CustomAction, CustomActionApproval, IntegrationAuditEvent, Message, ICustomAction } from "@shared/models";
 import { CustomActionIntegration } from "@shared/models/CustomActionIntegration";
 import { parseActionSpec } from "./custom-actions.import";
@@ -183,7 +184,7 @@ export class CustomActionsService {
       const message = messageId && await Message.findOne({
         _id: messageId, organizationId, conversationId, type: "text",
         createdAt: { $gt: approval.createdAt },
-        "metadata.source": { $in: ["widget", "email_channel", "whatsapp_channel", "telegram_channel"] },
+        "metadata.source": { $in: [...USER_MESSAGE_CHANNELS] },
       }).select("content").lean();
       if (!message || message.content.trim().toLowerCase() !== command) {
         return { status: "approval_required", executed: false, message: `Ask the visitor to reply exactly: ${command}` };

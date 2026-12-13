@@ -19,3 +19,11 @@ export interface CreateTelegramChannelInput {
   botToken: string;
 }
 
+export interface StartSlackOAuthInput {
+  name?: string;
+}
+
+export interface StartDiscordOAuthInput {
+  name?: string;
+}
+

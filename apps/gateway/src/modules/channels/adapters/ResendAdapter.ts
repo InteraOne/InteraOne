@@ -8,14 +8,14 @@ import {
   SendEmailResult,
 } from "../core/IEmailProviderAdapter";
 import logger from "@shared/core/logger";
-
-const RESEND_API_URL = "https://api.resend.com";
+import config from "@shared/infra/config";
+import { RESEND_API_URL } from "../channels.constants";
 
 export class ResendAdapter implements IEmailProviderAdapter {
   private apiKey: string;
 
   constructor() {
-    this.apiKey = process.env.RESEND_API_KEY || "";
+    this.apiKey = config.email.resendApiKey;
     if (!this.apiKey) {
       logger.warn("[ResendAdapter] RESEND_API_KEY is not defined. Calls will fail.");
     }

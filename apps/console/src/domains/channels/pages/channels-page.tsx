@@ -20,7 +20,9 @@ import {
   Settings2,
 } from "lucide-react";
 import {
+  DiscordIcon,
   EmailIcon,
+  SlackIcon,
   TelegramIcon,
   WhatsAppIcon,
 } from "@/shared/ui/channel-icon";
@@ -32,6 +34,8 @@ import {
   useDeleteChannel,
   useWhatsAppChannel,
   useTelegramChannel,
+  useSlackChannel,
+  useDiscordChannel,
   useUpdateEmailChannelAddresses,
 } from "../hooks/use-channels";
 import type { Channel, DnsRecord } from "../types/types";
@@ -499,6 +503,8 @@ export function ChannelsPage() {
     useWhatsAppChannel();
   const { data: telegramChannel, isLoading: telegramLoading } =
     useTelegramChannel();
+  const { data: slackChannel, isLoading: slackLoading } = useSlackChannel();
+  const { data: discordChannel, isLoading: discordLoading } = useDiscordChannel();
   const verifyMutation = useVerifyChannel();
   const deleteMutation = useDeleteChannel();
 
@@ -511,9 +517,15 @@ export function ChannelsPage() {
 
   const [showTelegramInfo, setShowTelegramInfo] = useState(false);
   const [deleteTgConfirm, setDeleteTgConfirm] = useState(false);
+
+  const [showSlackInfo, setShowSlackInfo] = useState(false);
+  const [deleteSlackConfirm, setDeleteSlackConfirm] = useState(false);
+
+  const [showDiscordInfo, setShowDiscordInfo] = useState(false);
+  const [deleteDiscordConfirm, setDeleteDiscordConfirm] = useState(false);
   const [query, setQuery] = useState("");
   const [activeChannel, setActiveChannel] = useState<
-    "email" | "whatsapp" | "telegram" | null
+    "email" | "whatsapp" | "telegram" | "slack" | "discord" | null
   >(null);
 
   const handleVerify = () => {
@@ -554,6 +566,44 @@ export function ChannelsPage() {
     });
   };
 
+  const handleVerifySlack = () => {
+    if (!slackChannel) return;
+    verifyMutation.mutate(slackChannel._id);
+  };
+
+  const handleDeleteSlack = () => {
+    if (!slackChannel) return;
+    if (!deleteSlackConfirm) {
+      setDeleteSlackConfirm(true);
+      return;
+    }
+    deleteMutation.mutate(slackChannel._id, {
+      onSuccess: () => {
+        setDeleteSlackConfirm(false);
+        setActiveChannel(null);
+      },
+    });
+  };
+
+  const handleVerifyDiscord = () => {
+    if (!discordChannel) return;
+    verifyMutation.mutate(discordChannel._id);
+  };
+
+  const handleDeleteDiscord = () => {
+    if (!discordChannel) return;
+    if (!deleteDiscordConfirm) {
+      setDeleteDiscordConfirm(true);
+      return;
+    }
+    deleteMutation.mutate(discordChannel._id, {
+      onSuccess: () => {
+        setDeleteDiscordConfirm(false);
+        setActiveChannel(null);
+      },
+    });
+  };
+
   const apiBase =
     import.meta.env.VITE_API_URL || "http://localhost:3002/api/v1";
   const hostBase = apiBase.replace(/\/api\/v1\/?$/, "");
@@ -561,6 +611,8 @@ export function ChannelsPage() {
     emailChannel,
     whatsappChannel,
     telegramChannel,
+    slackChannel,
+    discordChannel,
   ].filter(Boolean).length;
   const emailVerificationStatus =
     emailChannel?.config.email?.verificationStatus ?? "pending";
@@ -599,6 +651,30 @@ export function ChannelsPage() {
       connected: Boolean(telegramChannel),
       loading: telegramLoading,
       connectPath: "/dashboard/channels/telegram",
+    },
+    {
+      id: "slack" as const,
+      name: "Slack",
+      brand: "Slack OAuth & Events",
+      description:
+        "Route Slack DMs, bot @mentions, and threaded replies into your inbox.",
+      benefit: "Support right inside Slack",
+      icon: SlackIcon,
+      connected: Boolean(slackChannel),
+      loading: slackLoading,
+      connectPath: "/dashboard/channels/slack",
+    },
+    {
+      id: "discord" as const,
+      name: "Discord",
+      brand: "Discord OAuth2 & Gateway",
+      description:
+        "Handle Discord DMs, server messages, and bot @mentions from one inbox.",
+      benefit: "Support your Discord community",
+      icon: DiscordIcon,
+      connected: Boolean(discordChannel),
+      loading: discordLoading,
+      connectPath: "/dashboard/channels/discord",
     },
   ];
   const shownChannels = channelCatalog.filter((channel) =>
@@ -1201,6 +1277,362 @@ export function ChannelsPage() {
                 </p>
               </div>
               <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-sky-600 dark:text-sky-400">
+                Connect{" "}
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              </span>
+            </button>
+          )}
+        </section>
+      )}
+
+      {/* Slack Channel */}
+      {activeChannel === "slack" && (
+        <section
+          className="space-y-3"
+          data-tour-id="page-channels-slack-manage"
+        >
+          <div className="px-1">
+            <h2 className="text-base font-semibold text-foreground">
+              Slack
+            </h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Route Slack DMs, bot @mentions, and threaded replies into your inbox.
+            </p>
+          </div>
+
+          {slackLoading ? (
+            <div className="rounded-2xl border border-border bg-card p-6 animate-pulse h-32" />
+          ) : slackChannel ? (
+            <div className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6">
+              <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                <div className="flex min-w-0 items-center gap-4">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-background">
+                    <SlackIcon className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="font-semibold text-foreground">
+                        {slackChannel.name}
+                      </p>
+                      <VerificationBadge
+                        status={
+                          slackChannel.config.slack?.verificationStatus ??
+                          "verified"
+                        }
+                      />
+                    </div>
+                    <p className="text-sm text-muted-foreground mt-0.5">
+                      {slackChannel.config.slack?.teamName || "Slack Workspace"}
+                      {slackChannel.config.slack?.teamId
+                        ? ` (${slackChannel.config.slack.teamId})`
+                        : ""}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={handleVerifySlack}
+                    disabled={verifyMutation.isPending}
+                    className="gap-1.5 cursor-pointer"
+                    id="btn-verify-slack"
+                  >
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${verifyMutation.isPending ? "animate-spin" : ""}`}
+                    />
+                    Verify Connection
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setShowSlackInfo((p) => !p)}
+                    className="gap-1.5 cursor-pointer"
+                    id="btn-toggle-slack-info"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    Connection Info
+                  </Button>
+                  {deleteSlackConfirm ? (
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      onClick={handleDeleteSlack}
+                      disabled={deleteMutation.isPending}
+                      className="cursor-pointer"
+                      id="btn-confirm-delete-slack"
+                    >
+                      {deleteMutation.isPending
+                        ? "Disconnecting…"
+                        : "Confirm Disconnect"}
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={handleDeleteSlack}
+                      className="text-destructive hover:text-destructive hover:bg-destructive/10 cursor-pointer"
+                      id="btn-delete-slack"
+                      title="Disconnect Slack workspace"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              {showSlackInfo && (
+                <div className="mt-4 p-4 rounded-xl border border-border bg-muted/30 space-y-3 text-xs">
+                  <p className="font-semibold text-sm">
+                    Slack Workspace Details
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <span className="text-muted-foreground font-medium block">
+                        Workspace Name
+                      </span>
+                      <span className="font-mono text-foreground/80 break-all">
+                        {slackChannel.config.slack?.teamName}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground font-medium block">
+                        Team ID / Bot User ID
+                      </span>
+                      <span className="font-mono text-foreground/80 break-all">
+                        {slackChannel.config.slack?.teamId} /{" "}
+                        {slackChannel.config.slack?.botUserId}
+                      </span>
+                    </div>
+                  </div>
+                  {slackChannel.config.slack?.scopes?.length ? (
+                    <div>
+                      <span className="text-muted-foreground font-medium block mb-1">
+                        Authorized Scopes
+                      </span>
+                      <span className="font-mono text-foreground/75 break-all">
+                        {slackChannel.config.slack.scopes.join(", ")}
+                      </span>
+                    </div>
+                  ) : null}
+                  <div className="pt-2 border-t border-border space-y-2">
+                    <span className="text-muted-foreground font-medium block">
+                      Events API Request URL
+                    </span>
+                    <div className="flex items-center gap-2 p-2 rounded-none bg-muted/65 font-mono">
+                      <span className="flex-1 truncate text-foreground/75">
+                        {`${hostBase}/api/v1/channels/slack/events`}
+                      </span>
+                      <CopyButton
+                        text={`${hostBase}/api/v1/channels/slack/events`}
+                      />
+                    </div>
+                    <span className="text-muted-foreground block">
+                      Configured in your Slack App under Event Subscriptions.
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => navigate("/dashboard/channels/slack")}
+              className="group flex w-full cursor-pointer items-center gap-4 rounded-xl border border-border bg-card p-5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-md sm:p-6"
+              id="btn-add-slack-channel"
+            >
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-background">
+                <SlackIcon className="h-6 w-6" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-foreground">
+                  Connect Slack
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Authorize your Slack workspace via OAuth v2.
+                </p>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-primary-emphasis">
+                Connect{" "}
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              </span>
+            </button>
+          )}
+        </section>
+      )}
+
+      {/* Discord Channel */}
+      {activeChannel === "discord" && (
+        <section
+          className="space-y-3"
+          data-tour-id="page-channels-discord-manage"
+        >
+          <div className="px-1">
+            <h2 className="text-base font-semibold text-foreground">
+              Discord
+            </h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Handle Discord DMs, server messages, and bot @mentions from one inbox.
+            </p>
+          </div>
+
+          {discordLoading ? (
+            <div className="rounded-2xl border border-border bg-card p-6 animate-pulse h-32" />
+          ) : discordChannel ? (
+            <div className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6">
+              <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                <div className="flex min-w-0 items-center gap-4">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-background">
+                    <DiscordIcon className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="font-semibold text-foreground">
+                        {discordChannel.name}
+                      </p>
+                      <VerificationBadge
+                        status={
+                          discordChannel.config.discord?.verificationStatus ??
+                          "verified"
+                        }
+                      />
+                    </div>
+                    <p className="text-sm text-muted-foreground mt-0.5">
+                      {discordChannel.config.discord?.guildName || "Discord Server"}
+                      {discordChannel.config.discord?.guildId
+                        ? ` (${discordChannel.config.discord.guildId})`
+                        : ""}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={handleVerifyDiscord}
+                    disabled={verifyMutation.isPending}
+                    className="gap-1.5 cursor-pointer"
+                    id="btn-verify-discord"
+                  >
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${verifyMutation.isPending ? "animate-spin" : ""}`}
+                    />
+                    Verify Connection
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setShowDiscordInfo((p) => !p)}
+                    className="gap-1.5 cursor-pointer"
+                    id="btn-toggle-discord-info"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    Connection Info
+                  </Button>
+                  {deleteDiscordConfirm ? (
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      onClick={handleDeleteDiscord}
+                      disabled={deleteMutation.isPending}
+                      className="cursor-pointer"
+                      id="btn-confirm-delete-discord"
+                    >
+                      {deleteMutation.isPending
+                        ? "Disconnecting…"
+                        : "Confirm Disconnect"}
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={handleDeleteDiscord}
+                      className="text-destructive hover:text-destructive hover:bg-destructive/10 cursor-pointer"
+                      id="btn-delete-discord"
+                      title="Disconnect Discord server"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              {showDiscordInfo && (
+                <div className="mt-4 p-4 rounded-xl border border-border bg-muted/30 space-y-3 text-xs">
+                  <p className="font-semibold text-sm">
+                    Discord Server Details
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <span className="text-muted-foreground font-medium block">
+                        Server Name
+                      </span>
+                      <span className="font-mono text-foreground/80 break-all">
+                        {discordChannel.config.discord?.guildName}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground font-medium block">
+                        Guild ID / Bot User
+                      </span>
+                      <span className="font-mono text-foreground/80 break-all">
+                        {discordChannel.config.discord?.guildId} /{" "}
+                        {discordChannel.config.discord?.botUsername
+                          ? `@${discordChannel.config.discord.botUsername}`
+                          : discordChannel.config.discord?.botUserId}
+                      </span>
+                    </div>
+                  </div>
+                  {discordChannel.config.discord?.scopes?.length ? (
+                    <div>
+                      <span className="text-muted-foreground font-medium block mb-1">
+                        Authorized Scopes
+                      </span>
+                      <span className="font-mono text-foreground/75 break-all">
+                        {discordChannel.config.discord.scopes.join(", ")}
+                      </span>
+                    </div>
+                  ) : null}
+                  <div className="pt-2 border-t border-border space-y-2">
+                    <span className="text-muted-foreground font-medium block">
+                      OAuth2 Redirect URI
+                    </span>
+                    <div className="flex items-center gap-2 p-2 rounded-none bg-muted/65 font-mono">
+                      <span className="flex-1 truncate text-foreground/75">
+                        {`${hostBase}/api/v1/channels/discord/oauth/callback`}
+                      </span>
+                      <CopyButton
+                        text={`${hostBase}/api/v1/channels/discord/oauth/callback`}
+                      />
+                    </div>
+                    <span className="text-muted-foreground block">
+                      Incoming messages are received in real time via Discord Gateway.
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => navigate("/dashboard/channels/discord")}
+              className="group flex w-full cursor-pointer items-center gap-4 rounded-xl border border-border bg-card p-5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-md sm:p-6"
+              id="btn-add-discord-channel"
+            >
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-background">
+                <DiscordIcon className="h-6 w-6" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-foreground">
+                  Connect Discord
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Authorize your Discord server via OAuth2.
+                </p>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-primary-emphasis">
                 Connect{" "}
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </span>

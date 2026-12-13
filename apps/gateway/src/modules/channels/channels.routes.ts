@@ -83,6 +83,65 @@ channelsRouter.post(
   ChannelsController.handleTelegramInbound,
 );
 
+// ── Public: Slack Events API webhook & OAuth callback ─────────────────────────
+
+/**
+ * @openapi
+ * /channels/slack/events:
+ *   post:
+ *     summary: Handle inbound Slack Events API webhooks
+ *     tags:
+ *       - Channels
+ *     responses:
+ *       200:
+ *         description: Slack event acknowledged
+ *       401:
+ *         description: Invalid Slack signature
+ */
+channelsRouter.post(
+  "/slack/events",
+  express.json({
+    verify: (req: any, _res, buf) => {
+      req.rawBody = buf.toString("utf8");
+    },
+  }),
+  ChannelsController.handleSlackEvents,
+);
+
+/**
+ * @openapi
+ * /channels/slack/oauth/callback:
+ *   get:
+ *     summary: Handle Slack OAuth v2 callback redirect
+ *     tags:
+ *       - Channels
+ *     responses:
+ *       302:
+ *         description: Redirects back to console Slack setup page
+ */
+channelsRouter.get(
+  "/slack/oauth/callback",
+  ChannelsController.handleSlackOAuthCallback,
+);
+
+// ── Public: Discord OAuth2 callback ───────────────────────────────────────────
+
+/**
+ * @openapi
+ * /channels/discord/oauth/callback:
+ *   get:
+ *     summary: Handle Discord OAuth2 callback redirect
+ *     tags:
+ *       - Channels
+ *     responses:
+ *       302:
+ *         description: Redirects back to console Discord setup page
+ */
+channelsRouter.get(
+  "/discord/oauth/callback",
+  ChannelsController.handleDiscordOAuthCallback,
+);
+
 // ── All other routes require authenticated user ───────────────────────────────
 channelsRouter.use(authenticate, resolveOrganization);
 
@@ -274,6 +333,86 @@ channelsRouter.post(
   requireRole("admin"),
   validateRequest(channelsSchema.createTelegramChannel),
   ChannelsController.createTelegramChannel,
+);
+
+/**
+ * @openapi
+ * /channels/slack:
+ *   get:
+ *     summary: Get organization's Slack channel details
+ *     tags:
+ *       - Channels
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Slack channel config details retrieved
+ *       404:
+ *         description: No active Slack channel configured
+ */
+channelsRouter.get(
+  "/slack",
+  ChannelsController.getSlackChannel,
+);
+
+/**
+ * @openapi
+ * /channels/slack/oauth/start:
+ *   post:
+ *     summary: Start Slack OAuth v2 installation flow
+ *     tags:
+ *       - Channels
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Returns Slack OAuth authorization URL
+ */
+channelsRouter.post(
+  "/slack/oauth/start",
+  requireRole("admin"),
+  validateRequest(channelsSchema.startSlackOAuth),
+  ChannelsController.startSlackOAuth,
+);
+
+/**
+ * @openapi
+ * /channels/discord:
+ *   get:
+ *     summary: Get organization's Discord channel details
+ *     tags:
+ *       - Channels
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Discord channel config details retrieved
+ *       404:
+ *         description: No active Discord channel configured
+ */
+channelsRouter.get(
+  "/discord",
+  ChannelsController.getDiscordChannel,
+);
+
+/**
+ * @openapi
+ * /channels/discord/oauth/start:
+ *   post:
+ *     summary: Start Discord OAuth2 bot installation flow
+ *     tags:
+ *       - Channels
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Returns Discord OAuth2 authorization URL
+ */
+channelsRouter.post(
+  "/discord/oauth/start",
+  requireRole("admin"),
+  validateRequest(channelsSchema.startDiscordOAuth),
+  ChannelsController.startDiscordOAuth,
 );
 
 /**

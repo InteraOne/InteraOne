@@ -10,6 +10,8 @@ import type {
   CreateEmailChannelPayload,
   CreateTelegramChannelPayload,
   CreateWhatsAppChannelPayload,
+  StartDiscordOAuthPayload,
+  StartSlackOAuthPayload,
 } from "../api/channels.api";
 import type { Channel, ChannelListResponse } from "../types/types";
 
@@ -97,6 +99,10 @@ export const useWhatsAppChannel = () => useChannelByType("whatsapp");
 
 export const useTelegramChannel = () => useChannelByType("telegram");
 
+export const useSlackChannel = () => useChannelByType("slack");
+
+export const useDiscordChannel = () => useChannelByType("discord");
+
 export const useCreateEmailChannel = () => {
   const queryClient = useQueryClient();
   const scope = getChannelScope();
@@ -145,6 +151,20 @@ export const useCreateTelegramChannel = () => {
   });
 };
 
+export const useStartSlackOAuth = () => {
+  return useMutation({
+    mutationFn: (payload: StartSlackOAuthPayload = {}) =>
+      channelsApi.startSlackOAuth(payload),
+  });
+};
+
+export const useStartDiscordOAuth = () => {
+  return useMutation({
+    mutationFn: (payload: StartDiscordOAuthPayload = {}) =>
+      channelsApi.startDiscordOAuth(payload),
+  });
+};
+
 export const useVerifyChannel = () => {
   const queryClient = useQueryClient();
   const scope = getChannelScope();
@@ -161,19 +181,45 @@ export const useVerifyChannel = () => {
             data: {
               ...current.data,
               channels: current.data.channels.map((channel) => {
-                if (channel._id !== channelId || !channel.config.email)
-                  return channel;
-                return {
-                  ...channel,
-                  config: {
-                    ...channel.config,
-                    email: {
-                      ...channel.config.email,
-                      verificationStatus: response.data.status,
-                      dnsRecords: response.data.dnsRecords,
+                if (channel._id !== channelId) return channel;
+                if (channel.config.email) {
+                  return {
+                    ...channel,
+                    config: {
+                      ...channel.config,
+                      email: {
+                        ...channel.config.email,
+                        verificationStatus: response.data.status,
+                        dnsRecords: response.data.dnsRecords,
+                      },
                     },
-                  },
-                };
+                  };
+                }
+                if (channel.config.slack) {
+                  return {
+                    ...channel,
+                    config: {
+                      ...channel.config,
+                      slack: {
+                        ...channel.config.slack,
+                        verificationStatus: response.data.status,
+                      },
+                    },
+                  };
+                }
+                if (channel.config.discord) {
+                  return {
+                    ...channel,
+                    config: {
+                      ...channel.config,
+                      discord: {
+                        ...channel.config.discord,
+                        verificationStatus: response.data.status,
+                      },
+                    },
+                  };
+                }
+                return channel;
               }),
             },
           };

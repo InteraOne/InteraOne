@@ -1,4 +1,27 @@
 import dotenv from "dotenv";
+import {
+  DEFAULT_APP_ENV,
+  DEFAULT_APP_PORT,
+  DEFAULT_AWS_REGION,
+  DEFAULT_CLIENT_URL,
+  DEFAULT_COMPOSIO_AGENT_CHANNELS,
+  DEFAULT_COMPOSIO_APPROVAL_TTL_MS,
+  DEFAULT_COMPOSIO_MAX_SESSION_EXECUTIONS,
+  DEFAULT_COMPOSIO_SESSION_TTL_MS,
+  DEFAULT_COMPOSIO_TIMEOUT_MS,
+  DEFAULT_DISCORD_GATEWAY_INTENTS,
+  DEFAULT_DISCORD_OAUTH_SCOPES,
+  DEFAULT_DISCORD_PERMISSIONS,
+  DEFAULT_MAILHOG_HOST,
+  DEFAULT_MAILHOG_PORT,
+  DEFAULT_PUBLIC_API_URL,
+  DEFAULT_RATE_LIMIT_MAX_REQUESTS,
+  DEFAULT_RATE_LIMIT_WINDOW_MS,
+  DEFAULT_REDIS_PORT,
+  DEFAULT_SERVICE_NAME,
+  DEFAULT_SILO_PORT,
+  DEFAULT_SLACK_BOT_SCOPES,
+} from "./config.constants";
 
 dotenv.config();
 
@@ -6,6 +29,7 @@ interface Config {
   app: {
     port: number;
     env: string;
+    serviceName: string;
     clientUrl: string;
     mode: "cloud" | "self-host";
     apiUrl: string;
@@ -13,6 +37,12 @@ interface Config {
     threads: {
       tlsMode: "on-demand" | "external" | "disabled";
     };
+  };
+  logging: {
+    level: string;
+  };
+  security: {
+    readonly aiToolSecret?: string;
   };
   database: {
     mongoUri: string;
@@ -34,6 +64,11 @@ interface Config {
     from: {
       name: string;
       email: string;
+    };
+    resendApiKey: string;
+    mailhog: {
+      host: string;
+      port: number;
     };
   };
   rateLimit: {
@@ -65,9 +100,31 @@ interface Config {
     redirectUrl?: string;
     environment: string;
     timeoutMs: number;
+    sessionTtlMs: number;
+    approvalTtlMs: number;
+    maxSessionExecutions: number;
+    agentChannels: string[];
   };
   customActions: {
     encryptionKey?: string;
+  };
+  slack: {
+    clientId?: string;
+    clientSecret?: string;
+    signingSecret?: string;
+    redirectUri?: string;
+    scopes: string[];
+    tokenEncryptionKey?: string;
+  };
+  discord: {
+    clientId?: string;
+    clientSecret?: string;
+    botToken?: string;
+    redirectUri?: string;
+    permissions: string;
+    scopes: string[];
+    gatewayIntents: number;
+    tokenEncryptionKey?: string;
   };
 }
 
@@ -92,7 +149,7 @@ function parseRedisConfig(): Config["redis"] {
     return {
       redisUri,
       host: url.hostname,
-      port: url.port ? parseInt(url.port, 10) : 6379,
+      port: url.port ? parseInt(url.port, 10) : DEFAULT_REDIS_PORT,
       password: url.password || undefined,
     };
   }
@@ -100,7 +157,7 @@ function parseRedisConfig(): Config["redis"] {
   return {
     redisUri,
     host: process.env.REDIS_HOST!,
-    port: parseInt(process.env.REDIS_PORT || "6379", 10),
+    port: parseInt(process.env.REDIS_PORT || String(DEFAULT_REDIS_PORT), 10),
     password: process.env.REDIS_PASSWORD,
   };
 }
@@ -132,7 +189,7 @@ function parseSiloConfig(): Config["silo"] {
     silo_uri: siloUri || "",
     silo_public_url: siloPublicUrl,
     endpoint: process.env.SILO_ENDPOINT!,
-    port: parseInt(process.env.SILO_PORT || "9000", 10),
+    port: parseInt(process.env.SILO_PORT || String(DEFAULT_SILO_PORT), 10),
     useSSL: process.env.SILO_USE_SSL === "true",
     accessKey: process.env.SILO_ACCESS_KEY,
     secretKey: process.env.SILO_SECRET_KEY,
@@ -140,24 +197,27 @@ function parseSiloConfig(): Config["silo"] {
   };
 }
 
+const env = process.env.NODE_ENV || DEFAULT_APP_ENV;
+
 const config: Config = {
   app: {
-    port: 3002,
-    env: process.env.NODE_ENV || "development",
+    port: parseInt(process.env.PORT || String(DEFAULT_APP_PORT), 10),
+    env,
+    serviceName: process.env.SERVICE_NAME || DEFAULT_SERVICE_NAME,
     clientUrl:
       process.env.CLIENT_URL ||
-      (process.env.NODE_ENV === "production"
+      (env === "production"
         ? (() => {
-            throw new Error(
-              "CLIENT_URL environment variable is required in production",
-            );
-          })()
-        : "http://localhost:5173"),
+          throw new Error(
+            "CLIENT_URL environment variable is required in production",
+          );
+        })()
+        : DEFAULT_CLIENT_URL),
     mode:
-      (process.env.INTERAONE_MODE || "self-host") === "cloud"
+      (process.env.INTERAONE_MODE || "self-host").toLowerCase() === "cloud"
         ? "cloud"
         : "self-host",
-    apiUrl: process.env.PUBLIC_API_URL || "http://localhost:3002",
+    apiUrl: process.env.PUBLIC_API_URL || DEFAULT_PUBLIC_API_URL,
     allowedDomains: (
       process.env.ALLOWED_DOMAINS ||
       process.env.ALLOWED_DOMAIN ||
@@ -169,9 +229,17 @@ const config: Config = {
     threads: {
       tlsMode:
         process.env.THREADS_TLS_MODE === "on-demand" ||
-        process.env.THREADS_TLS_MODE === "external"
+          process.env.THREADS_TLS_MODE === "external"
           ? process.env.THREADS_TLS_MODE
           : "disabled",
+    },
+  },
+  logging: {
+    level: process.env.LOG_LEVEL || (env === "production" ? "info" : "debug"),
+  },
+  security: {
+    get aiToolSecret() {
+      return process.env.AI_TOOL_SECRET;
     },
   },
   database: {
@@ -190,17 +258,32 @@ const config: Config = {
       name: process.env.EMAIL_FROM_NAME!,
       email: process.env.EMAIL_FROM_EMAIL!,
     },
+    resendApiKey: process.env.RESEND_API_KEY || "",
+    mailhog: {
+      host: process.env.MAILHOG_HOST || DEFAULT_MAILHOG_HOST,
+      port: parseInt(
+        process.env.MAILHOG_PORT || String(DEFAULT_MAILHOG_PORT),
+        10,
+      ),
+    },
   },
   rateLimit: {
-    windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS || "900000", 10),
-    maxRequests: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS || "10000", 10),
+    windowMs: parseInt(
+      process.env.RATE_LIMIT_WINDOW_MS || String(DEFAULT_RATE_LIMIT_WINDOW_MS),
+      10,
+    ),
+    maxRequests: parseInt(
+      process.env.RATE_LIMIT_MAX_REQUESTS ||
+        String(DEFAULT_RATE_LIMIT_MAX_REQUESTS),
+      10,
+    ),
   },
   cors: {
     allowedOrigins: ["*"],
   },
   silo: parseSiloConfig(),
   aws: {
-    region: process.env.AWS_REGION || "us-east-1",
+    region: process.env.AWS_REGION || DEFAULT_AWS_REGION,
     accessKeyId: process.env.AWS_ACCESS_KEY_ID,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
   },
@@ -208,13 +291,73 @@ const config: Config = {
     enabled: process.env.COMPOSIO_ENABLED === "true",
     apiKey: process.env.COMPOSIO_API_KEY,
     redirectUrl: process.env.COMPOSIO_REDIRECT_URL,
-    environment: process.env.COMPOSIO_ENVIRONMENT || process.env.NODE_ENV || "development",
-    timeoutMs: parseInt(process.env.COMPOSIO_TIMEOUT_MS || "15000", 10),
+    environment: process.env.COMPOSIO_ENVIRONMENT || env,
+    timeoutMs: parseInt(
+      process.env.COMPOSIO_TIMEOUT_MS || String(DEFAULT_COMPOSIO_TIMEOUT_MS),
+      10,
+    ),
+    sessionTtlMs: Math.max(
+      60_000,
+      Number(
+        process.env.COMPOSIO_SESSION_TTL_MS || DEFAULT_COMPOSIO_SESSION_TTL_MS,
+      ),
+    ),
+    approvalTtlMs: Math.max(
+      60_000,
+      Number(
+        process.env.COMPOSIO_APPROVAL_TTL_MS || DEFAULT_COMPOSIO_APPROVAL_TTL_MS,
+      ),
+    ),
+    maxSessionExecutions: Math.max(
+      1,
+      Number(
+        process.env.COMPOSIO_MAX_SESSION_EXECUTIONS ||
+          DEFAULT_COMPOSIO_MAX_SESSION_EXECUTIONS,
+      ),
+    ),
+    agentChannels: (
+      process.env.COMPOSIO_AGENT_CHANNELS || DEFAULT_COMPOSIO_AGENT_CHANNELS
+    )
+      .split(",")
+      .map((value) => value.trim().toLowerCase())
+      .filter(Boolean),
   },
   customActions: {
     // Keep the existing key as a compatibility fallback while deployments
     // migrate to the integration-neutral setting.
     encryptionKey:
+      process.env.CUSTOM_ACTION_ENCRYPTION_KEY ||
+      process.env.LEAD_SOURCE_ENCRYPTION_KEY,
+  },
+  slack: {
+    clientId: process.env.SLACK_CLIENT_ID,
+    clientSecret: process.env.SLACK_CLIENT_SECRET,
+    signingSecret: process.env.SLACK_SIGNING_SECRET,
+    redirectUri: process.env.SLACK_REDIRECT_URI,
+    scopes: (process.env.SLACK_BOT_SCOPES || DEFAULT_SLACK_BOT_SCOPES)
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
+    tokenEncryptionKey:
+      process.env.SLACK_TOKEN_ENCRYPTION_KEY ||
+      process.env.CUSTOM_ACTION_ENCRYPTION_KEY ||
+      process.env.LEAD_SOURCE_ENCRYPTION_KEY,
+  },
+  discord: {
+    clientId: process.env.DISCORD_CLIENT_ID,
+    clientSecret: process.env.DISCORD_CLIENT_SECRET,
+    botToken: process.env.DISCORD_BOT_TOKEN,
+    redirectUri: process.env.DISCORD_REDIRECT_URI,
+    permissions: process.env.DISCORD_PERMISSIONS || DEFAULT_DISCORD_PERMISSIONS,
+    scopes: (process.env.DISCORD_OAUTH_SCOPES || DEFAULT_DISCORD_OAUTH_SCOPES)
+      .split(/[\s,]+/)
+      .map((s) => s.trim())
+      .filter(Boolean),
+    gatewayIntents: Number(
+      process.env.DISCORD_GATEWAY_INTENTS || DEFAULT_DISCORD_GATEWAY_INTENTS,
+    ),
+    tokenEncryptionKey:
+      process.env.DISCORD_TOKEN_ENCRYPTION_KEY ||
       process.env.CUSTOM_ACTION_ENCRYPTION_KEY ||
       process.env.LEAD_SOURCE_ENCRYPTION_KEY,
   },

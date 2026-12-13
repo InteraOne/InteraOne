@@ -56,3 +56,21 @@ export const encryptCustomActionCredential = (value: string) =>
   encryptWithKey(value, config.customActions?.encryptionKey || config.customActions?.encryptionKey);
 export const decryptCustomActionCredential = (value: string) =>
   decryptWithKey(value, config.customActions?.encryptionKey || config.customActions?.encryptionKey);
+
+export const encryptChannelCredential = (value: string) =>
+  encryptWithKey(
+    value,
+    config.slack?.tokenEncryptionKey ||
+      config.discord?.tokenEncryptionKey ||
+      config.customActions?.encryptionKey ||
+      config.jwt?.secret,
+  );
+
+export const decryptChannelCredential = (value: string) =>
+  decryptWithKey(
+    value,
+    config.slack?.tokenEncryptionKey ||
+      config.discord?.tokenEncryptionKey ||
+      config.customActions?.encryptionKey ||
+      config.jwt?.secret,
+  );

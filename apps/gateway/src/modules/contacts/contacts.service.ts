@@ -86,15 +86,15 @@ export class ContactsService {
         { sessionId: { $in: sessionIds } },
         ...(emails.length > 0
           ? [
-              { "metadata.customer.email": { $in: emails } },
-              { "metadata.senderEmail": { $in: emails } },
-            ]
+            { "metadata.customer.email": { $in: emails } },
+            { "metadata.senderEmail": { $in: emails } },
+          ]
           : []),
         ...(phones.length > 0
           ? [
-              { "metadata.customer.phone": { $in: phones } },
-              { "metadata.visitorPhone": { $in: phones } },
-            ]
+            { "metadata.customer.phone": { $in: phones } },
+            { "metadata.visitorPhone": { $in: phones } },
+          ]
           : []),
       ],
     })
@@ -216,11 +216,11 @@ export class ContactsService {
         (contact.metadata as any)?.leadSources,
       )
         ? ((contact.metadata as any).leadSources as Array<{
-            provider?: string;
-            formId?: string;
-            formName?: string;
-            receivedAt?: Date | string;
-          }>)
+          provider?: string;
+          formId?: string;
+          formName?: string;
+          receivedAt?: Date | string;
+        }>)
         : [];
       const integrationSources = Array.from(
         new Map(
@@ -277,11 +277,11 @@ export class ContactsService {
         account:
           contact.accountId && typeof contact.accountId === "object"
             ? {
-                id: String((contact.accountId as any)._id),
-                name: (contact.accountId as any).name,
-                website: (contact.accountId as any).website || "",
-                industry: (contact.accountId as any).industry || "",
-              }
+              id: String((contact.accountId as any)._id),
+              name: (contact.accountId as any).name,
+              website: (contact.accountId as any).website || "",
+              industry: (contact.accountId as any).industry || "",
+            }
             : null,
         tags: aggregatedTags,
         source: contact.source,
@@ -289,10 +289,10 @@ export class ContactsService {
         owner:
           contact.ownerId && typeof contact.ownerId === "object"
             ? {
-                id: String((contact.ownerId as any)._id),
-                name: (contact.ownerId as any).name || "Unknown member",
-                email: (contact.ownerId as any).email || "",
-              }
+              id: String((contact.ownerId as any)._id),
+              name: (contact.ownerId as any).name || "Unknown member",
+              email: (contact.ownerId as any).email || "",
+            }
             : null,
         acquisitionSource: contact.acquisitionSource || "unknown",
         integrationSources,
@@ -480,10 +480,10 @@ export class ContactsService {
 
     const account = data.accountId
       ? await Account.findOne({
-          _id: new Types.ObjectId(data.accountId),
-          organizationId: new Types.ObjectId(organizationId),
-          archivedAt: null,
-        })
+        _id: new Types.ObjectId(data.accountId),
+        organizationId: new Types.ObjectId(organizationId),
+        archivedAt: null,
+      })
       : null;
     if (data.accountId && !account) throw new Error("Company not found");
 
@@ -572,15 +572,17 @@ export class ContactsService {
       .slice(0, 20);
     const sentiment =
       input.sentiment &&
-      ["positive", "neutral", "negative"].includes(input.sentiment)
+        ["positive", "neutral", "negative"].includes(input.sentiment)
         ? input.sentiment
         : undefined;
     const note = (input.note || "").trim();
     const company = (input.company || "").trim();
     const conversationChannel = String(
       conversation.channel || conversation.metadata?.source || "unknown",
-    ).toLowerCase();
-    const supportedChannels = ["widget", "email", "whatsapp", "telegram"];
+    )
+      .toLowerCase()
+      .replace(/_channel$/, "");
+    const supportedChannels = ["widget", "email", "whatsapp", "telegram", "slack", "discord"];
     const acquisitionSource = supportedChannels.includes(conversationChannel)
       ? conversationChannel
       : "unknown";
@@ -753,12 +755,12 @@ export class ContactsService {
           ...(finalCompany ? { company: finalCompany } : {}),
           ...(sentiment || input.summary || normalizedTopics.length > 0
             ? {
-                insights: {
-                  summary: input.summary || "No insights yet.",
-                  sentiment: sentiment || "neutral",
-                  topics: normalizedTopics,
-                },
-              }
+              insights: {
+                summary: input.summary || "No insights yet.",
+                sentiment: sentiment || "neutral",
+                topics: normalizedTopics,
+              },
+            }
             : {}),
           source: "ai",
           lastActivityAt: new Date(),
@@ -775,13 +777,13 @@ export class ContactsService {
         },
         ...(systemNotes.length > 0
           ? {
-              $push: {
-                notes: {
-                  $each: systemNotes,
-                  $position: 0,
-                },
+            $push: {
+              notes: {
+                $each: systemNotes,
+                $position: 0,
               },
-            }
+            },
+          }
           : {}),
       },
       { upsert: true, returnDocument: "after", runValidators: true },

@@ -21,6 +21,8 @@ export const hasInteractionSourceData = (source?: DashboardSummary["source"]) =>
     (source?.email || 0) +
     (source?.whatsapp || 0) +
     (source?.telegram || 0) +
+    (source?.slack || 0) +
+    (source?.discord || 0) +
     (source?.web || 0),
   );
 

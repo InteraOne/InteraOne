@@ -113,7 +113,7 @@ export async function buildContext(
   companyName?: string,
   fallbackToAgent?: boolean,
   collectUserInfo?: CollectUserInfo,
-  channel?: "widget" | "email" | "whatsapp" | "telegram" | "threads",
+  channel?: "widget" | "email" | "whatsapp" | "telegram" | "slack" | "discord" | "threads",
 ): Promise<ContextResult> {
   let knownVisitorDetails: KnownVisitorDetails | undefined;
 

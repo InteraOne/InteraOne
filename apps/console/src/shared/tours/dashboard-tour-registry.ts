@@ -64,11 +64,13 @@ const pageTours: Record<string, DashboardTourStep[]> = {
     step("page-contacts-list", "Contacts table", "Review profiles, select rows, and use bulk actions from the contact list."),
   ],
   channels: [
-    step("sidebar-nav-channels", "Channels navigation", "Channels connect external sources like email, WhatsApp, and Telegram.", "right"),
+    step("sidebar-nav-channels", "Channels navigation", "Channels connect external sources like email, WhatsApp, Telegram, Slack, and Discord.", "right"),
     step("page-channels-heading", "Channels", "Set up and monitor the communication channels that feed your inbox."),
     step("page-channels-email", "Email channel", "Connect support email addresses and manage their inbound routing."),
     step("page-channels-whatsapp", "WhatsApp channel", "Connect WhatsApp through provider credentials and webhook settings."),
     step("page-channels-telegram", "Telegram channel", "Connect a Telegram bot so customer messages reach InteraOne."),
+    step("page-channels-slack", "Slack channel", "Connect a Slack workspace via OAuth to handle DMs, mentions, and threads."),
+    step("page-channels-discord", "Discord channel", "Connect a Discord server via OAuth2 to handle DMs, server messages, and mentions."),
   ],
   agents: [
     step("sidebar-nav-agents", "Agents navigation", "Agents are the support users assigned to live customer work.", "right"),

@@ -101,6 +101,14 @@ const sourceChartConfig = {
     label: "Telegram",
     color: "var(--chart-4)",
   },
+  slack: {
+    label: "Slack",
+    color: "var(--chart-5)",
+  },
+  discord: {
+    label: "Discord",
+    color: "var(--chart-1)",
+  },
   web: {
     label: "Dashboard",
     color: "var(--muted-foreground)",
@@ -114,6 +122,8 @@ const sourceLabels: Record<keyof DashboardSummary["source"], string> = {
   email: "Email",
   whatsapp: "WhatsApp",
   telegram: "Telegram",
+  slack: "Slack",
+  discord: "Discord",
   web: "Dashboard",
 };
 
@@ -124,6 +134,8 @@ const sourceColors: Record<keyof DashboardSummary["source"], string> = {
   email: "var(--chart-2)",
   whatsapp: "var(--chart-3)",
   telegram: "var(--chart-4)",
+  slack: "var(--chart-5)",
+  discord: "var(--chart-1)",
   web: "var(--muted-foreground)",
 };
 

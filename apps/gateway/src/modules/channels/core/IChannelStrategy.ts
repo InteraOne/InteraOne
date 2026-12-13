@@ -31,6 +31,10 @@ export interface SendMessageInput {
   references?: string;
   /** Optional from email address (email only) */
   from?: string;
+  /** Optional Slack thread timestamp for threaded replies */
+  threadTs?: string;
+  /** Optional Discord message ID to reference/reply to */
+  messageReferenceId?: string;
   channelConfig: IChannelConfig;
 }
 

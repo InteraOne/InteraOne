@@ -1,6 +1,10 @@
 import { Queue, ConnectionOptions } from "bullmq";
 import config from "@shared/infra/config";
 import {
+  EMAIL_QUEUE_JOB_OPTIONS,
+  QUEUE_NAMES,
+} from "@shared/infra/queue/queue.constants";
+import {
   isEmailEnabled,
   buildInviteEmail,
   buildWelcomeEmail,
@@ -22,7 +26,7 @@ import {
 } from "../utils/email";
 import { resolveFromEmail } from "../utils/email-sender";
 
-export const EMAIL_QUEUE = "platform-email";
+export const EMAIL_QUEUE = QUEUE_NAMES.PLATFORM_EMAIL;
 
 const connection: ConnectionOptions = {
   host: config.redis.host,
@@ -33,12 +37,7 @@ const connection: ConnectionOptions = {
 
 const emailQueue = new Queue<EmailOptions>(EMAIL_QUEUE, {
   connection,
-  defaultJobOptions: {
-    attempts: 3,
-    backoff: { type: "exponential", delay: 2000 },
-    removeOnComplete: 100,
-    removeOnFail: 50,
-  },
+  defaultJobOptions: EMAIL_QUEUE_JOB_OPTIONS,
 });
 
 async function enqueueEmail(

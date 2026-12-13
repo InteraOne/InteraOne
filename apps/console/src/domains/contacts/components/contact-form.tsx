@@ -715,6 +715,8 @@ export function ContactForm({
                       ["email", "Email"],
                       ["whatsapp", "WhatsApp"],
                       ["telegram", "Telegram"],
+                      ["slack", "Slack"],
+                      ["discord", "Discord"],
                       ["phone", "Phone"],
                     ] as const
                   ).map(([value, label]) => (
@@ -896,6 +898,8 @@ export function ContactForm({
                       "email",
                       "whatsapp",
                       "telegram",
+                      "slack",
+                      "discord",
                       "phone",
                       "qr",
                       "unknown",
@@ -925,7 +929,7 @@ export function ContactForm({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="not_set">Not set</SelectItem>
-                    {["widget", "email", "whatsapp", "telegram", "phone"].map(
+                    {["widget", "email", "whatsapp", "telegram", "slack", "discord", "phone"].map(
                       (value) => (
                         <SelectItem key={value} value={value}>
                           {value}

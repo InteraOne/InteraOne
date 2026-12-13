@@ -8,6 +8,7 @@ import {
   SendEmailResult,
 } from "../core/IEmailProviderAdapter";
 import logger from "@shared/core/logger";
+import config from "@shared/infra/config";
 import net from "net";
 
 function sendSmtpMail(
@@ -121,7 +122,7 @@ export class MailhogAdapter implements IEmailProviderAdapter {
 
   async sendEmail(params: SendEmailParams): Promise<SendEmailResult> {
     try {
-      await sendSmtpMail("localhost", 1025, {
+      await sendSmtpMail(config.email.mailhog.host, config.email.mailhog.port, {
         from: params.from,
         to: params.to,
         subject: params.subject,

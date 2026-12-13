@@ -1,6 +1,6 @@
 import mongoose, { Document, Schema, Types } from "mongoose";
 import { IOrganization } from "./Organization";
-import { DEFAULT_WIDGET_CONFIG } from "@shared/core/widget-default-config";
+import { DEFAULT_WIDGET_CONFIG } from "@shared/constants";
 
 export interface IWidget extends Document {
   createdAt: Date;

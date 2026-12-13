@@ -8,6 +8,7 @@ import config from "@shared/infra/config";
 import MessageValidator from "sns-validator";
 import logger from "@shared/core/logger";
 import twilio from "twilio";
+import { verifySlackSignature } from "./strategies/SlackChannelStrategy";
 
 const snsValidator = new MessageValidator();
 
@@ -31,6 +32,18 @@ const sanitizeChannel = (channel: any): any => {
   }
   if (obj.config?.telegram?.botToken) {
     obj.config.telegram.botToken = "********";
+  }
+  if (obj.config?.slack?.botToken) {
+    obj.config.slack.botToken = "********";
+  }
+  if (obj.config?.discord?.botToken) {
+    obj.config.discord.botToken = "********";
+  }
+  if (obj.config?.discord?.oauthAccessToken) {
+    obj.config.discord.oauthAccessToken = "********";
+  }
+  if (obj.config?.discord?.oauthRefreshToken) {
+    obj.config.discord.oauthRefreshToken = "********";
   }
   return obj;
 };
@@ -145,6 +158,129 @@ export class ChannelsController {
     sendResponse(res, 201, true, "Telegram channel connected and verified successfully.", {
       channel: sanitizeChannel(channel),
     });
+  });
+
+  /**
+   * GET /channels/slack
+   * Get the organization's Slack channel (single channel per org).
+   */
+  static getSlackChannel = asyncHandler(async (req: Request, res: Response) => {
+    const { activeOrganizationId } = (req as AuthenticatedRequest).user;
+    const channel = await ChannelService.getSlackChannel(activeOrganizationId);
+    if (!channel) {
+      return sendError(res, 404, "No Slack channel configured for this organization");
+    }
+    sendResponse(res, 200, true, "Slack channel fetched", { channel: sanitizeChannel(channel) });
+  });
+
+  /**
+   * POST /channels/slack/oauth/start
+   * Generate a Slack OAuth v2 authorization URL bound to the active organization.
+   */
+  static startSlackOAuth = asyncHandler(async (req: Request, res: Response) => {
+    const { activeOrganizationId, userId } = (req as AuthenticatedRequest).user;
+    const { name } = req.body || {};
+
+    const result = await ChannelService.createSlackOAuthUrl(
+      activeOrganizationId,
+      userId,
+      name,
+    );
+
+    sendResponse(res, 200, true, "Slack OAuth URL generated", result);
+  });
+
+  /**
+   * GET /channels/slack/oauth/callback
+   * Public endpoint — OAuth redirect target from Slack.
+   */
+  static handleSlackOAuthCallback = asyncHandler(async (req: Request, res: Response) => {
+    const clientRedirectBase = `${config.app.clientUrl.replace(/\/+$/, "")}/dashboard/channels/slack`;
+    const errorParam = typeof req.query.error === "string" ? req.query.error : "";
+    const code = typeof req.query.code === "string" ? req.query.code : "";
+    const state = typeof req.query.state === "string" ? req.query.state : "";
+
+    if (errorParam) {
+      if (state) {
+        await ChannelService.consumeSlackOAuthState(state).catch(() => null);
+      }
+      return res.redirect(`${clientRedirectBase}?slack_error=${encodeURIComponent(errorParam)}`);
+    }
+
+    try {
+      const channel = await ChannelService.completeSlackOAuthCallback(code, state);
+      return res.redirect(
+        `${clientRedirectBase}?slack_connected=1&channelId=${encodeURIComponent(channel._id.toString())}`,
+      );
+    } catch (err: any) {
+      logger.error("[ChannelsController] Slack OAuth callback failed", {
+        error: err?.message,
+      });
+      const message = err?.message || "Failed to connect Slack workspace";
+      return res.redirect(`${clientRedirectBase}?slack_error=${encodeURIComponent(message)}`);
+    }
+  });
+
+  /**
+   * GET /channels/discord
+   * Get the organization's Discord channel (single channel per org).
+   */
+  static getDiscordChannel = asyncHandler(async (req: Request, res: Response) => {
+    const { activeOrganizationId } = (req as AuthenticatedRequest).user;
+    const channel = await ChannelService.getDiscordChannel(activeOrganizationId);
+    if (!channel) {
+      return sendError(res, 404, "No Discord channel configured for this organization");
+    }
+    sendResponse(res, 200, true, "Discord channel fetched", { channel: sanitizeChannel(channel) });
+  });
+
+  /**
+   * POST /channels/discord/oauth/start
+   * Generate a Discord OAuth2 bot installation URL bound to the active organization.
+   */
+  static startDiscordOAuth = asyncHandler(async (req: Request, res: Response) => {
+    const { activeOrganizationId, userId } = (req as AuthenticatedRequest).user;
+    const { name } = req.body || {};
+
+    const result = await ChannelService.createDiscordOAuthUrl(
+      activeOrganizationId,
+      userId,
+      name,
+    );
+
+    sendResponse(res, 200, true, "Discord OAuth2 URL generated", result);
+  });
+
+  /**
+   * GET /channels/discord/oauth/callback
+   * Public endpoint — OAuth2 redirect target from Discord.
+   */
+  static handleDiscordOAuthCallback = asyncHandler(async (req: Request, res: Response) => {
+    const clientRedirectBase = `${config.app.clientUrl.replace(/\/+$/, "")}/dashboard/channels/discord`;
+    const errorParam = typeof req.query.error === "string" ? req.query.error : "";
+    const code = typeof req.query.code === "string" ? req.query.code : "";
+    const state = typeof req.query.state === "string" ? req.query.state : "";
+    const guildId = typeof req.query.guild_id === "string" ? req.query.guild_id : undefined;
+
+    if (errorParam) {
+      if (state) {
+        await ChannelService.consumeDiscordOAuthState(state).catch(() => null);
+      }
+      return res.redirect(`${clientRedirectBase}?discord_error=${encodeURIComponent(errorParam)}`);
+    }
+
+    try {
+      const channel = await ChannelService.completeDiscordOAuthCallback(code, state, guildId);
+      return res.redirect(
+        `${clientRedirectBase}?discord_connected=1&channelId=${encodeURIComponent(channel._id.toString())}`,
+      );
+    } catch (err: any) {
+      logger.error("[ChannelsController] Discord OAuth2 callback failed", {
+        error: err?.message,
+      });
+      const message = err?.message || "Failed to connect Discord server";
+      return res.redirect(`${clientRedirectBase}?discord_error=${encodeURIComponent(message)}`);
+    }
   });
 
 
@@ -441,5 +577,75 @@ export class ChannelsController {
         error: err?.message,
       });
     });
+  });
+
+  /**
+   * POST /channels/slack/events
+   * Public endpoint — Slack Events API webhook (signature-verified).
+   */
+  static handleSlackEvents = asyncHandler(async (req: Request, res: Response) => {
+    const rawBody =
+      typeof (req as any).rawBody === "string"
+        ? (req as any).rawBody
+        : typeof req.body === "string"
+          ? req.body
+          : JSON.stringify(req.body ?? {});
+
+    const verification = verifySlackSignature({
+      signingSecret: config.slack.signingSecret,
+      timestampHeader: req.header("x-slack-request-timestamp") || undefined,
+      signatureHeader: req.header("x-slack-signature") || undefined,
+      rawBody,
+    });
+
+    if (!verification.valid) {
+      logger.warn("[ChannelsController] Slack webhook signature verification failed", {
+        reason: verification.reason,
+      });
+      return sendError(res, 401, verification.reason || "Invalid Slack signature");
+    }
+
+    const payload = req.body && typeof req.body === "object" ? req.body : {};
+
+    // Slack URL verification challenge
+    if (payload.type === "url_verification") {
+      return res.status(200).json({ challenge: payload.challenge });
+    }
+
+    if (payload.type === "event_callback") {
+      const teamId = payload.team_id ? String(payload.team_id) : "";
+      if (!teamId) {
+        return res.status(200).send("OK");
+      }
+
+      const channel = await Channel.findOne({
+        type: "slack",
+        "config.slack.teamId": teamId,
+        isActive: true,
+      })
+        .select("_id")
+        .lean();
+
+      // Always acknowledge Slack Events API promptly (within 3s)
+      res.status(200).send("OK");
+
+      if (!channel) {
+        logger.warn("[ChannelsController] Slack Events: no active channel matched team_id", {
+          teamId,
+        });
+        return;
+      }
+
+      ChannelService.handleInbound(channel._id.toString(), payload).catch((err) => {
+        logger.error("[ChannelsController] handleSlackEvents async processing failed", {
+          channelId: channel._id.toString(),
+          teamId,
+          error: err?.message,
+        });
+      });
+      return;
+    }
+
+    return res.status(200).send("OK");
   });
 }

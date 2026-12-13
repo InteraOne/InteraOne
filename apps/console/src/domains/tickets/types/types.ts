@@ -39,7 +39,7 @@ export interface Ticket {
   description: string | null;
   status: "open" | "in_progress" | "resolved" | "closed";
   priority: "low" | "medium" | "high" | "urgent";
-  source: "ai" | "agent" | "api" | "widget" | "email" | "whatsapp" | "telegram";
+  source: "ai" | "agent" | "api" | "widget" | "email" | "whatsapp" | "telegram" | "slack" | "discord";
   assignedTo: {
     id: string;
     name: string;
@@ -78,7 +78,7 @@ export interface CreateTicketData {
   title: string;
   description?: string;
   priority?: "low" | "medium" | "high" | "urgent";
-  source?: "agent" | "widget" | "email" | "whatsapp" | "telegram";
+  source?: "agent" | "widget" | "email" | "whatsapp" | "telegram" | "slack" | "discord";
   tags?: string[];
   conversationId?: string;
   contactId?: string;

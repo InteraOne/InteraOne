@@ -15,6 +15,7 @@ import {
   RouteConversationInput,
 } from "./conversation.types";
 import { assistQueue } from "@shared/infra/queue";
+import { USER_MESSAGE_SOURCES } from "@shared/constants";
 
 const INBOX_QUEUE_CONDITIONS = [
   { channel: "threads" },
@@ -26,8 +27,8 @@ function toAssistMessages(messages: any[]) {
   return messages.map((message) => ({
     role:
       message.metadata?.source === "web" ||
-      message.metadata?.source === "ai" ||
-      message.senderId === "ai-bot"
+        message.metadata?.source === "ai" ||
+        message.senderId === "ai-bot"
         ? "assistant"
         : "user",
     content: message.content,
@@ -502,7 +503,7 @@ export class ConversationService {
 
     const memory = messages.reverse().map((m) => ({
       messageId: m._id.toString(),
-      role: ["widget", "threads", "telegram_channel", "whatsapp_channel", "email_channel"].includes(m.metadata?.source) ? "user" : "assistant",
+      role: (USER_MESSAGE_SOURCES as readonly string[]).includes(m.metadata?.source) ? "user" : "assistant",
       content: m.content,
       senderName: m.metadata?.senderName || null,
       timestamp: m.createdAt,
@@ -550,10 +551,10 @@ export class ConversationService {
       error: payload.error,
       tokens: payload.usage
         ? {
-            prompt: payload.usage.promptTokens,
-            completion: payload.usage.completionTokens,
-            total: payload.usage.totalTokens,
-          }
+          prompt: payload.usage.promptTokens,
+          completion: payload.usage.completionTokens,
+          total: payload.usage.totalTokens,
+        }
         : undefined,
       metadata: {
         steps: payload.steps,
@@ -585,10 +586,10 @@ export class ConversationService {
       error: e.error,
       usage: e.tokens
         ? {
-            promptTokens: e.tokens.prompt,
-            completionTokens: e.tokens.completion,
-            totalTokens: e.tokens.total,
-          }
+          promptTokens: e.tokens.prompt,
+          completionTokens: e.tokens.completion,
+          totalTokens: e.tokens.total,
+        }
         : undefined,
       createdAt: e.createdAt,
       updatedAt: e.createdAt,
@@ -638,9 +639,9 @@ export class ConversationService {
 
       const contact = conv.sessionId
         ? await Contact.findOne({
-            organizationId: conv.organizationId,
-            sessionId: conv.sessionId,
-          }).lean()
+          organizationId: conv.organizationId,
+          sessionId: conv.sessionId,
+        }).lean()
         : null;
 
       results.push({
@@ -648,15 +649,15 @@ export class ConversationService {
         organizationId: conv.organizationId.toString(),
         visitor: contact
           ? {
-              sessionId: contact.sessionId,
-              name: contact.name,
-              email: contact.email,
-              phone: contact.phone,
-              company: contact.company,
-            }
+            sessionId: contact.sessionId,
+            name: contact.name,
+            email: contact.email,
+            phone: contact.phone,
+            company: contact.company,
+          }
           : { sessionId: conv.sessionId },
         messages: messages.map((m) => ({
-          role: ["widget", "threads", "telegram_channel", "whatsapp_channel", "email_channel"].includes(m.metadata?.source) ? "user" : "assistant",
+          role: (USER_MESSAGE_SOURCES as readonly string[]).includes(m.metadata?.source) ? "user" : "assistant",
           content: m.content || "",
         })),
       });
@@ -705,9 +706,9 @@ export class ConversationService {
         // Get contact
         const contact = conv.sessionId
           ? await Contact.findOne({
-              organizationId,
-              sessionId: conv.sessionId,
-            }).lean()
+            organizationId,
+            sessionId: conv.sessionId,
+          }).lean()
           : null;
 
         // Get linked ticket (if any) so sidebar can show Ticket badge and pass ticketId in URL
