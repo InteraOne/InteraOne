@@ -1,5 +1,5 @@
 # Multi-stage build for AI worker
-FROM node:20-slim AS builder
+FROM node:22-slim AS builder
 
 RUN npm install -g pnpm@9.15.0
 
@@ -12,7 +12,7 @@ COPY . .
 RUN pnpm run build
 
 # Production stage
-FROM node:20-slim
+FROM node:22-slim
 
 # Install git, curl, and basic dependencies
 RUN apt-get update && apt-get install -y \

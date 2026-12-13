@@ -1,5 +1,5 @@
 # Stage 1 — build the widget JS bundle
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
 
 RUN npm install -g pnpm@9.15.0
 
@@ -14,7 +14,7 @@ RUN pnpm run build
 # Stage 2 — deploy image
 # Contains only the built output + deploy script.
 # On startup it runs deploy-to-silo.js, then exits (restart: no in compose).
-FROM node:20-alpine AS deploy
+FROM node:22-alpine AS deploy
 
 RUN npm install -g pnpm@9.15.0
 
