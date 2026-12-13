@@ -105,6 +105,46 @@ router.patch(
   TicketsController.aiUpdateTicket,
 );
 
+/**
+ * @openapi
+ * /tickets/ai/status:
+ *   get:
+ *     summary: Look up ticket status from AI agent context
+ *     description: Retrieves status details for a verified customer ticket by ID or ticket number using the internal AI tool secret.
+ *     tags:
+ *       - Tickets
+ *     parameters:
+ *       - in: header
+ *         name: x-ai-tool-secret
+ *         required: true
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: organizationId
+ *         required: true
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: conversationId
+ *         required: true
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: ticketId
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: ticketNumber
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Ticket status retrieved successfully
+ *       401:
+ *         description: Invalid AI secret
+ *       404:
+ *         description: Ticket not found
+ */
 router.get(
   "/ai/status",
   validateAiSecret,

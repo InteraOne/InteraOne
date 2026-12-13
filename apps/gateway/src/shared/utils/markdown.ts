@@ -13,7 +13,7 @@ export function parseMarkdown(text: string): string {
   let s = escapeHtml(text || "");
 
   // Unescape divs to support HTML layout blocks
-  s = s.replace(/&lt;div\s*([\s\S]*?)&gt;/g, function(_, attrs) {
+  s = s.replace(/&lt;div\s*([\s\S]*?)&gt;/g, function (_, attrs) {
     const cleanAttrs = attrs.replace(/&quot;/g, '"').replace(/&amp;/g, '&');
     return `<div ${cleanAttrs}>`.replace(/\s+>/, '>');
   });
@@ -218,3 +218,4 @@ export function stripInteraOneWidgetTags(body: string): string {
     .replace(/<\/?interaone-form[^>]*>/gi, "")
     .trim();
 }
+
