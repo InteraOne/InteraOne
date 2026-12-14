@@ -31,10 +31,7 @@ export function IntegrationsPage() {
   ).length;
 
   return (
-    <div
-      className="mx-auto w-full max-w-7xl"
-      data-tour-id="page-integrations-heading"
-    >
+    <div className="w-full" data-tour-id="page-integrations-heading">
       <header className="border-b border-border pb-0 pt-1">
         <div className="flex flex-wrap items-start justify-between gap-4 pb-6">
           <div>

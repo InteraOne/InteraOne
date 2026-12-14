@@ -12,15 +12,16 @@ export async function indexedFaqSuggestions(
   );
   if (!linked.length) return [];
 
-  const indexed = await Knowledge.find({
+  const faqs = await Knowledge.find({
     organizationId,
     _id: { $in: linked.map((item) => item.faqId) },
     source: "faq",
-    status: "indexed",
   }).select("_id title").lean();
-  const available = new Map(indexed.map((item) => [String(item._id), item.title]));
+  const available = new Map(faqs.map((item) => [String(item._id), item.title]));
   return linked.flatMap((item) => {
     const title = available.get(String(item.faqId));
-    return title ? [{ ...item, text: title }] : [];
+    return title
+      ? [{ text: title, showOutside: item.showOutside !== false, faqId: item.faqId }]
+      : [];
   }).slice(0, 3);
 }

@@ -37,4 +37,4 @@ replace "__VITE_PUBLIC_ENV__" "$VITE_PUBLIC_ENV"
 replace "__VITE_INTERAONE_MODE__" "$VITE_INTERAONE_MODE"
 echo "Done. Starting web server..."
 
-exec nginx -g "daemon off;"
+exec nginx -g "pid /tmp/nginx.pid; daemon off;"

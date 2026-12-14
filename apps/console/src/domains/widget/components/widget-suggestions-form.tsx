@@ -317,10 +317,10 @@ export function WidgetSuggestionsForm({
                   {suggestion.text}
                 </span>
 
-                {/* Show-outside toggle */}
+                {/* Visibility toggle */}
                 <div className="flex items-center gap-2 shrink-0">
                   <span className="text-xs text-muted-foreground hidden sm:inline">
-                    Show outside
+                    Show in widget
                   </span>
                   <button
                     type="button"
@@ -332,7 +332,7 @@ export function WidgetSuggestionsForm({
                         ? "bg-primary"
                         : "bg-muted-foreground/25"
                     }`}
-                    aria-label={`Toggle show outside widget for suggestion ${
+                    aria-label={`Toggle visibility in widget for suggestion ${
                       index + 1
                     }`}
                   >

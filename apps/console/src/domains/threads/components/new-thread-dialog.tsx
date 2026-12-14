@@ -1,16 +1,18 @@
 import {
   ArrowLeft,
   ArrowUpRight,
+  Bug,
   CheckCircle2,
   ChevronRight,
   CircleHelp,
-  Bug,
+  LockKeyhole,
   MessageSquare,
   Send,
   Sparkles,
 } from "lucide-react";
 import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
+import { cn } from "@/shared/lib/utils";
 import {
   Dialog,
   DialogContent,
@@ -20,30 +22,36 @@ import {
   DialogTitle,
 } from "@/shared/ui/dialog";
 import { Input } from "@/shared/ui/input";
-import { Button } from "@/shared/ui/button";
 import { Loader } from "@/shared/ui/loader";
 import { Composer } from "./composer";
+import {
+  portalInputClass,
+  portalPrimaryBtnClass,
+  portalSecondaryBtnClass,
+} from "./portal-constants";
 import { threadsApi } from "../api/threads.api";
 import type { Thread, ThreadCategory } from "../types/types";
 
 const THREAD_TYPES = [
   {
     value: "support",
-    label: "Question",
+    label: "Private support",
+    badge: "Private",
     help: "Speak privately with the support team",
-    heading: "Ask a question",
-    description: "Share the context someone needs to give you a useful answer.",
+    heading: "Contact support",
+    description: "Only you and the support team can see this conversation.",
     titlePlaceholder: "What do you need help with?",
     detailsPlaceholder:
       "Describe what you tried, what happened, and what you expected…",
-    icon: CircleHelp,
+    icon: LockKeyhole,
   },
   {
     value: "question",
-    label: "Community question",
-    help: "Ask the community publicly",
-    heading: "Ask the community",
-    description: "Share a question for other members and the team.",
+    label: "Question",
+    badge: "Public",
+    help: "Ask the community and team publicly",
+    heading: "Ask a question",
+    description: "Share a question so other members and the team can help.",
     titlePlaceholder: "What would you like to know?",
     detailsPlaceholder: "Share details that will help others answer…",
     icon: CircleHelp,
@@ -51,7 +59,8 @@ const THREAD_TYPES = [
   {
     value: "feature",
     label: "Feature request",
-    help: "Propose an improvement to the product",
+    badge: "Public",
+    help: "Propose an improvement or new capability",
     heading: "Request a feature",
     description:
       "Explain the problem and the improvement you would like to see.",
@@ -63,6 +72,7 @@ const THREAD_TYPES = [
   {
     value: "discussion",
     label: "Discussion",
+    badge: "Public",
     help: "Share an idea or start a conversation",
     heading: "Start a discussion",
     description: "Introduce a topic for the community to explore together.",
@@ -74,17 +84,19 @@ const THREAD_TYPES = [
   {
     value: "bug",
     label: "Bug report",
-    help: "Report a problem publicly",
+    badge: "Public",
+    help: "Report an issue publicly so it can be tracked",
     heading: "Report a bug",
     description: "Help the team reproduce and understand the issue.",
     titlePlaceholder: "What is not working?",
     detailsPlaceholder:
-      "Describe the steps, expected result, and what happened…",
+      "Describe the steps to reproduce, expected result, and what happened…",
     icon: Bug,
   },
 ] satisfies Array<{
   value: ThreadCategory;
   label: string;
+  badge: "Private" | "Public";
   help: string;
   heading: string;
   description: string;
@@ -116,6 +128,7 @@ export function NewThreadDialog({
   const [title, setTitle] = useState("");
   const [matches, setMatches] = useState<Thread[]>([]);
   const [matching, setMatching] = useState(false);
+
   useEffect(() => {
     if (!open || title.trim().length < 6) return;
     let current = true;
@@ -138,6 +151,7 @@ export function NewThreadDialog({
       window.clearTimeout(timer);
     };
   }, [base, open, title, token]);
+
   function changeOpen(next: boolean) {
     if (!next) {
       setTitle("");
@@ -147,15 +161,17 @@ export function NewThreadDialog({
     }
     onOpenChange(next);
   }
+
   const selectedType = THREAD_TYPES.find((type) => type.value === category);
+
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
-      <DialogContent className="threads-compose-dialog [&_h2]:[font-family:var(--font-sans)] [--threads-border:var(--border)] [--threads-primary:var(--primary)] [border-color:var(--threads-border)] [border-radius:12px] [font-family:var(--font-sans)] [font-size:14px] [line-height:20px] [letter-spacing:var(--tracking-normal)] dark:[--threads-border:var(--border)] dark:[--threads-primary:var(--primary)] dark:[background:var(--popover)] dark:[color:var(--popover-foreground)] [&_button]:[font-family:var(--font-sans)] [&_input]:[font-family:var(--font-sans)] [&_textarea]:[font-family:var(--font-sans)] [&_legend]:[color:var(--foreground)] [&_legend]:[font-size:14px] [&_legend]:[font-weight:500] [&_legend]:[line-height:20px] [&_input]:[font-size:14px] [&_input]:[font-weight:400] [&_input]:[line-height:20px] [&_textarea]:[font-size:14px] [&_textarea]:[font-weight:400] [&_textarea]:[line-height:20px] [&_input::placeholder]:[font-weight:400] [&_textarea::placeholder]:[font-weight:400] [&[data-slot=\'input\']]:[height:36px] [&[data-slot=\'input\']]:[padding-inline:12px] max-h-[92vh] max-w-[672px] gap-0 overflow-y-auto p-0">
-        <DialogHeader className="border-b border-[var(--threads-border)] px-6 py-5 pr-14">
+      <DialogContent className="max-h-[90vh] max-w-[580px] gap-0 overflow-y-auto rounded-[14px] border-border bg-card p-0 text-foreground shadow-2xl ring-1 ring-black/5 dark:ring-white/5">
+        <DialogHeader className="border-b border-border/80 px-5 py-4 pr-12 text-left">
           {selectedType && (
             <button
               type="button"
-              className="threads-compose-back [display:inline-flex] [width:max-content] [align-items:center] [gap:5px] [margin-bottom:7px] [color:var(--muted-foreground)] [font-size:11px] [font-weight:600] hover:[color:var(--threads-primary)] [&_svg]:[width:13px] [&_svg]:[height:13px]"
+              className="mb-1.5 inline-flex w-max items-center gap-1 rounded-[5px] px-1 -ml-1 py-0.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
               onClick={() => {
                 setCategory(null);
                 setTitle("");
@@ -163,40 +179,59 @@ export function NewThreadDialog({
                 setMatching(false);
               }}
             >
-              <ArrowLeft /> Back to thread types
+              <ArrowLeft className="size-3.5" />
+              All thread types
             </button>
           )}
-          <DialogTitle className="text-lg font-semibold tracking-tight">
-            {selectedType ? selectedType.heading : "Create a new thread"}
+          <DialogTitle className="text-[16px] font-semibold tracking-[-0.015em] text-foreground">
+            {selectedType ? selectedType.heading : "New thread"}
           </DialogTitle>
-          <DialogDescription className="text-sm font-normal leading-5">
+          <DialogDescription className="text-[12.5px] text-muted-foreground">
             {selectedType
               ? selectedType.description
-              : "Choose the type of thread you want to create."}
+              : "Select a category to start a conversation."}
           </DialogDescription>
         </DialogHeader>
+
         {!selectedType ? (
-          <div
-            className="threads-type-grid [display:grid] [gap:10px] [padding:20px_24px_24px] [&>button]:[display:grid] [&>button]:[min-height:76px] [&>button]:[grid-template-columns:38px_minmax(0,_1fr)_18px] [&>button]:[align-items:center] [&>button]:[gap:12px] [&>button]:[padding:12px_14px] [&>button]:[border:1px_solid_var(--threads-border)] [&>button]:[border-radius:9px] [&>button]:[text-align:left] [&>button]:[transition:border-color_120ms_ease,_background_120ms_ease,_transform_120ms_ease] [&>button:hover]:[border-color:color-mix(_in_srgb,_var(--threads-primary)_55%,_var(--threads-border)_)] [&>button:hover]:[background:color-mix(in_srgb,_var(--threads-primary)_4%,_var(--background))] [&>button:hover]:[transform:translateY(-1px)] [&>button:focus-visible]:[border-color:var(--threads-primary)] [&>button:focus-visible]:[outline:3px_solid_color-mix(in_srgb,_var(--threads-primary)_14%,_transparent)] [&>button:focus-visible]:[outline-offset:1px] [&>button>span:nth-child(2)]:[min-width:0] [&_strong]:[display:block] [&_strong]:[font-size:13px] [&_strong]:[font-weight:650] [&_strong]:[line-height:19px] [&_small]:[display:block] [&_small]:[margin-top:2px] [&_small]:[color:var(--muted-foreground)] [&_small]:[font-size:12px] [&_small]:[font-weight:400] [&_small]:[line-height:17px] [&>button>svg]:[width:16px] [&>button>svg]:[height:16px] [&>button>svg]:[color:var(--muted-foreground)] [&>button>svg]:[transition:transform_120ms_ease,_color_120ms_ease] [&>button:hover>svg]:[color:var(--threads-primary)] [&>button:hover>svg]:[transform:translateX(2px)] max-[767px]:[padding:16px]"
-            aria-label="Thread types"
-          >
-            {THREAD_TYPES.map(({ value, label, help, icon: Icon }) => (
+          <div className="grid gap-1.5 p-4" aria-label="Thread types">
+            {THREAD_TYPES.map(({ value, label, badge, help, icon: Icon }) => (
               <button
                 type="button"
                 key={value}
                 onClick={() => setCategory(value)}
+                className="group grid grid-cols-[36px_minmax(0,1fr)_16px] items-center gap-3 rounded-[10px] border border-transparent bg-muted/25 px-3 py-2.5 text-left transition-all hover:border-border hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-[var(--portal-accent,var(--ring))] cursor-pointer"
               >
                 <span
-                  className="threads-type-icon [display:grid] [width:38px] [height:38px] [place-items:center] [border-radius:8px] [color:var(--threads-primary)] [background:color-mix(in_srgb,_var(--threads-primary)_9%,_var(--background))] [&_svg]:[width:17px] [&_svg]:[height:17px]"
+                  className="grid size-9 place-items-center rounded-[8px] border border-border/80 bg-card text-foreground shadow-2xs transition-colors group-hover:text-primary"
                   aria-hidden="true"
                 >
-                  <Icon />
+                  <Icon className="size-4" />
                 </span>
-                <span>
-                  <strong>{label}</strong>
-                  <small>{help}</small>
+                <span className="min-w-0">
+                  <span className="flex items-center gap-2">
+                    <strong className="text-[13.5px] font-medium text-foreground">
+                      {label}
+                    </strong>
+                    <span
+                      className={cn(
+                        "rounded-full border px-1.5 py-0.5 text-[10px] font-medium leading-none",
+                        badge === "Private"
+                          ? "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                          : "border-border bg-card text-muted-foreground",
+                      )}
+                    >
+                      {badge}
+                    </span>
+                  </span>
+                  <small className="mt-0.5 block text-[12px] text-muted-foreground">
+                    {help}
+                  </small>
                 </span>
-                <ChevronRight aria-hidden="true" />
+                <ChevronRight
+                  className="size-4 text-muted-foreground/70 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
+                  aria-hidden="true"
+                />
               </button>
             ))}
           </div>
@@ -205,14 +240,16 @@ export function NewThreadDialog({
             <form
               id="threads-new-form"
               onSubmit={onSubmit}
-              className="grid gap-5 px-6 py-5"
+              className="grid gap-4 px-5 py-4"
             >
               <input type="hidden" name="category" value={selectedType.value} />
-              <label className="threads-field [color:var(--foreground)] [font-size:14px] [font-weight:500] [line-height:20px] [display:grid] [gap:7px] [&>span]:[display:flex] [&>span]:[justify-content:space-between] [&_i]:[color:var(--muted-foreground)] [&_i]:[font-size:12px] [&_i]:[font-style:normal] [&_i]:[font-weight:400]">
+
+              <label className="grid gap-1.5 text-[13px] font-medium text-foreground">
                 Title
                 <Input
                   name="title"
                   required
+                  autoFocus
                   maxLength={180}
                   value={title}
                   onChange={(event) => {
@@ -224,58 +261,66 @@ export function NewThreadDialog({
                     }
                   }}
                   placeholder={selectedType.titlePlaceholder}
+                  className={cn(portalInputClass, "h-10")}
                 />
               </label>
+
               {(matching || matches.length > 0) && (
                 <section
-                  className="overflow-hidden rounded-lg border border-[var(--threads-border)] bg-card"
+                  className="overflow-hidden rounded-[10px] border border-border bg-muted/20"
                   aria-live="polite"
                 >
-                  <header className="flex items-center gap-2 border-b bg-muted/40 px-3 py-2 text-xs font-semibold">
-                    <Sparkles className="size-3.5 text-[var(--threads-primary)]" />
-                    Similar threads — check whether one already answers this
-                    <span className="ml-auto font-mono text-[10px] text-muted-foreground">
+                  <header className="flex items-center gap-2 border-b border-border/80 bg-muted/40 px-3 py-2 text-[12px] font-medium text-foreground">
+                    <Sparkles className="size-3.5 text-primary" />
+                    <span>Similar existing threads</span>
+                    <span className="ml-auto font-mono text-[11px] text-muted-foreground">
                       {matching
-                        ? "Searching"
+                        ? "Searching…"
                         : `${matches.length} ${matches.length === 1 ? "match" : "matches"}`}
                     </span>
                   </header>
                   {matching ? (
-                    <div className="grid min-h-16 place-items-center">
+                    <div className="grid min-h-14 place-items-center">
                       <Loader size="sm" />
                     </div>
                   ) : (
-                    matches.map((thread) => (
-                      <button
-                        type="button"
-                        key={thread.id}
-                        className="flex w-full items-center gap-2 border-b px-3 py-2 text-left text-xs last:border-b-0 hover:bg-muted/50"
-                        onClick={() => {
-                          changeOpen(false);
-                          onThread(thread.id);
-                        }}
-                      >
-                        <CheckCircle2
-                          className={`size-3.5 shrink-0 ${thread.status === "resolved" ? "text-success" : "text-muted-foreground"}`}
-                        />
-                        <code className="shrink-0 text-[10px] text-muted-foreground">
-                          #THR-{thread.id.slice(-3).toUpperCase()}
-                        </code>
-                        <span className="min-w-0 flex-1 truncate font-medium">
-                          {thread.title}
-                        </span>
-                        <span className="shrink-0 text-[var(--threads-primary)]">
-                          View <ArrowUpRight className="inline size-3" />
-                        </span>
-                      </button>
-                    ))
+                    <div className="divide-y divide-border/70">
+                      {matches.map((thread) => (
+                        <button
+                          type="button"
+                          key={thread.id}
+                          className="flex w-full items-center gap-2 px-3 py-2 text-left text-[12px] transition-colors hover:bg-muted/60 cursor-pointer"
+                          onClick={() => {
+                            changeOpen(false);
+                            onThread(thread.id);
+                          }}
+                        >
+                          <CheckCircle2
+                            className={cn(
+                              "size-3.5 shrink-0",
+                              thread.status === "resolved"
+                                ? "text-emerald-600 dark:text-emerald-400"
+                                : "text-muted-foreground",
+                            )}
+                          />
+                          <code className="shrink-0 font-mono text-[11px] text-muted-foreground">
+                            #THR-{thread.id.slice(-3).toUpperCase()}
+                          </code>
+                          <span className="min-w-0 flex-1 truncate font-medium text-foreground">
+                            {thread.title}
+                          </span>
+                          <span className="inline-flex shrink-0 items-center gap-0.5 font-medium text-primary">
+                            View <ArrowUpRight className="size-3" />
+                          </span>
+                        </button>
+                      ))}
+                    </div>
                   )}
                 </section>
               )}
-              <div className="threads-field [color:var(--foreground)] [font-size:14px] [font-weight:500] [line-height:20px] [display:grid] [gap:7px] [&>span]:[display:flex] [&>span]:[justify-content:space-between] [&_i]:[color:var(--muted-foreground)] [&_i]:[font-size:12px] [&_i]:[font-style:normal] [&_i]:[font-weight:400]">
-                <span>
-                  Details <i>Markdown supported</i>
-                </span>
+
+              <div className="grid gap-1.5 text-[12.5px] font-medium text-foreground">
+                <span>Details</span>
                 <Composer
                   key={(open ? "open" : "closed") + "-" + selectedType.value}
                   base={base}
@@ -284,24 +329,26 @@ export function NewThreadDialog({
                 />
               </div>
             </form>
-            <DialogFooter className="border-t border-[var(--threads-border)] px-6 py-4">
-              <Button
+
+            <DialogFooter className="border-t border-border/80 bg-muted/20 px-5 py-3">
+              <button
                 type="button"
-                variant="outline"
+                className={portalSecondaryBtnClass}
                 onClick={() => changeOpen(false)}
+                disabled={busy}
               >
                 Cancel
-              </Button>
-              <Button
+              </button>
+              <button
                 form="threads-new-form"
                 disabled={busy}
-                className="threads-primary-button hover:[filter:brightness(0.94)] [color:white] [background:var(--threads-primary)]"
+                className={portalPrimaryBtnClass}
               >
-                {busy ? <Loader size="sm" /> : <Send />}{" "}
+                {busy ? <Loader size="sm" /> : <Send className="size-3.5" />}
                 {busy
                   ? "Publishing…"
-                  : "Publish " + selectedType.label.toLowerCase()}
-              </Button>
+                  : `Publish ${selectedType.label.toLowerCase()}`}
+              </button>
             </DialogFooter>
           </>
         )}

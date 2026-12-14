@@ -53,8 +53,8 @@ const {
   mockNotifyVerification: vi.fn(),
 }));
 
-vi.mock("@shared/infra/config", () => ({
-  default: {
+vi.mock("@shared/infra/config", () => {
+  const mockConfig = {
     app: {
       env: "test",
       clientUrl: "http://localhost:5173",
@@ -63,6 +63,15 @@ vi.mock("@shared/infra/config", () => ({
     jwt: { secret: "test-jwt-secret" },
     rateLimit: { windowMs: 900000, maxRequests: 100 },
     aws: { region: "us-east-1" },
+    silo: {
+      endpoint: "localhost",
+      port: 9001,
+      useSSL: false,
+      bucketName: "test-bucket",
+      accessKey: "test-access-key",
+      secretKey: "test-secret-key",
+      publicUrl: "http://localhost:9001",
+    },
     email: { provider: "disabled", from: { name: "Test", email: "test@example.com" } },
     customActions: { encryptionKey: "test-custom-action-key" },
     slack: {
@@ -82,8 +91,9 @@ vi.mock("@shared/infra/config", () => ({
       ],
       tokenEncryptionKey: "test-slack-encryption-key",
     },
-  },
-}));
+  };
+  return { default: mockConfig, config: mockConfig };
+});
 
 vi.mock("@shared/infra/redis", () => ({
   redisClient: {

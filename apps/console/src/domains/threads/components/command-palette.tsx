@@ -1,14 +1,15 @@
 import {
   Bell,
+  Compass,
   CornerDownLeft,
-  Globe2,
   Map,
   MessageSquarePlus,
-  Search,
   ScrollText,
+  Search,
   Sparkles,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { cn } from "@/shared/lib/utils";
 import {
   Dialog,
   DialogContent,
@@ -16,6 +17,7 @@ import {
   DialogTitle,
 } from "@/shared/ui/dialog";
 import type { PortalView, Thread } from "../types/types";
+import { PORTAL_STATUS_LABELS } from "./portal-constants";
 
 type CommandPaletteProps = {
   open: boolean;
@@ -25,6 +27,16 @@ type CommandPaletteProps = {
   onNewThread: () => void;
   onView: (view: PortalView) => void;
   onSearch: (query: string) => void;
+};
+
+type PaletteAction = {
+  id: string;
+  group: "threads" | "actions";
+  label: string;
+  meta?: string;
+  code?: string;
+  icon: typeof Search;
+  run: () => void;
 };
 
 export function CommandPalette({
@@ -37,6 +49,15 @@ export function CommandPalette({
   onSearch,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState("");
+  const [selectedIndex, setSelectedIndex] = useState(0);
+
+  const closeThen = (action: () => void) => {
+    setQuery("");
+    setSelectedIndex(0);
+    onOpenChange(false);
+    action();
+  };
+
   const results = useMemo(() => {
     const needle = query
       .trim()
@@ -51,116 +72,232 @@ export function CommandPalette({
       )
       .slice(0, 8);
   }, [query, threads]);
-  const closeThen = (action: () => void) => {
-    onOpenChange(false);
-    action();
-  };
+
+  const threadItems: PaletteAction[] = results.map((thread) => ({
+    id: `thread-${thread.id}`,
+    group: "threads",
+    label: thread.title,
+    code: `#THR-${thread.id.slice(-3).toUpperCase()}`,
+    meta:
+      thread.status === "resolved"
+        ? "Resolved"
+        : thread.category === "feature"
+          ? PORTAL_STATUS_LABELS[thread.progress || "under_review"]
+          : "Open",
+    icon: thread.category === "feature" ? Sparkles : Compass,
+    run: () => closeThen(() => onThread(thread.id)),
+  }));
+
+  if (query.trim()) {
+    threadItems.push({
+      id: "search-all",
+      group: "threads",
+      label: `Search all threads for “${query.trim()}”`,
+      icon: Search,
+      run: () => closeThen(() => onSearch(query.trim())),
+    });
+  }
+
+  const navActions: PaletteAction[] = [
+    {
+      id: "action-new",
+      group: "actions",
+      label: "Start a new thread",
+      icon: MessageSquarePlus,
+      run: () => closeThen(onNewThread),
+    },
+    {
+      id: "nav-community",
+      group: "actions",
+      label: "Go to Community",
+      icon: Compass,
+      run: () => closeThen(() => onView("community")),
+    },
+    {
+      id: "nav-featured",
+      group: "actions",
+      label: "Go to Featured",
+      icon: Sparkles,
+      run: () => closeThen(() => onView("feature")),
+    },
+    {
+      id: "nav-roadmap",
+      group: "actions",
+      label: "Go to Roadmap",
+      icon: Map,
+      run: () => closeThen(() => onView("roadmap")),
+    },
+    {
+      id: "nav-changelog",
+      group: "actions",
+      label: "Go to Changelog",
+      icon: ScrollText,
+      run: () => closeThen(() => onView("changelog")),
+    },
+    {
+      id: "nav-updates",
+      group: "actions",
+      label: "Go to Updates",
+      icon: Bell,
+      run: () => closeThen(() => onView("updates")),
+    },
+  ];
+
+  const items: PaletteAction[] = [...threadItems, ...navActions];
+  const clampedIndex =
+    items.length > 0 ? Math.min(selectedIndex, items.length - 1) : 0;
+
+  const threadSectionItems = items.filter((item) => item.group === "threads");
+  const actionSectionItems = items.filter((item) => item.group === "actions");
+
   return (
     <Dialog
       open={open}
       onOpenChange={(nextOpen) => {
-        if (!nextOpen) setQuery("");
+        if (!nextOpen) {
+          setQuery("");
+          setSelectedIndex(0);
+        }
         onOpenChange(nextOpen);
       }}
     >
-      <DialogContent className="threads-command [&_strong]:[font-family:var(--font-sans)] [&_code]:[font-family:var(--font-mono)] [&_kbd]:[font-family:var(--font-mono)] [--threads-border:var(--border)] [--threads-primary:var(--primary-emphasis)] [border-radius:12px] [font-family:var(--font-sans)] dark:[--threads-border:var(--border)] dark:[--threads-primary:var(--primary)] dark:[background:var(--popover)] dark:[color:var(--popover-foreground)] [&_kbd]:[padding:2px_7px] [&_kbd]:[border:1px_solid_var(--threads-border)] [&_kbd]:[border-radius:6px] [&_kbd]:[color:var(--muted-foreground)] [&_kbd]:[font-size:11px] max-[767px]:[width:calc(100vw_-_24px)] max-w-[576px] gap-0 overflow-hidden border-[var(--threads-border)] p-0 [&>button]:hidden">
+      <DialogContent className="w-[calc(100vw-24px)] max-w-[540px] gap-0 overflow-hidden rounded-[14px] border-border bg-card p-0 text-foreground shadow-2xl ring-1 ring-black/5 dark:ring-white/5 [&>button]:hidden">
         <DialogTitle className="sr-only">Search and commands</DialogTitle>
         <DialogDescription className="sr-only">
           Search threads or navigate the portal.
         </DialogDescription>
-        <label className="threads-command-input [display:flex] [height:39px] [align-items:center] [gap:10px] [padding:0_16px] [border-bottom:1px_solid_var(--threads-border)] [&_svg]:[width:18px] [&_svg]:[color:var(--threads-primary)] [&_input]:[min-width:0] [&_input]:[flex:1] [&_input]:[outline:none] [&_input]:[font-size:14px]">
-          <Search />
+
+        <label className="flex h-12 items-center gap-2.5 border-b border-border/80 px-4">
+          <Search className="size-4 shrink-0 text-muted-foreground" />
           <input
             autoFocus
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setSelectedIndex(0);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                setSelectedIndex((prev) =>
+                  items.length ? (prev + 1) % items.length : 0,
+                );
+              } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                setSelectedIndex((prev) =>
+                  items.length ? (prev - 1 + items.length) % items.length : 0,
+                );
+              } else if (e.key === "Enter") {
+                e.preventDefault();
+                items[clampedIndex]?.run();
+              }
+            }}
             placeholder="Search threads, #THR-ID, or jump to…"
+            className="min-w-0 flex-1 bg-transparent text-[14px] text-foreground placeholder:text-muted-foreground outline-none"
           />
-          <kbd>Esc</kbd>
+          <kbd className="rounded-[5px] border border-border bg-muted/50 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+            Esc
+          </kbd>
         </label>
-        <div className="threads-command-body [max-height:430px] [overflow-y:auto] [padding:10px_8px] [&>p]:[padding:0_8px_6px] [&>p]:[color:var(--muted-foreground)] [&>p]:[font-size:12px] [&>p]:[font-weight:500] [&>button]:[display:flex] [&>button]:[width:100%] [&>button]:[min-height:40px] [&>button]:[align-items:center] [&>button]:[gap:8px] [&>button]:[padding:6px_9px] [&>button]:[border-radius:8px] [&>button]:[text-align:left] [&>button:hover]:[background:color-mix(in_srgb,_var(--threads-primary)_8%,_var(--background))] [&>button:hover]:[outline:none] [&>button:focus-visible]:[background:color-mix(in_srgb,_var(--threads-primary)_8%,_var(--background))] [&>button:focus-visible]:[outline:none] [&_svg]:[width:16px] [&_svg]:[flex:none] [&_code]:[color:var(--threads-primary)] [&_code]:[font-size:12px] [&_strong]:[min-width:0] [&_strong]:[flex:1] [&_strong]:[overflow:hidden] [&_strong]:[text-overflow:ellipsis] [&_strong]:[white-space:nowrap] [&_strong]:[font-size:13px] [&_strong]:[font-weight:500] [&_button_>_span:last-child]:[color:var(--muted-foreground)] [&_button_>_span:last-child]:[font-size:11px] [&_button_>_span:last-child]:[text-transform:capitalize] [&_hr]:[margin:8px_0_10px] [&_hr]:[border-color:var(--threads-border)]">
-          <p>{query ? "Matching threads" : "Recent threads"}</p>
-          {results.map((thread) => (
-            <button
-              type="button"
-              key={thread.id}
-              onClick={() => closeThen(() => onThread(thread.id))}
-            >
-              <span className="threads-command-kind">
-                {thread.category === "feature" ? <Sparkles /> : <Globe2 />}
-              </span>
-              <code>#THR-{thread.id.slice(-3).toUpperCase()}</code>
-              <strong>{thread.title}</strong>
-              <span>
-                {thread.status === "resolved"
-                  ? "Resolved"
-                  : thread.category === "feature"
-                    ? (thread.progress || "under review").replaceAll("_", " ")
-                    : "Open"}
-              </span>
-            </button>
-          ))}
-          {query && (
-            <button
-              type="button"
-              onClick={() => closeThen(() => onSearch(query))}
-            >
-              <Search />
-              <strong>Search all threads for “{query}”</strong>
-              <CornerDownLeft />
-            </button>
+
+        <div className="max-h-[380px] overflow-y-auto p-2">
+          {threadSectionItems.length > 0 && (
+            <div className="mb-1.5">
+              <p className="px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+                {query.trim() ? "Matching threads" : "Recent threads"}
+              </p>
+              {threadSectionItems.map((item) => {
+                const idx = items.indexOf(item);
+                const active = idx === clampedIndex;
+                const Icon = item.icon;
+                return (
+                  <button
+                    type="button"
+                    key={item.id}
+                    onMouseEnter={() => setSelectedIndex(idx)}
+                    onClick={item.run}
+                    className={cn(
+                      "flex h-9 w-full items-center gap-2.5 rounded-[7px] px-2.5 text-left text-[13px] transition-colors cursor-pointer",
+                      active
+                        ? "bg-muted text-foreground"
+                        : "text-foreground/85 hover:bg-muted/60",
+                    )}
+                  >
+                    <Icon
+                      className={cn(
+                        "size-4 shrink-0",
+                        active ? "text-primary" : "text-muted-foreground",
+                      )}
+                    />
+                    {item.code && (
+                      <code className="shrink-0 font-mono text-[11px] text-muted-foreground">
+                        {item.code}
+                      </code>
+                    )}
+                    <span className="min-w-0 flex-1 truncate font-medium">
+                      {item.label}
+                    </span>
+                    {item.meta ? (
+                      <span className="shrink-0 text-[11px] text-muted-foreground">
+                        {item.meta}
+                      </span>
+                    ) : (
+                      <CornerDownLeft className="size-3.5 shrink-0 text-muted-foreground" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           )}
-          <hr />
-          <p>Actions &amp; navigation</p>
-          <button type="button" onClick={() => closeThen(onNewThread)}>
-            <MessageSquarePlus />
-            <strong>Create new thread</strong>
-            <kbd>C</kbd>
-          </button>
-          <button
-            type="button"
-            onClick={() => closeThen(() => onView("community"))}
-          >
-            <Globe2 />
-            <strong>Go to Community</strong>
-            <kbd>G C</kbd>
-          </button>
-          <button
-            type="button"
-            onClick={() => closeThen(() => onView("feature"))}
-          >
-            <Sparkles />
-            <strong>Go to Featured</strong>
-            <kbd>G F</kbd>
-          </button>
-          <button
-            type="button"
-            onClick={() => closeThen(() => onView("roadmap"))}
-          >
-            <Map />
-            <strong>Go to Roadmap</strong>
-          </button>
-          <button
-            type="button"
-            onClick={() => closeThen(() => onView("changelog"))}
-          >
-            <ScrollText />
-            <strong>Go to Changelog</strong>
-          </button>
-          <button
-            type="button"
-            onClick={() => closeThen(() => onView("updates"))}
-          >
-            <Bell />
-            <strong>Go to Updates</strong>
-            <kbd>G U</kbd>
-          </button>
+
+          {threadSectionItems.length > 0 && (
+            <div className="my-1.5 h-px bg-border/80" />
+          )}
+
+          <div>
+            <p className="px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+              Actions &amp; navigation
+            </p>
+            {actionSectionItems.map((item) => {
+              const idx = items.indexOf(item);
+              const active = idx === clampedIndex;
+              const Icon = item.icon;
+              return (
+                <button
+                  type="button"
+                  key={item.id}
+                  onMouseEnter={() => setSelectedIndex(idx)}
+                  onClick={item.run}
+                  className={cn(
+                    "flex h-9 w-full items-center gap-2.5 rounded-[7px] px-2.5 text-left text-[13px] transition-colors cursor-pointer",
+                    active
+                      ? "bg-muted text-foreground"
+                      : "text-foreground/85 hover:bg-muted/60",
+                  )}
+                >
+                  <Icon
+                    className={cn(
+                      "size-4 shrink-0",
+                      active ? "text-primary" : "text-muted-foreground",
+                    )}
+                  />
+                  <span className="min-w-0 flex-1 truncate font-medium">
+                    {item.label}
+                  </span>
+                  {active && (
+                    <CornerDownLeft className="size-3.5 shrink-0 text-muted-foreground" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
-        <footer className="threads-command-footer [display:flex] [gap:14px] [padding:5px_16px] [border-top:1px_solid_var(--threads-border)] [color:var(--muted-foreground)] [font-size:10px] [&_b]:[margin-left:auto] [&_b]:[font-weight:500]">
+
+        <footer className="flex items-center gap-4 border-t border-border/80 bg-muted/20 px-4 py-2 text-[11px] text-muted-foreground">
           <span>↑↓ Navigate</span>
           <span>↵ Open</span>
           <span>Esc Close</span>
-          <b>InteraOne Threads</b>
+          <span className="ml-auto font-medium">InteraOne Threads</span>
         </footer>
       </DialogContent>
     </Dialog>

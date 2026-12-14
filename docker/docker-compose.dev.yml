@@ -7,7 +7,7 @@ services:
     container_name: InteraOne-redis-dev
     restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     environment:
       REDIS_PASSWORD: dev123
     volumes:
@@ -22,7 +22,7 @@ services:
     container_name: InteraOne-mongodb-dev
     restart: unless-stopped
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
     environment:
       MONGO_INITDB_ROOT_USERNAME: admin
       MONGO_INITDB_ROOT_PASSWORD: dev123
@@ -38,7 +38,7 @@ services:
     container_name: InteraOne-mongo-express-dev
     restart: unless-stopped
     ports:
-      - "8081:8081"
+      - "127.0.0.1:8081:8081"
     environment:
       ME_CONFIG_MONGODB_ADMINUSERNAME: admin
       ME_CONFIG_MONGODB_ADMINPASSWORD: dev123
@@ -56,8 +56,8 @@ services:
     container_name: InteraOne-mailhog-dev
     restart: unless-stopped
     ports:
-      - "1025:1025"  # SMTP server port
-      - "8025:8025"  # Web UI port
+      - "127.0.0.1:1025:1025"  # SMTP server port
+      - "127.0.0.1:8025:8025"  # Web UI port
     networks:
       - InteraOne-dev-network
 
@@ -67,8 +67,8 @@ services:
     container_name: InteraOne-qdrant-dev
     restart: unless-stopped
     ports:
-      - "6333:6333"  # REST API
-      - "6334:6334"  # gRPC
+      - "127.0.0.1:6333:6333"  # REST API
+      - "127.0.0.1:6334:6334"  # gRPC
     volumes:
       - qdrant_data_dev:/qdrant/storage
     networks:
@@ -84,8 +84,8 @@ services:
     container_name: InteraOne-silo-dev
     restart: unless-stopped
     ports:
-      - "9001:9001"  # API port (widget CDN)
-      - "9002:9002"  # Console (Web UI) port
+      - "127.0.0.1:9001:9001"  # API port (widget CDN)
+      - "127.0.0.1:9002:9002"  # Console (Web UI) port
     environment:
       # Silo's server process uses these compatibility environment variables.
       MINIO_ROOT_USER: silo-admin

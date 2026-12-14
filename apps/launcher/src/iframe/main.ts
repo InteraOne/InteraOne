@@ -87,9 +87,11 @@ function applyWidgetAppearance(cfg: any) {
   const suggestionsContainer = document.getElementById('suggestions');
   if (suggestionsContainer) {
     const configuredSuggestions: Array<{ text: string; showOutside: boolean }> = Array.isArray(cfg.suggestions)
-      ? cfg.suggestions.filter((s: { text?: string }) => !!s.text)
+      ? cfg.suggestions.filter((s: { text?: string }) => Boolean(s?.text?.trim()))
       : [];
-    const suggestions = configuredSuggestions.length ? configuredSuggestions : DEFAULT_SUGGESTIONS;
+    const suggestions = configuredSuggestions.length > 0
+      ? configuredSuggestions.filter((s) => s.showOutside)
+      : DEFAULT_SUGGESTIONS;
     suggestionsContainer.innerHTML = '';
     suggestions.forEach((s, index) => {
       if (!s.text) return;

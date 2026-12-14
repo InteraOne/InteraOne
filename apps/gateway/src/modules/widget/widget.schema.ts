@@ -80,6 +80,12 @@ const featuresSchema = Joi.object({
   endUserDomAccess: Joi.boolean().required(),
 });
 
+const suggestionSchema = Joi.object({
+  text: Joi.string().trim().min(1).max(200).required(),
+  showOutside: Joi.boolean().default(true),
+  faqId: Joi.string().trim().max(64).allow("", null).optional(),
+}).options({ stripUnknown: true });
+
 export const widgetSchema = {
   addDomain: Joi.object({
     domain: Joi.string().trim().min(1).max(256).required(),
@@ -106,6 +112,7 @@ export const widgetSchema = {
     ai: aiSchema,
     conversation: conversationSchema,
     features: featuresSchema,
+    suggestions: Joi.array().items(suggestionSchema).max(3).optional(),
     verifiedDomain: Joi.string().trim().max(256).optional().allow("", null),
   }).options({ stripUnknown: true }),
 
@@ -116,6 +123,7 @@ export const widgetSchema = {
     ai: aiSchema,
     conversation: conversationSchema,
     features: featuresSchema,
+    suggestions: Joi.array().items(suggestionSchema).max(3).optional(),
     verifiedDomain: Joi.string().trim().max(256).optional().allow("", null),
     _id: Joi.string().optional(),
     userId: Joi.string().optional(),

@@ -323,6 +323,30 @@ manage.patch("/releases/:id", threadsManageController.updateRelease);
 
 /**
  * @openapi
+ * /threads/manage/releases/{id}:
+ *   delete:
+ *     summary: Delete a changelog release entry
+ *     description: Permanently removes a draft or published changelog release entry for the active organization.
+ *     tags:
+ *       - Threads Management
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       204:
+ *         description: Release deleted
+ *       404:
+ *         description: Release not found
+ */
+manage.delete("/releases/:id", threadsManageController.deleteRelease);
+
+/**
+ * @openapi
  * /threads/manage/{id}/order:
  *   patch:
  *     summary: Reorder a featured thread

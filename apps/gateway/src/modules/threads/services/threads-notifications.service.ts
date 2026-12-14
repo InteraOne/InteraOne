@@ -2,6 +2,8 @@ import logger from "@shared/core/logger";
 import { Message, Organization, ThreadParticipation } from "@shared/models";
 import { enqueueRawEmail } from "@shared/queues/email.queue";
 import { portalUrl } from "./threads-domain.service";
+import { buildThreadUpdateEmail } from "./threads-email-templates";
+import { formatPublicLogo } from "./threads.service";
 
 type ThreadUpdate = {
   _id: unknown;
@@ -69,7 +71,7 @@ export async function notifyThreadOwner(
       isActive: true,
       threadsEnabled: true,
     })
-      .select("name slug")
+      .select("name slug threadsTitle threadsAccent threadsLogoUrl threadsLogoKey")
       .lean();
     if (!org) return;
 
@@ -80,22 +82,29 @@ export async function notifyThreadOwner(
         : `/thread/${thread._id}`,
       base,
     );
-    const message = {
-      reply: "There’s a new reply to your thread.",
-      status: "The status of your thread has changed.",
-      handoff: "Your thread is with the support team.",
-      roadmap: "The roadmap status of a thread you follow has changed.",
-      solution: "An answer was accepted in a thread you follow.",
-      release: "A feature you follow has been released.",
-    }[event];
-    const subject = `${org.name.replace(/[\r\n]/g, " ")} Threads update`;
+    const threadMeta = thread.metadata?.thread || {};
+    const built = buildThreadUpdateEmail({
+      event,
+      portalName: org.threadsTitle || org.name,
+      threadId: String(thread._id),
+      threadUrl: url.href,
+      threadTitle:
+        typeof threadMeta.title === "string" ? threadMeta.title : undefined,
+      category:
+        typeof threadMeta.category === "string"
+          ? threadMeta.category
+          : undefined,
+      status:
+        typeof threadMeta.status === "string" ? threadMeta.status : undefined,
+      progress:
+        typeof threadMeta.progress === "string"
+          ? threadMeta.progress
+          : undefined,
+      accent: org.threadsAccent,
+      logoUrl: formatPublicLogo(org),
+    });
     for (const email of recipients)
-      await enqueueRawEmail(
-        email,
-        subject,
-        `<p>${message}</p><p><a href="${url.href.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}">Open your thread</a></p>`,
-        `${message}\n\n${url.href}`,
-      );
+      await enqueueRawEmail(email, built.subject, built.html, built.text);
   } catch (error) {
     logger.error("Could not send Threads update", {
       error,

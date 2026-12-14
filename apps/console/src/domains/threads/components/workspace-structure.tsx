@@ -17,27 +17,18 @@ export function WorkspaceHeading({
   className?: string;
 }) {
   return (
-    <header
-      className={cn(
-        "border-b border-[var(--threads-border)] py-6 max-[600px]:py-5",
-        className,
-      )}
-    >
-      <div className="flex items-center justify-between gap-6 max-[600px]:flex-col max-[600px]:items-start max-[600px]:gap-3.5">
+    <header className={cn("pb-6 pt-1", className)}>
+      <div className="flex items-start justify-between gap-4 max-[600px]:flex-col max-[600px]:gap-3">
         <div className="min-w-0">
-          {eyebrow && (
-            <div className="mb-1 text-xs font-bold uppercase tracking-[0.09em] text-[var(--threads-muted)]">
-              {eyebrow}
-            </div>
-          )}
+          {eyebrow && <div className="mb-2">{eyebrow}</div>}
           <h1
             id="threads-page-title"
-            className="text-[clamp(28px,2.5vw,34px)] font-bold leading-[1.16] tracking-[-0.035em] text-[var(--threads-text)]"
+            className="text-[26px] font-semibold leading-tight tracking-[-0.025em] text-foreground sm:text-[30px]"
           >
             {title}
           </h1>
           {description && (
-            <p className="mt-1 text-sm leading-normal text-[var(--threads-muted)]">
+            <p className="mt-1.5 text-[14.5px] leading-relaxed text-muted-foreground sm:text-[15px]">
               {description}
             </p>
           )}
@@ -63,16 +54,14 @@ export function WorkspaceSectionHeading({
   return (
     <div
       className={cn(
-        "flex min-h-[68px] flex-wrap items-center justify-between gap-4 py-4",
+        "flex flex-wrap items-center justify-between gap-3 py-3",
         className,
       )}
     >
-      <div className="min-w-0">
-        <h2 className="text-base font-bold text-[var(--threads-text)]">
-          {title}
-        </h2>
+      <div className="flex min-w-0 items-baseline gap-2">
+        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
         {detail && (
-          <p className="mt-0.5 text-xs text-[var(--threads-muted)]">{detail}</p>
+          <p className="text-xs text-muted-foreground">{detail}</p>
         )}
       </div>
       {action && <div className="max-w-full">{action}</div>}
@@ -99,35 +88,46 @@ export function WorkspaceTabs({
   return (
     <Element
       className={cn(
-        "flex overflow-x-auto border-b border-[var(--threads-border)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-        variant === "navigation" ? "mt-[17px] gap-6" : "gap-1 pb-2.5",
+        "flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        variant === "navigation"
+          ? "gap-5 border-b border-border"
+          : "items-center gap-1",
         className,
       )}
       aria-label={label}
       {...(variant === "filter" ? { role: "group" as const } : {})}
     >
-      {items.map(([key, title]) => (
-        <button
-          type="button"
-          key={key}
-          className={cn(
-            "shrink-0 text-[13px] font-semibold text-[var(--threads-muted)] hover:text-[var(--threads-text)]",
-            variant === "navigation"
-              ? "relative px-px pb-[13px] after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-transparent"
-              : "min-h-[30px] rounded-none px-2.5 hover:bg-[var(--threads-surface-low)]",
-            value === key &&
-              (variant === "navigation"
-                ? "text-[var(--threads-text)] after:bg-[var(--threads-primary)]"
-                : "bg-[color-mix(in_srgb,var(--threads-primary)_10%,var(--threads-surface))] text-[var(--threads-primary)]"),
-          )}
-          {...(variant === "navigation"
-            ? { "aria-current": value === key ? ("page" as const) : undefined }
-            : { "aria-pressed": value === key })}
-          onClick={() => onChange(key)}
-        >
-          {title}
-        </button>
-      ))}
+      {items.map(([key, title]) => {
+        const selected = value === key;
+        return (
+          <button
+            type="button"
+            key={key}
+            className={cn(
+              "shrink-0 text-[13.5px] font-medium transition-colors cursor-pointer",
+              variant === "navigation"
+                ? cn(
+                    "relative pb-3",
+                    selected
+                      ? "text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full after:bg-[var(--portal-accent,var(--primary))]"
+                      : "text-muted-foreground hover:text-foreground",
+                  )
+                : cn(
+                    "h-9 rounded-[8px] px-3.5",
+                    selected
+                      ? "bg-[var(--portal-accent-soft)] text-[var(--portal-accent-text)] font-semibold"
+                      : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
+                  ),
+            )}
+            {...(variant === "navigation"
+              ? { "aria-current": selected ? ("page" as const) : undefined }
+              : { "aria-pressed": selected })}
+            onClick={() => onChange(key)}
+          >
+            {title}
+          </button>
+        );
+      })}
     </Element>
   );
 }

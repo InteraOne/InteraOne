@@ -1,6 +1,6 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
-import { ArrowUpRight, Inbox } from "lucide-react";
+import { ArrowUpRight, Inbox, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/ui/button";
 import { storageApi } from "@/shared/lib/storage.api";
@@ -8,15 +8,24 @@ import { useManageThreads, useUpdateManageThreads } from "../hooks";
 import { ManageBrandingSettings } from "../components/manage/manage-branding-settings";
 import { ManageChangelog } from "../components/manage/manage-changelog";
 import { ManageDomains } from "../components/manage/manage-domains";
-import { ManageOverview } from "../components/manage/manage-overview";
+import {
+  ManageOverview,
+  type OverviewFilterPreset,
+} from "../components/manage/manage-overview";
+import { getPrimaryPortalUrl } from "../components/manage/manage-constants";
 import {
   NoticeBanner,
   PortalStateText,
   WorkspaceSkeleton,
 } from "../components/manage/manage-shared";
 import { ManageThreadsTable } from "../components/manage/manage-threads-table";
+import {
+  ThreadDetailDrawer,
+  type ThreadUpdatePatch,
+} from "../components/manage/thread-detail-drawer";
 import type {
   ManageThreadsSection as Section,
+  Thread,
   ThreadSettings as Settings,
 } from "../types/types";
 
@@ -63,6 +72,26 @@ function toPrimaryTab(section: Section): PrimaryTab {
   return section;
 }
 
+function countSettingsChanges(
+  persisted: Settings,
+  current: Settings,
+): number {
+  let changes = 0;
+  if (persisted.enabled !== current.enabled) changes += 1;
+  if (persisted.aiEnabled !== current.aiEnabled) changes += 1;
+  if (persisted.title !== current.title) changes += 1;
+  if (
+    persisted.logoUrl !== current.logoUrl ||
+    persisted.logoKey !== current.logoKey
+  ) {
+    changes += 1;
+  }
+  if (persisted.accent.toLowerCase() !== current.accent.toLowerCase()) {
+    changes += 1;
+  }
+  return changes;
+}
+
 export function ManageThreads() {
   const token = localStorage.getItem("token") || "";
   const [params, setParams] = useSearchParams();
@@ -76,9 +105,17 @@ export function ManageThreads() {
   const [category, setCategory] = useState("");
   const [status, setStatus] = useState("");
   const [visibility, setVisibility] = useState("");
+  const [progress, setProgress] = useState("");
+  const [escalated, setEscalated] = useState(false);
+
   const [draft, setDraft] = useState<Settings | null>(null);
-  const [domainInput, setDomainInput] = useState("");
+  const [verifyingDomainId, setVerifyingDomainId] = useState<string | null>(
+    null,
+  );
   const [uploading, setUploading] = useState(false);
+  const [inspectedSnapshot, setInspectedSnapshot] = useState<Thread | null>(
+    null,
+  );
   const fileRef = useRef<HTMLInputElement>(null);
 
   const data = useManageThreads(token, {
@@ -88,29 +125,54 @@ export function ManageThreads() {
     category,
     status,
     visibility,
+    progress,
+    escalated,
   });
   const edit = useUpdateManageThreads(token);
   const portal = data.data;
-  const settings: Settings | undefined =
-    draft ??
-    (portal && {
-      enabled: portal.enabled,
-      aiEnabled: portal.aiEnabled,
-      title: portal.title,
-      logoUrl: portal.logoUrl,
-      logoKey: portal.logoKey,
-      accent: portal.accent,
-    });
+
+  const persistedSettings: Settings | undefined = useMemo(
+    () =>
+      portal
+        ? {
+            enabled: portal.enabled,
+            aiEnabled: portal.aiEnabled,
+            title: portal.title,
+            logoUrl: portal.logoUrl,
+            logoKey: portal.logoKey,
+            accent: portal.accent,
+          }
+        : undefined,
+    [portal],
+  );
+
+  const settings = draft ?? persistedSettings;
+  const changedCount =
+    persistedSettings && settings
+      ? countSettingsChanges(persistedSettings, settings)
+      : 0;
+
+  const inspectedThread = useMemo(() => {
+    if (!inspectedSnapshot) return null;
+    if (!portal) return inspectedSnapshot;
+    return (
+      portal.threads.find((t) => t.id === inspectedSnapshot.id) ??
+      portal.recentThreads.find((t) => t.id === inspectedSnapshot.id) ??
+      inspectedSnapshot
+    );
+  }, [inspectedSnapshot, portal]);
 
   const change = (patch: Partial<Settings>) =>
     settings && setDraft({ ...settings, ...patch });
 
-  const navigateSection = (value: Section) => {
+  const navigateSection = (value: Section, preset?: OverviewFilterPreset) => {
     setPage(0);
     setSearch("");
-    setCategory("");
-    setStatus("");
-    setVisibility("");
+    setCategory(preset?.category ?? "");
+    setStatus(preset?.status ?? "");
+    setVisibility(preset?.visibility ?? "");
+    setProgress(preset?.progress ?? "");
+    setEscalated(Boolean(preset?.escalated));
     setParams(value === "overview" ? {} : { section: value });
   };
 
@@ -120,6 +182,8 @@ export function ManageThreads() {
     setCategory("");
     setStatus("");
     setVisibility("");
+    setProgress("");
+    setEscalated(false);
   };
 
   const handleSaveSettings = (event: FormEvent<HTMLFormElement>) => {
@@ -131,6 +195,40 @@ export function ManageThreads() {
         onSuccess: () => {
           setDraft(null);
           toast.success("Threads settings saved");
+        },
+      },
+    );
+  };
+
+  const handleUpdateThread = (thread: Thread, body: ThreadUpdatePatch) => {
+    edit.mutate(
+      { path: `/${thread.id}`, body },
+      {
+        onSuccess: () => {
+          toast.success("Thread updated");
+          setInspectedSnapshot((current) =>
+            current && current.id === thread.id
+              ? {
+                  ...current,
+                  ...(typeof body.public === "boolean"
+                    ? {
+                        public: body.public,
+                        ...(body.public === false ? { featured: false } : {}),
+                      }
+                    : {}),
+                  ...(typeof body.featured === "boolean"
+                    ? { featured: body.featured }
+                    : {}),
+                  ...(body.featuredKind !== undefined
+                    ? { featuredKind: body.featuredKind }
+                    : {}),
+                  ...(body.status !== undefined ? { status: body.status } : {}),
+                  ...(body.progress !== undefined
+                    ? { progress: body.progress }
+                    : {}),
+                }
+              : current,
+          );
         },
       },
     );
@@ -177,39 +275,54 @@ export function ManageThreads() {
     }
   }
 
+  const primaryPortalUrl = portal ? getPrimaryPortalUrl(portal) : "";
+  const draftReleasesCount = portal
+    ? portal.releases.filter((r) => !r.publishedAt).length
+    : 0;
+  const pendingDomainsCount = portal
+    ? portal.domains.filter(
+        (d) => !(d.status === "active" && d.tlsStatus === "active"),
+      ).length
+    : 0;
+
   return (
-    <div className="mx-auto w-full max-w-7xl pb-8">
-      {/* Header matching IntegrationsPage editorial structure */}
-      <header className="border-b border-border pb-0 pt-1">
-        <div className="flex flex-wrap items-start justify-between gap-4 pb-6">
+    <div className="w-full pb-32">
+      {/* Header matching InteraOne Threads design */}
+      <header className="border-b border-border/60 pb-0">
+        <div className="flex flex-wrap items-start justify-between gap-4 pb-5">
           <div className="min-w-0">
-            <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
-              Workspace / Threads
-            </p>
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.035em] text-foreground">
+              <h1 className="text-2xl font-semibold leading-tight tracking-[-0.03em] text-foreground">
                 Threads
               </h1>
               {portal && <PortalStateText enabled={portal.enabled} />}
             </div>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Support conversations, community discussions, and product
-              feedback.
+            <p className="mt-1 text-sm text-muted-foreground">
+              Manage your customer support and community.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" asChild className="cursor-pointer">
+            <Button
+              variant="outline"
+              size="sm"
+              asChild
+              className="h-9 rounded-lg border-border/70 bg-card cursor-pointer"
+            >
               <Link to="/dashboard/conversations/inbox/open?channel=threads">
-                <Inbox className="h-4 w-4" />
+                <Inbox className="h-3.5 w-3.5" />
                 Open inbox
               </Link>
             </Button>
-            {portal?.enabled && (
-              <Button asChild className="cursor-pointer">
-                <a href={portal.hostedUrl} target="_blank" rel="noreferrer">
+            {portal?.enabled && primaryPortalUrl && (
+              <Button
+                size="sm"
+                asChild
+                className="h-9 rounded-lg bg-brand text-white hover:bg-brand/90 cursor-pointer"
+              >
+                <a href={primaryPortalUrl} target="_blank" rel="noreferrer">
                   View portal
-                  <ArrowUpRight className="h-4 w-4" />
+                  <ArrowUpRight className="h-3.5 w-3.5" />
                 </a>
               </Button>
             )}
@@ -222,6 +335,15 @@ export function ManageThreads() {
         >
           {PRIMARY_TABS.map((tab) => {
             const isCurrent = activePrimaryTab === tab.id;
+            const badge =
+              tab.id === "threads" && portal && portal.overview.escalations > 0
+                ? { value: portal.overview.escalations, tone: "alert" as const }
+                : tab.id === "changelog" && draftReleasesCount > 0
+                  ? { value: draftReleasesCount, tone: "muted" as const }
+                  : tab.id === "domains" && pendingDomainsCount > 0
+                    ? { value: pendingDomainsCount, tone: "muted" as const }
+                    : null;
+
             return (
               <button
                 key={tab.id}
@@ -230,18 +352,22 @@ export function ManageThreads() {
                 onClick={() => navigateSection(tab.targetSection)}
                 className={`relative shrink-0 cursor-pointer border-b-2 pb-3 text-sm font-medium transition-colors ${
                   isCurrent
-                    ? "border-primary text-foreground"
+                    ? "border-brand text-brand"
                     : "border-transparent text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {tab.label}
-                {tab.id === "threads" &&
-                  portal &&
-                  portal.overview.escalations > 0 && (
-                    <span className="ml-1.5 text-xs tabular-nums text-primary-emphasis">
-                      ({portal.overview.escalations})
-                    </span>
-                  )}
+                {badge && (
+                  <span
+                    className={`ml-1.5 text-xs tabular-nums ${
+                      badge.tone === "alert"
+                        ? "text-brand"
+                        : "text-muted-foreground"
+                    }`}
+                  >
+                    {badge.value}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -249,19 +375,36 @@ export function ManageThreads() {
       </header>
 
       {(data.error || edit.error) && (
-        <div className="mt-6 border border-destructive/30">
-          <NoticeBanner
-            tone="destructive"
-            title="Could not update Threads"
-            description={
-              (data.error || edit.error)?.message ||
-              "An unexpected error occurred."
-            }
-          />
-        </div>
+        <NoticeBanner
+          className="mt-6"
+          tone="destructive"
+          title={
+            data.error
+              ? "Could not load Threads workspace"
+              : "Could not save changes"
+          }
+          description={
+            (data.error || edit.error)?.message ||
+            "An unexpected error occurred."
+          }
+          action={
+            data.error ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => void data.refetch()}
+                className="cursor-pointer"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Retry
+              </Button>
+            ) : undefined
+          }
+        />
       )}
 
-      {data.isPending && <WorkspaceSkeleton />}
+      {data.isPending && !portal && <WorkspaceSkeleton />}
 
       {portal && settings && (
         <main>
@@ -270,6 +413,7 @@ export function ManageThreads() {
               portal={portal}
               onNavigate={navigateSection}
               onCopy={copy}
+              onInspectThread={(thread) => setInspectedSnapshot(thread)}
             />
           )}
 
@@ -284,8 +428,11 @@ export function ManageThreads() {
               category={category}
               status={status}
               visibility={visibility}
+              progress={progress}
+              escalated={escalated}
               busy={edit.isPending}
-              onModeChange={navigateSection}
+              fetching={data.isFetching}
+              onModeChange={(next) => navigateSection(next)}
               setPage={setPage}
               setSearch={(value) => {
                 setPage(0);
@@ -303,13 +450,17 @@ export function ManageThreads() {
                 setPage(0);
                 setVisibility(value);
               }}
+              setProgress={(value) => {
+                setPage(0);
+                setProgress(value);
+              }}
+              setEscalated={(value) => {
+                setPage(0);
+                setEscalated(value);
+              }}
               onClearFilters={clearThreadFilters}
-              onUpdate={(thread, body) =>
-                edit.mutate(
-                  { path: `/${thread.id}`, body },
-                  { onSuccess: () => toast.success("Thread updated") },
-                )
-              }
+              onInspectThread={(thread) => setInspectedSnapshot(thread)}
+              onUpdate={handleUpdateThread}
               onReorder={(thread, direction) =>
                 edit.mutate(
                   { path: `/${thread.id}/order`, body: { direction } },
@@ -350,6 +501,17 @@ export function ManageThreads() {
                   },
                 )
               }
+              onDelete={(id, done) =>
+                edit.mutate(
+                  { path: `/releases/${id}`, method: "DELETE" },
+                  {
+                    onSuccess: () => {
+                      toast.success("Changelog entry deleted");
+                      done();
+                    },
+                  },
+                )
+              }
             />
           )}
 
@@ -357,7 +519,7 @@ export function ManageThreads() {
             <ManageBrandingSettings
               portal={portal}
               settings={settings}
-              hasDraft={Boolean(draft)}
+              changedCount={changedCount}
               busy={edit.isPending}
               uploading={uploading}
               fileRef={fileRef}
@@ -371,41 +533,64 @@ export function ManageThreads() {
           {active === "domains" && (
             <ManageDomains
               portal={portal}
-              value={domainInput}
-              setValue={setDomainInput}
               busy={edit.isPending}
+              verifyingId={verifyingDomainId}
               onCopy={copy}
-              onAdd={() =>
+              onAdd={(hostname, done) =>
                 edit.mutate(
                   {
                     path: "/domains",
                     method: "POST",
-                    body: { hostname: domainInput },
+                    body: { hostname },
                   },
                   {
-                    onSuccess: () => {
-                      setDomainInput("");
+                    onSuccess: (result) => {
+                      const createdId =
+                        result &&
+                        typeof result === "object" &&
+                        "id" in result &&
+                        typeof (result as { id?: unknown }).id === "string"
+                          ? (result as { id: string }).id
+                          : undefined;
+                      done(createdId);
                       toast.success(
-                        "Domain added. Add the DNS records to continue.",
+                        "Domain added. Configure the DNS records to continue.",
                       );
                     },
                   },
                 )
               }
-              onVerify={(id) =>
+              onVerify={(id) => {
+                setVerifyingDomainId(id);
                 edit.mutate(
                   { path: `/domains/${id}/verify`, method: "POST" },
-                  { onSuccess: () => toast.success("Domain check complete") },
-                )
-              }
-              onRemove={(id) =>
+                  {
+                    onSuccess: () => toast.success("Domain verification complete"),
+                    onSettled: () => setVerifyingDomainId(null),
+                  },
+                );
+              }}
+              onRemove={(id, done) =>
                 edit.mutate(
                   { path: `/domains/${id}`, method: "DELETE" },
-                  { onSuccess: () => toast.success("Domain removed") },
+                  {
+                    onSuccess: () => {
+                      toast.success("Domain removed");
+                      done();
+                    },
+                  },
                 )
               }
             />
           )}
+
+          <ThreadDetailDrawer
+            thread={inspectedThread}
+            portal={portal}
+            busy={edit.isPending}
+            onClose={() => setInspectedSnapshot(null)}
+            onUpdate={handleUpdateThread}
+          />
         </main>
       )}
     </div>

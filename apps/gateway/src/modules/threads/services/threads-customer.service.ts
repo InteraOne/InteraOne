@@ -7,6 +7,7 @@ import { generateOTP } from "@shared/security/auth/otp";
 import { enqueueRawEmail } from "@shared/queues/email.queue";
 import { Contact } from "@shared/models";
 import type { PortalActor } from "../threads.types";
+import { buildThreadSignInCodeEmail } from "./threads-email-templates";
 
 const digest = (text: string) =>
   createHash("sha256").update(text).digest("hex");
@@ -30,6 +31,7 @@ export async function challenge(
   org: string,
   portalName: string,
   input: unknown,
+  branding?: { accent?: string; logoUrl?: string },
 ) {
   const email = normalizeEmail(input);
   const key = "threads:otp:" + digest(org + "/" + email);
@@ -43,11 +45,17 @@ export async function challenge(
     .expire(key, 600)
     .exec();
   try {
+    const built = buildThreadSignInCodeEmail({
+      portalName,
+      code,
+      accent: branding?.accent,
+      logoUrl: branding?.logoUrl,
+    });
     const sent = await enqueueRawEmail(
       email,
-      `Your ${portalName.replace(/[\r\n]/g, " ")} sign-in code`,
-      `<p>Your sign-in code is <strong>${code}</strong>. It expires in 10 minutes.</p>`,
-      `Your sign-in code is ${code}. It expires in 10 minutes.`,
+      built.subject,
+      built.html,
+      built.text,
     );
     if (!sent) throw new AppError("Email delivery is unavailable", 503);
   } catch (error) {

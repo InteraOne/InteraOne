@@ -146,7 +146,7 @@ export function ComposioToolkitPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5">
+    <div className="w-full space-y-5">
       <Button asChild variant="ghost" size="sm" className="-ml-2">
         <Link to="/dashboard/integrations">
           <ArrowLeft className="mr-2 h-4 w-4" />
