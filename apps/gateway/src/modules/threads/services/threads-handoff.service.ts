@@ -3,14 +3,13 @@ import { ConversationService } from "@modules/conversation/conversation.service"
 import { socketService } from "@sockets/services/socket.service";
 import { notifyThreadOwner } from "./threads-notifications.service";
 
-const conversationService = new ConversationService();
-
 export async function handoffThread(
   organizationId: string,
   conversationId: string,
   reason: string,
   options?: { notify?: boolean },
 ) {
+  const conversationService = new ConversationService();
   const { agentId } =
     await conversationService.autoAssignConversation(organizationId);
 
