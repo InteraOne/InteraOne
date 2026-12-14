@@ -125,6 +125,8 @@ export type ThreadRelease = {
   description: string;
   kind: "release" | "improvement" | "fix";
   publishedAt?: string;
+  createdAt?: string;
+  updatedAt?: string;
   linkedThreads: Array<{ id: string; title: string }>;
 };
 
@@ -150,20 +152,35 @@ export type ThreadDomain = {
   status: "pending_dns" | "verified" | "provisioning" | "active" | "error";
   tlsStatus: "pending" | "provisioning" | "active" | "disabled" | "error";
   url?: string;
+  ownershipVerifiedAt?: string;
+  routingVerifiedAt?: string;
+  tlsVerifiedAt?: string;
   lastError?: string;
   lastCheckedAt?: string;
   dnsRecords: ThreadDnsRecord[];
 };
+
+export type ThreadDailyActivity = {
+  date: string;
+  created: number;
+  active: number;
+};
+
+export type ThreadCategoryCounts = Record<ThreadCategory, number>;
 
 export type ThreadOverview = {
   total: number;
   open: number;
   openSupport: number;
   resolved: number;
+  closed?: number;
   escalations: number;
   communityActivity: number;
   hidden: number;
+  featured?: number;
   featureVotes: number;
+  categoryCounts?: ThreadCategoryCounts;
+  dailyActivity?: ThreadDailyActivity[];
 };
 
 export type ThreadManagement = ThreadSettings & {
@@ -203,6 +220,8 @@ export type ManageThreadsFilters = {
   category: string;
   status: string;
   visibility: string;
+  progress?: string;
+  escalated?: boolean;
 };
 
 export type ThreadsHttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";

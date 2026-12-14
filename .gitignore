@@ -47,3 +47,6 @@ test-docker
 
 # Cloud deployment script (contains EE billing secrets — never commit)
 scripts/install-cloud.sh
+
+# Local Docker credentials
+docker/users.yml

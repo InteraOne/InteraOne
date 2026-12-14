@@ -31,6 +31,11 @@ COPY --from=builder /app/dist ./dist
 # Copy deploy script and entrypoint
 COPY deploy-to-silo.js ./
 COPY entrypoint.sh ./
-RUN chmod +x entrypoint.sh
+RUN chmod +x entrypoint.sh && \
+    addgroup -g 1001 -S nodejs && \
+    adduser -S nodejs -u 1001 && \
+    chown -R nodejs:nodejs /app
+
+USER nodejs
 
 ENTRYPOINT ["./entrypoint.sh"]

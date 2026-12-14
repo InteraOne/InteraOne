@@ -631,6 +631,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const isTicketDetailRoute = /^\/dashboard\/tickets\/[^/]+\/?$/.test(
     location.pathname,
   );
+  const isThreadsManageRoute = location.pathname === "/dashboard/threads";
   const isContactDetailsRoute = /^\/dashboard\/crm\/contacts\/[^/]+\/?$/.test(
     location.pathname,
   );
@@ -1412,7 +1413,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
               {isConversationRoute ? (
                 <div className="flex-1 min-h-0 overflow-hidden">{children}</div>
-              ) : isTicketDetailRoute ? (
+              ) : isTicketDetailRoute || isThreadsManageRoute ? (
                 <>
                   <UsageBanner />
                   {children}

@@ -12,19 +12,19 @@
     "start": "node dist/index.js"
   },
   "dependencies": {
-    "@aws-sdk/client-ses": "^3.1018.0",
-    "@sendgrid/mail": "^8.1.4",
-    "@types/nodemailer": "^6.4.17",
-    "bullmq": "^5.0.0",
-    "dotenv": "^16.3.1",
-    "ioredis": "^5.3.2",
-    "mongoose": "^9.6.1",
-    "nodemailer": "^7.0.5",
-    "winston": "^3.11.0"
+    "@aws-sdk/client-ses": "^3.1189.0",
+    "@sendgrid/mail": "^8.1.6",
+    "@types/nodemailer": "^6.4.24",
+    "bullmq": "^5.81.6",
+    "dotenv": "^16.6.1",
+    "ioredis": "^5.11.1",
+    "mongoose": "^9.13.4",
+    "nodemailer": "^7.0.13",
+    "winston": "^3.19.0"
   },
   "devDependencies": {
-    "@types/node": "^20.14.0",
+    "@types/node": "^20.19.43",
     "ts-node-dev": "^2.0.0",
-    "typescript": "^5.3.3"
+    "typescript": "^5.9.3"
   }
 }

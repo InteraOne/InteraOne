@@ -102,15 +102,15 @@ export async function buildThreadSummaries(
   const [totals, activity] = await Promise.all([
     featureIds.length > 0
       ? Participation.aggregate<{ _id: Types.ObjectId; count: number }>([
-          {
-            $match: {
-              organizationId: orgObjectId,
-              conversationId: { $in: featureIds },
-              voted: true,
-            },
+        {
+          $match: {
+            organizationId: orgObjectId,
+            conversationId: { $in: featureIds },
+            voted: true,
           },
-          { $group: { _id: "$conversationId", count: { $sum: 1 } } },
-        ])
+        },
+        { $group: { _id: "$conversationId", count: { $sum: 1 } } },
+      ])
       : Promise.resolve([]),
     Message.aggregate([
       {
@@ -190,17 +190,17 @@ export function formatMessageReactions(
   return REACTION_EMOJIS.flatMap((emoji) => {
     const owners = Array.isArray(stored[emoji])
       ? stored[emoji].filter(
-          (value: unknown): value is string => typeof value === "string",
-        )
+        (value: unknown): value is string => typeof value === "string",
+      )
       : [];
     return owners.length
       ? [
-          {
-            emoji,
-            count: new Set(owners).size,
-            reacted: Boolean(owner && owners.includes(owner)),
-          },
-        ]
+        {
+          emoji,
+          count: new Set(owners).size,
+          reacted: Boolean(owner && owners.includes(owner)),
+        },
+      ]
       : [];
   });
 }
@@ -220,15 +220,15 @@ export async function getReleaseDtos(
   const links =
     ids.length > 0
       ? await Conversation.find({
-          _id: { $in: ids },
-          organizationId,
-          channel: "threads",
-          "metadata.thread.category": "feature",
-          "metadata.thread.public": true,
-          "metadata.deleted": { $ne: true },
-        })
-          .select("_id subject")
-          .lean()
+        _id: { $in: ids },
+        organizationId,
+        channel: "threads",
+        "metadata.thread.category": "feature",
+        "metadata.thread.public": true,
+        "metadata.deleted": { $ne: true },
+      })
+        .select("_id subject")
+        .lean()
       : [];
 
   const byId = new Map(links.map((thread) => [String(thread._id), thread]));
@@ -239,6 +239,8 @@ export async function getReleaseDtos(
     description: release.description,
     kind: release.kind,
     publishedAt: release.publishedAt,
+    createdAt: release.createdAt,
+    updatedAt: release.updatedAt,
     linkedThreads: (release.linkedThreadIds || []).flatMap((threadId) => {
       const thread = byId.get(String(threadId));
       return thread ? [{ id: String(thread._id), title: thread.subject }] : [];
@@ -340,10 +342,10 @@ class ThreadsService {
 
     const engagedThreads = engagement
       ? await Participation.find({
-          organizationId,
-          owner: actor!.owner,
-          [engagement === "upvoted" ? "voted" : "following"]: true,
-        }).distinct("conversationId")
+        organizationId,
+        owner: actor!.owner,
+        [engagement === "upvoted" ? "voted" : "following"]: true,
+      }).distinct("conversationId")
       : undefined;
 
     const scopeFilter = {
@@ -352,12 +354,12 @@ class ThreadsService {
       ...(publicOnly === "1" ? { "metadata.thread.public": true } : {}),
       ...(featured === "1"
         ? {
-            "metadata.thread.public": true,
-            "metadata.thread.featured": true,
-            "metadata.thread.category": {
-              $in: [...COMMUNITY_CATEGORIES],
-            },
-          }
+          "metadata.thread.public": true,
+          "metadata.thread.featured": true,
+          "metadata.thread.category": {
+            $in: [...COMMUNITY_CATEGORIES],
+          },
+        }
         : {}),
       ...(engagedThreads ? { _id: { $in: engagedThreads } } : {}),
       ...(sort === "solved" ? { status: "resolved" } : {}),
@@ -367,11 +369,11 @@ class ThreadsService {
         : {}),
       ...(progress
         ? {
-            "metadata.thread.progress":
-              progress === "under_review"
-                ? { $in: ["under_review", null] }
-                : progress,
-          }
+          "metadata.thread.progress":
+            progress === "under_review"
+              ? { $in: ["under_review", null] }
+              : progress,
+        }
         : {}),
     };
 
@@ -467,12 +469,12 @@ class ThreadsService {
       buildThreadSummaries(organizationId, rows),
       actor && rows.length > 0
         ? Participation.find({
-            organizationId,
-            owner: actor.owner,
-            conversationId: { $in: rows.map((row) => row._id) },
-          })
-            .select("conversationId voted seenAt")
-            .lean()
+          organizationId,
+          owner: actor.owner,
+          conversationId: { $in: rows.map((row) => row._id) },
+        })
+          .select("conversationId voted seenAt")
+          .lean()
         : Promise.resolve([]),
     ]);
 
@@ -491,25 +493,25 @@ class ThreadsService {
     const unread =
       actor && rows.length
         ? await Message.aggregate<{ _id: Types.ObjectId; count: number }>([
-            {
-              $match: {
-                organizationId: orgObjectId,
-                $or: rows.map((row) => ({
-                  conversationId: row._id,
-                  createdAt: {
-                    $gt:
-                      seenById.get(String(row._id)) ||
-                      row.createdAt ||
-                      new Date(0),
-                  },
-                })),
-                ...PUBLIC_MESSAGE_FILTER,
-                "metadata.deleted": { $ne: true },
-                senderId: { $ne: actor.owner },
-              },
+          {
+            $match: {
+              organizationId: orgObjectId,
+              $or: rows.map((row) => ({
+                conversationId: row._id,
+                createdAt: {
+                  $gt:
+                    seenById.get(String(row._id)) ||
+                    row.createdAt ||
+                    new Date(0),
+                },
+              })),
+              ...PUBLIC_MESSAGE_FILTER,
+              "metadata.deleted": { $ne: true },
+              senderId: { $ne: actor.owner },
             },
-            { $group: { _id: "$conversationId", count: { $sum: 1 } } },
-          ])
+          },
+          { $group: { _id: "$conversationId", count: { $sum: 1 } } },
+        ])
         : [];
     const unreadById = new Map(
       unread.map((item) => [String(item._id), item.count]),
@@ -761,10 +763,10 @@ class ThreadsService {
     const [referenced, participation, threadSummaries] = await Promise.all([
       replyToIds.length
         ? Message.find({
-            ...filter,
-            ...PUBLIC_MESSAGE_FILTER,
-            _id: { $in: replyToIds },
-          })
+          ...filter,
+          ...PUBLIC_MESSAGE_FILTER,
+          _id: { $in: replyToIds },
+        })
         : Promise.resolve([]),
       actor ? Participation.findOne(participationKey) : Promise.resolve(null),
       buildThreadSummaries(organizationId, [row]),
@@ -799,17 +801,17 @@ class ThreadsService {
       canManage: row.metadata.thread.owner === actor?.owner,
       opening: opening
         ? {
-            id: opening.id,
-            text: opening.content,
-            attachments: opening.metadata.attachments || [],
-            reactions: formatMessageReactions(opening, actor?.owner),
-            at: opening.createdAt,
-            author:
-              opening.metadata.source === "threads" &&
+          id: opening.id,
+          text: opening.content,
+          attachments: opening.metadata.attachments || [],
+          reactions: formatMessageReactions(opening, actor?.owner),
+          at: opening.createdAt,
+          author:
+            opening.metadata.source === "threads" &&
               opening.senderId === actor?.owner
-                ? "You"
-                : opening.metadata.senderName || "Community member",
-          }
+              ? "You"
+              : opening.metadata.senderName || "Community member",
+        }
         : null,
       messages: shown.map((m) => {
         const replyTo = referencedById.get(m.metadata.replyToId);
@@ -1162,32 +1164,27 @@ class ThreadsService {
 
     const row = create
       ? new Conversation({
-          organizationId,
-          channel: "threads",
-          sessionId: actor.sessionId,
-          subject: value.title,
-          metadata: {
-            source: "threads",
-            contactId: actor.contactId,
-            linkedContactId: actor.contactId,
-            customer: {
-              name: actor.name,
-              email: actor.email,
-              startedAt: new Date(),
-            },
-            ...(value.category === "support" &&
-              !org.threadsAiEnabled && {
-                escalatedAt: new Date(),
-                pendingEscalation: true,
-              }),
-            thread: {
-              owner: actor.owner,
-              notificationEmail: actor.email,
-              category: value.category,
-              public: value.category !== "support",
-            },
+        organizationId,
+        channel: "threads",
+        sessionId: actor.sessionId,
+        subject: value.title,
+        metadata: {
+          source: "threads",
+          contactId: actor.contactId,
+          linkedContactId: actor.contactId,
+          customer: {
+            name: actor.name,
+            email: actor.email,
+            startedAt: new Date(),
           },
-        })
+          thread: {
+            owner: actor.owner,
+            notificationEmail: actor.email,
+            category: value.category,
+            public: value.category !== "support",
+          },
+        },
+      })
       : await this.findReadableThread(organizationId, threadId, actor.owner);
 
     if (row.status !== "open") {
@@ -1197,11 +1194,11 @@ class ThreadsService {
     const replyTo =
       !create && value.replyToId
         ? await Message.findOne({
-            _id: parseThreadObjectId(value.replyToId),
-            organizationId,
-            conversationId: row._id,
-            ...PUBLIC_MESSAGE_FILTER,
-          })
+          _id: parseThreadObjectId(value.replyToId),
+          organizationId,
+          conversationId: row._id,
+          ...PUBLIC_MESSAGE_FILTER,
+        })
         : null;
     if (!create && value.replyToId && !replyTo) {
       throw new AppError("The message you are replying to is unavailable", 400);
@@ -1300,6 +1297,7 @@ class ThreadsService {
       },
     });
 
+    let handedOff = false;
     if (
       row.metadata.thread.category === "support" &&
       !row.assignedTo &&
@@ -1336,7 +1334,15 @@ class ThreadsService {
         });
       } finally {
         if (!queued) {
-          await handoffThread(organizationId, row.id, "AI support unavailable");
+          handedOff = true;
+          await handoffThread(
+            organizationId,
+            row.id,
+            org.threadsAiEnabled
+              ? "AI support unavailable"
+              : "Support team requested",
+            { notify: !create },
+          );
         }
       }
     }
@@ -1344,7 +1350,7 @@ class ThreadsService {
     socketService.emitToOrg(organizationId, "thread_activity", {
       conversationId: row.id,
     });
-    if (create) {
+    if (create && !handedOff) {
       socketService.emitToOrg(organizationId, "conversation_pending", {
         conversationId: row.id,
       });

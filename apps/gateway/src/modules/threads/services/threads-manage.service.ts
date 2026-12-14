@@ -1,4 +1,5 @@
 import { randomUUID } from "crypto";
+import { Types } from "mongoose";
 import {
   Conversation,
   Message,
@@ -63,6 +64,10 @@ class ThreadsManageService {
     const status = typeof query.status === "string" ? query.status : "";
     const visibility =
       typeof query.visibility === "string" ? query.visibility : "";
+    const progress =
+      typeof query.progress === "string" ? query.progress : "";
+    const escalated =
+      query.escalated === "true" || query.escalated === "1";
     const moderation = query.scope === "moderation";
     const featuredScope = query.scope === "featured";
 
@@ -78,6 +83,21 @@ class ThreadsManageService {
       !(THREAD_VISIBILITIES as readonly string[]).includes(visibility)
     )
       throw new AppError("Invalid thread visibility", 400);
+    if (
+      progress &&
+      !(THREAD_PROGRESS_VALUES as readonly string[]).includes(progress)
+    )
+      throw new AppError("Invalid roadmap progress", 400);
+
+    const escalationFilter = {
+      status: "open",
+      "metadata.thread.category": "support",
+      $or: [
+        { "metadata.pendingEscalation": true },
+        { "metadata.escalatedAt": { $exists: true } },
+        { "metadata.humanJoinedAt": { $exists: true } },
+      ],
+    };
 
     const baseScope = { organizationId, channel: "threads" };
     const listScope = {
@@ -89,25 +109,42 @@ class ThreadsManageService {
       ...(visibility
         ? { "metadata.thread.public": visibility === "public" }
         : {}),
+      ...(progress
+        ? {
+          "metadata.thread.category": "feature",
+          "metadata.thread.progress": progress,
+        }
+        : {}),
+      ...(escalated ? escalationFilter : {}),
       ...(moderation && !category
         ? {
-            "metadata.thread.category": {
-              $in: [...COMMUNITY_CATEGORIES],
-            },
-          }
+          "metadata.thread.category": {
+            $in: [...COMMUNITY_CATEGORIES],
+          },
+        }
         : {}),
       ...(featuredScope
         ? {
-            "metadata.thread.public": true,
-            "metadata.thread.featured": true,
-            "metadata.thread.category": {
-              $in: [...COMMUNITY_CATEGORIES],
-            },
-          }
+          "metadata.thread.public": true,
+          "metadata.thread.featured": true,
+          "metadata.thread.category": {
+            $in: [...COMMUNITY_CATEGORIES],
+          },
+        }
         : {}),
     };
 
     const requestedPage = parseThreadPage(query.page);
+    const orgObjectId = new Types.ObjectId(organizationId);
+    const now = new Date();
+    const activityWindowDays = 30;
+    const activityStart = new Date(
+      Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        now.getUTCDate() - (activityWindowDays - 1),
+      ),
+    );
 
     const [
       org,
@@ -120,10 +157,15 @@ class ThreadsManageService {
       open,
       openSupport,
       resolved,
+      closed,
       escalations,
       communityActivity,
       hidden,
+      featured,
       featureVotes,
+      categoryAgg,
+      dailyCreatedAgg,
+      dailyUpdatedAgg,
     ] = await Promise.all([
       Organization.findById(organizationId)
         .select(
@@ -141,7 +183,9 @@ class ThreadsManageService {
         .skip(requestedPage * THREADS_PAGE_SIZE)
         .limit(THREADS_PAGE_SIZE),
       Conversation.countDocuments(listScope),
-      Conversation.find(baseScope).sort({ updatedAt: -1, _id: -1 }).limit(5),
+      Conversation.find({ ...baseScope, "metadata.deleted": { $ne: true } })
+        .sort({ updatedAt: -1, _id: -1 })
+        .limit(6),
       Conversation.countDocuments(baseScope),
       Conversation.countDocuments({ ...baseScope, status: "open" }),
       Conversation.countDocuments({
@@ -150,15 +194,10 @@ class ThreadsManageService {
         "metadata.thread.category": "support",
       }),
       Conversation.countDocuments({ ...baseScope, status: "resolved" }),
+      Conversation.countDocuments({ ...baseScope, status: "closed" }),
       Conversation.countDocuments({
         ...baseScope,
-        status: "open",
-        "metadata.thread.category": "support",
-        $or: [
-          { "metadata.pendingEscalation": true },
-          { "metadata.escalatedAt": { $exists: true } },
-          { "metadata.humanJoinedAt": { $exists: true } },
-        ],
+        ...escalationFilter,
       }),
       Conversation.countDocuments({
         ...baseScope,
@@ -174,8 +213,90 @@ class ThreadsManageService {
           $in: [...COMMUNITY_CATEGORIES],
         },
       }),
+      Conversation.countDocuments({
+        ...baseScope,
+        "metadata.deleted": { $ne: true },
+        "metadata.thread.public": true,
+        "metadata.thread.featured": true,
+        "metadata.thread.category": {
+          $in: [...COMMUNITY_CATEGORIES],
+        },
+      }),
       Participation.countDocuments({ organizationId, voted: true }),
+      Conversation.aggregate<{ _id: string; count: number }>([
+        {
+          $match: {
+            organizationId: orgObjectId,
+            channel: "threads",
+            "metadata.deleted": { $ne: true },
+          },
+        },
+        {
+          $group: {
+            _id: "$metadata.thread.category",
+            count: { $sum: 1 },
+          },
+        },
+      ]),
+      Conversation.aggregate<{ _id: string; count: number }>([
+        {
+          $match: {
+            organizationId: orgObjectId,
+            channel: "threads",
+            "metadata.deleted": { $ne: true },
+            createdAt: { $gte: activityStart },
+          },
+        },
+        {
+          $group: {
+            _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
+            count: { $sum: 1 },
+          },
+        },
+      ]),
+      Conversation.aggregate<{ _id: string; count: number }>([
+        {
+          $match: {
+            organizationId: orgObjectId,
+            channel: "threads",
+            status: "open",
+            "metadata.deleted": { $ne: true },
+            updatedAt: { $gte: activityStart },
+          },
+        },
+        {
+          $group: {
+            _id: { $dateToString: { format: "%Y-%m-%d", date: "$updatedAt" } },
+            count: { $sum: 1 },
+          },
+        },
+      ]),
     ]);
+
+    const categoryCounts = {
+      support: 0,
+      discussion: 0,
+      question: 0,
+      bug: 0,
+      feature: 0,
+    };
+    for (const row of categoryAgg) {
+      if (row._id in categoryCounts) {
+        categoryCounts[row._id as keyof typeof categoryCounts] = row.count;
+      }
+    }
+
+    const createdByDay = new Map(dailyCreatedAgg.map((r) => [r._id, r.count]));
+    const updatedByDay = new Map(dailyUpdatedAgg.map((r) => [r._id, r.count]));
+    const dailyActivity = Array.from({ length: activityWindowDays }, (_, index) => {
+      const day = new Date(activityStart.getTime() + index * 86_400_000);
+      const date = day.toISOString().slice(0, 10);
+      return {
+        date,
+        created: createdByDay.get(date) ?? 0,
+        active: updatedByDay.get(date) ?? 0,
+      };
+    });
 
     const [recentThreads, threads] = await Promise.all([
       buildThreadSummaries(organizationId, recentRows),
@@ -206,10 +327,14 @@ class ThreadsManageService {
         open,
         openSupport,
         resolved,
+        closed,
         escalations,
         communityActivity,
         hidden,
+        featured,
         featureVotes,
+        categoryCounts,
+        dailyActivity,
       },
       resultCount,
       recentThreads,
@@ -373,6 +498,14 @@ class ThreadsManageService {
     return { id: String(existing._id) };
   }
 
+  async deleteRelease(organizationId: string, releaseId: unknown) {
+    const removed = await ThreadRelease.deleteOne({
+      _id: parseThreadObjectId(releaseId),
+      organizationId,
+    });
+    if (!removed.deletedCount) throw new AppError("Release not found", 404);
+  }
+
   async reorderFeaturedThread(
     organizationId: string,
     threadId: unknown,
@@ -507,10 +640,10 @@ class ThreadsManageService {
     const nextOrder =
       featured === true
         ? await Conversation.countDocuments({
-            organizationId,
-            channel: "threads",
-            "metadata.thread.featured": true,
-          })
+          organizationId,
+          channel: "threads",
+          "metadata.thread.featured": true,
+        })
         : undefined;
 
     const row = await Conversation.findOneAndUpdate(
@@ -519,19 +652,19 @@ class ThreadsManageService {
         organizationId,
         channel: "threads",
         ...(typeof visibility === "boolean" ||
-        featured === true ||
-        featuredKind !== undefined
+          featured === true ||
+          featuredKind !== undefined
           ? {
-              "metadata.thread.category": {
-                $in: [...COMMUNITY_CATEGORIES],
-              },
-            }
+            "metadata.thread.category": {
+              $in: [...COMMUNITY_CATEGORIES],
+            },
+          }
           : {}),
         ...(featured === true || featuredKind !== undefined
           ? {
-              "metadata.thread.public": true,
-              "metadata.deleted": { $ne: true },
-            }
+            "metadata.thread.public": true,
+            "metadata.deleted": { $ne: true },
+          }
           : {}),
         ...(featuredKind !== undefined
           ? { "metadata.thread.featured": true }
@@ -548,9 +681,9 @@ class ThreadsManageService {
             : {}),
           ...(typeof featured === "boolean" || visibility === false
             ? {
-                "metadata.thread.featured":
-                  visibility === false ? false : featured,
-              }
+              "metadata.thread.featured":
+                visibility === false ? false : featured,
+            }
             : {}),
           ...(featured === true
             ? { "metadata.thread.featuredOrder": nextOrder }

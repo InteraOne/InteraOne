@@ -11,7 +11,7 @@ export default defineConfig({
     },
     outDir: 'dist',
     emptyOutDir: false, // Don't wipe the HTML build
-    sourcemap: true,
+    sourcemap: process.env.NODE_ENV !== 'production',
     minify: 'esbuild',
     rollupOptions: {
       output: {

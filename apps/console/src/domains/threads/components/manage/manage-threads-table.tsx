@@ -1,15 +1,22 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { DropdownMenu } from "radix-ui";
 import { formatDistanceToNow } from "date-fns";
 import {
+  AlertCircle,
   ArrowDown,
   ArrowUp,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Eye,
   EyeOff,
+  Inbox,
   Megaphone,
   MessageSquare,
+  MoreHorizontal,
+  PanelRight,
+  RotateCcw,
   Search,
   ShieldCheck,
   Star,
@@ -41,14 +48,17 @@ import type {
   ThreadManagement,
   ThreadProgress,
 } from "../../types/types";
+import { THREAD_CATEGORY_LABELS } from "./manage-constants";
 import {
   EmptyState,
-  THREAD_CATEGORY_LABELS,
   ThreadStatusText,
   VisibilityText,
 } from "./manage-shared";
+import type { ThreadUpdatePatch } from "./thread-detail-drawer";
 
 type ThreadScope = "discussions" | "moderation" | "featured";
+
+const PAGE_SIZE = 30;
 
 interface ManageThreadsTableProps {
   mode: ThreadScope;
@@ -58,24 +68,21 @@ interface ManageThreadsTableProps {
   category: string;
   status: string;
   visibility: string;
+  progress: string;
+  escalated: boolean;
   busy: boolean;
+  fetching: boolean;
   onModeChange: (mode: ManageThreadsSection) => void;
   setPage: (value: number) => void;
   setSearch: (value: string) => void;
   setCategory: (value: string) => void;
   setStatus: (value: string) => void;
   setVisibility: (value: string) => void;
+  setProgress: (value: string) => void;
+  setEscalated: (value: boolean) => void;
   onClearFilters: () => void;
-  onUpdate: (
-    thread: Thread,
-    body: {
-      public?: boolean;
-      featured?: boolean;
-      featuredKind?: Thread["featuredKind"];
-      status?: string;
-      progress?: ThreadProgress;
-    },
-  ) => void;
+  onInspectThread: (thread: Thread) => void;
+  onUpdate: (thread: Thread, body: ThreadUpdatePatch) => void;
   onReorder: (thread: Thread, direction: "up" | "down") => void;
   onPublishAnnouncement: (title: string, text: string, done: () => void) => void;
 }
@@ -97,37 +104,67 @@ export function ManageThreadsTable({
   category,
   status,
   visibility,
+  progress,
+  escalated,
   busy,
+  fetching,
   onModeChange,
   setPage,
   setSearch,
   setCategory,
   setStatus,
   setVisibility,
+  setProgress,
+  setEscalated,
   onClearFilters,
+  onInspectThread,
   onUpdate,
   onReorder,
   onPublishAnnouncement,
 }: ManageThreadsTableProps) {
+  const [searchInput, setSearchInput] = useState(search);
   const [composerOpen, setComposerOpen] = useState(false);
   const [announcementTitle, setAnnouncementTitle] = useState("");
   const [announcementText, setAnnouncementText] = useState("");
 
-  const start = portal.resultCount ? page * 30 + 1 : 0;
-  const end = Math.min((page + 1) * 30, portal.resultCount);
-  const hasFilters = Boolean(search || category || status || visibility);
+  useEffect(() => {
+    setSearchInput(search);
+  }, [search]);
+
+  useEffect(() => {
+    if (searchInput === search) return;
+    const timer = window.setTimeout(() => {
+      setSearch(searchInput);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [searchInput, search, setSearch]);
+
+  const totalPages = Math.max(1, Math.ceil(portal.resultCount / PAGE_SIZE));
+  const start = portal.resultCount ? page * PAGE_SIZE + 1 : 0;
+  const end = Math.min((page + 1) * PAGE_SIZE, portal.resultCount);
+  const hasFilters = Boolean(
+    search || category || status || visibility || progress || escalated,
+  );
+  const featuredCount = portal.overview.featured ?? 0;
 
   return (
-    <section className="mt-6 border border-border bg-card">
-      {/* Top Bar: Scope Switcher + Action */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border px-5 py-3.5">
+    <div className="mt-6 space-y-5">
+      {/* Scope Switcher + Primary Action */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div
           role="tablist"
           aria-label="Threads view"
-          className="inline-flex flex-wrap items-center gap-1 rounded-md border border-border bg-muted/30 p-0.5"
+          className="inline-flex flex-wrap items-center gap-0.5 rounded-xl border border-border/60 bg-card p-1 shadow-2xs"
         >
           {SCOPE_TABS.map((tab) => {
             const active = mode === tab.id;
+            const badge =
+              tab.id === "moderation" && portal.overview.hidden > 0
+                ? portal.overview.hidden
+                : tab.id === "featured" && featuredCount > 0
+                  ? featuredCount
+                  : null;
+
             return (
               <button
                 key={tab.id}
@@ -135,16 +172,22 @@ export function ManageThreadsTable({
                 role="tab"
                 aria-selected={active}
                 onClick={() => onModeChange(tab.id)}
-                className={`cursor-pointer rounded px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                   active
-                    ? "bg-card text-foreground shadow-xs"
+                    ? "bg-muted text-foreground"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {tab.label}
-                {tab.id === "moderation" && portal.overview.hidden > 0 && (
-                  <span className="ml-1.5 text-amber-600 dark:text-amber-400">
-                    ({portal.overview.hidden})
+                {badge !== null && (
+                  <span
+                    className={`ml-1.5 tabular-nums ${
+                      tab.id === "moderation"
+                        ? "text-amber-700 dark:text-amber-400"
+                        : "text-muted-foreground"
+                    }`}
+                  >
+                    {badge}
                   </span>
                 )}
               </button>
@@ -154,7 +197,7 @@ export function ManageThreadsTable({
 
         <div className="flex items-center gap-3">
           <span className="text-xs tabular-nums text-muted-foreground">
-            {portal.resultCount}{" "}
+            {portal.resultCount.toLocaleString()}{" "}
             {portal.resultCount === 1 ? "thread" : "threads"}
           </span>
           {mode === "featured" && (
@@ -170,41 +213,65 @@ export function ManageThreadsTable({
         </div>
       </div>
 
-      {/* Moderation Summary Strip */}
+      {/* Moderation Summary Cards */}
       {mode === "moderation" && (
-        <div className="grid divide-y divide-border border-b border-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <div className="grid gap-4 sm:grid-cols-3">
           {[
-            { label: "Published posts", value: portal.overview.communityActivity },
-            { label: "Hidden posts", value: portal.overview.hidden },
-            { label: "Feature votes", value: portal.overview.featureVotes },
+            {
+              label: "Published posts",
+              value: portal.overview.communityActivity,
+              onClick: () => setVisibility("public"),
+            },
+            {
+              label: "Hidden posts",
+              value: portal.overview.hidden,
+              onClick: () => setVisibility("private"),
+            },
+            {
+              label: "Feature votes",
+              value: portal.overview.featureVotes,
+              onClick: () => setCategory("feature"),
+            },
           ].map((item) => (
-            <div key={item.label} className="px-5 py-3.5">
+            <button
+              key={item.label}
+              type="button"
+              onClick={item.onClick}
+              className="cursor-pointer rounded-xl border border-border/60 bg-card px-5 py-4 text-left shadow-2xs transition-all hover:border-border hover:shadow-xs"
+            >
               <p className="text-xs font-medium text-muted-foreground">
                 {item.label}
               </p>
-              <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
-                {item.value}
+              <p className="mt-2 text-2xl font-semibold tabular-nums text-foreground">
+                {item.value.toLocaleString()}
               </p>
-            </div>
+            </button>
           ))}
         </div>
       )}
 
       {/* Search & Filters */}
-      <div className="flex flex-col gap-3 border-b border-border px-5 py-3.5 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="relative min-w-0 flex-1 lg:max-w-sm">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            className="h-9 bg-background pl-9 pr-8 shadow-none"
-            placeholder="Search by thread title…"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
           />
-          {search && (
+          <Input
+            className="h-9 rounded-lg border-border/60 bg-card pl-8.5 pr-8 text-xs shadow-2xs"
+            placeholder="Search by thread title…"
+            aria-label="Search threads"
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+          />
+          {searchInput && (
             <button
               type="button"
               aria-label="Clear search"
-              onClick={() => setSearch("")}
+              onClick={() => {
+                setSearchInput("");
+                setSearch("");
+              }}
               className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded p-0.5 text-muted-foreground hover:text-foreground"
             >
               <X className="h-3.5 w-3.5" />
@@ -216,8 +283,11 @@ export function ManageThreadsTable({
           <FilterSelect
             ariaLabel="Category"
             value={category}
-            onValueChange={setCategory}
-            className="h-9 bg-background"
+            onValueChange={(next) => {
+              setCategory(next);
+              if (next && next !== "feature" && progress) setProgress("");
+            }}
+            className="h-9 rounded-lg border-border/60 bg-card text-xs shadow-2xs"
             options={[
               { value: "", label: "All categories" },
               ...(mode === "discussions"
@@ -233,7 +303,7 @@ export function ManageThreadsTable({
             ariaLabel="Status"
             value={status}
             onValueChange={setStatus}
-            className="h-9 bg-background"
+            className="h-9 rounded-lg border-border/60 bg-card text-xs shadow-2xs"
             options={[
               { value: "", label: "All statuses" },
               { value: "open", label: "Open" },
@@ -241,311 +311,526 @@ export function ManageThreadsTable({
               { value: "closed", label: "Closed" },
             ]}
           />
-          <FilterSelect
-            ariaLabel="Visibility"
-            value={visibility}
-            onValueChange={setVisibility}
-            className="h-9 bg-background"
-            options={[
-              { value: "", label: "All visibility" },
-              { value: "public", label: "Public" },
-              { value: "private", label: "Private" },
-            ]}
-          />
+          {(!category || category === "feature") && (
+            <FilterSelect
+              ariaLabel="Roadmap stage"
+              value={progress}
+              onValueChange={setProgress}
+              className="h-9 rounded-lg border-border/60 bg-card text-xs shadow-2xs"
+              options={[
+                { value: "", label: "All roadmap" },
+                { value: "under_review", label: "Under review" },
+                { value: "planned", label: "Planned" },
+                { value: "in_progress", label: "In progress" },
+                { value: "shipped", label: "Shipped" },
+              ]}
+            />
+          )}
+          {mode !== "featured" && (
+            <FilterSelect
+              ariaLabel="Visibility"
+              value={visibility}
+              onValueChange={setVisibility}
+              className="h-9 rounded-lg border-border/60 bg-card text-xs shadow-2xs"
+              options={[
+                { value: "", label: "All visibility" },
+                { value: "public", label: "Public" },
+                { value: "private", label: "Private" },
+              ]}
+            />
+          )}
+          {mode === "discussions" &&
+            (portal.overview.escalations > 0 || escalated) && (
+              <button
+                type="button"
+                aria-pressed={escalated}
+                onClick={() => setEscalated(!escalated)}
+                className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium shadow-2xs transition-colors ${
+                  escalated
+                    ? "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300"
+                    : "border-border/60 bg-card text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                Escalated
+                {portal.overview.escalations > 0 && (
+                  <span className="tabular-nums">
+                    ({portal.overview.escalations})
+                  </span>
+                )}
+              </button>
+            )}
           {hasFilters && (
             <Button
               type="button"
               size="sm"
               variant="ghost"
-              onClick={onClearFilters}
-              className="cursor-pointer text-xs text-muted-foreground"
+              onClick={() => {
+                setSearchInput("");
+                onClearFilters();
+              }}
+              className="h-9 cursor-pointer text-xs text-muted-foreground hover:text-foreground"
             >
-              Clear
+              Reset
             </Button>
           )}
         </div>
       </div>
 
-      {/* Table */}
-      {portal.threads.length > 0 ? (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] border-collapse text-left">
-            <thead>
-              <tr className="border-b border-border bg-muted/25 text-xs font-medium text-muted-foreground">
-                <th className="px-5 py-2.5 font-medium">Thread</th>
-                <th className="px-3 py-2.5 font-medium">Category</th>
-                <th className="px-3 py-2.5 font-medium">Status</th>
-                <th className="px-3 py-2.5 font-medium">Roadmap</th>
-                <th className="px-3 py-2.5 font-medium">Visibility</th>
-                <th className="px-3 py-2.5 font-medium">Updated</th>
-                <th className="px-5 py-2.5 text-right font-medium">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/70 text-sm">
-              {portal.threads.map((thread, index) => (
-                <tr
-                  key={thread.id}
-                  className="transition-colors hover:bg-muted/20"
-                >
-                  <td className="max-w-xs px-5 py-3.5">
-                    <Link
-                      className="block truncate font-medium text-foreground hover:text-primary-emphasis hover:underline"
-                      to={`/dashboard/conversations/inbox/chat/${thread.id}`}
-                      title={thread.title}
+      {/* Table Surface */}
+      <div
+        className={`overflow-hidden rounded-xl border border-border/60 bg-card shadow-2xs transition-opacity ${
+          fetching ? "opacity-60" : "opacity-100"
+        }`}
+      >
+        {portal.threads.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[820px] border-collapse text-left">
+              <thead>
+                <tr className="border-b border-border/60 bg-muted/30 text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
+                  <th className="px-4 py-2.5 font-medium">Thread</th>
+                  <th className="px-3 py-2.5 font-medium">Category</th>
+                  <th className="px-3 py-2.5 font-medium">Status</th>
+                  <th className="px-3 py-2.5 font-medium">Roadmap</th>
+                  <th className="px-3 py-2.5 font-medium">Activity</th>
+                  <th className="px-3 py-2.5 font-medium">Visibility</th>
+                  <th className="px-3 py-2.5 font-medium">Updated</th>
+                  <th className="px-4 py-2.5 text-right font-medium">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/50 text-sm">
+                {portal.threads.map((thread, index) => {
+                  const isCommunity = thread.category !== "support";
+                  return (
+                    <tr
+                      key={thread.id}
+                      onClick={() => onInspectThread(thread)}
+                      className="cursor-pointer transition-colors hover:bg-muted/30"
                     >
-                      {thread.title}
-                    </Link>
-                    {thread.featured && mode !== "discussions" && (
-                      <div className="mt-1.5 max-w-[180px]">
-                        <Select
-                          value={thread.featuredKind || "featured"}
-                          disabled={busy}
-                          onValueChange={(value) =>
-                            onUpdate(thread, {
-                              featuredKind: value as Thread["featuredKind"],
-                            })
-                          }
-                        >
-                          <SelectTrigger
-                            aria-label={`Featured placement for ${thread.title}`}
-                            className="h-7 bg-background px-2 text-xs shadow-none"
+                      <td className="max-w-xs px-4 py-3.5">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="truncate font-medium text-foreground"
+                            title={thread.title}
                           >
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="featured">Featured</SelectItem>
-                            <SelectItem value="pinned">Pinned</SelectItem>
-                            {thread.official && (
-                              <SelectItem value="announcement">
-                                Official announcement
-                              </SelectItem>
-                            )}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    )}
-                  </td>
-
-                  <td className="whitespace-nowrap px-3 py-3.5 text-xs text-muted-foreground">
-                    {THREAD_CATEGORY_LABELS[thread.category]}
-                  </td>
-
-                  <td className="whitespace-nowrap px-3 py-3.5">
-                    <ThreadStatusText value={thread.status} />
-                  </td>
-
-                  <td className="w-[148px] px-3 py-3.5">
-                    {thread.category === "feature" ? (
-                      <Select
-                        value={thread.progress || "under_review"}
-                        disabled={busy}
-                        onValueChange={(value) =>
-                          onUpdate(thread, {
-                            progress: value as ThreadProgress,
-                          })
-                        }
-                      >
-                        <SelectTrigger
-                          aria-label={`Roadmap status for ${thread.title}`}
-                          className="h-8 bg-background px-2.5 text-xs shadow-none"
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="under_review">
-                            Under review
-                          </SelectItem>
-                          <SelectItem value="planned">Planned</SelectItem>
-                          <SelectItem value="in_progress">
-                            In progress
-                          </SelectItem>
-                          <SelectItem value="shipped">Shipped</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">—</span>
-                    )}
-                  </td>
-
-                  <td className="whitespace-nowrap px-3 py-3.5">
-                    <VisibilityText isPublic={thread.public} />
-                  </td>
-
-                  <td className="whitespace-nowrap px-3 py-3.5 text-xs text-muted-foreground">
-                    {formatDistanceToNow(new Date(thread.updatedAt), {
-                      addSuffix: true,
-                    })}
-                  </td>
-
-                  <td className="whitespace-nowrap px-5 py-3.5 text-right">
-                    <div className="inline-flex items-center justify-end gap-1">
-                      {mode === "featured" ? (
-                        <>
-                          <Button
-                            size="icon-sm"
-                            variant="ghost"
-                            disabled={busy || (page === 0 && index === 0)}
-                            aria-label={`Move ${thread.title} up`}
-                            onClick={() => onReorder(thread, "up")}
-                            className="cursor-pointer"
-                          >
-                            <ArrowUp className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button
-                            size="icon-sm"
-                            variant="ghost"
-                            disabled={
-                              busy ||
-                              (index === portal.threads.length - 1 &&
-                                (page + 1) * 30 >= portal.resultCount)
-                            }
-                            aria-label={`Move ${thread.title} down`}
-                            onClick={() => onReorder(thread, "down")}
-                            className="cursor-pointer"
-                          >
-                            <ArrowDown className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            disabled={busy}
-                            onClick={() =>
-                              onUpdate(thread, { featured: false })
-                            }
-                            className="cursor-pointer text-muted-foreground hover:text-foreground"
-                          >
-                            Unfeature
-                          </Button>
-                        </>
-                      ) : mode === "moderation" ? (
-                        <>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            disabled={busy || !thread.public}
-                            onClick={() =>
-                              onUpdate(thread, { featured: !thread.featured })
-                            }
-                            className="cursor-pointer"
-                          >
+                            {thread.title}
+                          </span>
+                          {thread.humanSupport && (
+                            <span className="shrink-0 rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-400">
+                              Escalated
+                            </span>
+                          )}
+                          {thread.official && (
+                            <span className="shrink-0 rounded border border-border/70 bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                              Team
+                            </span>
+                          )}
+                          {thread.featured && mode !== "featured" && (
                             <Star
-                              className={`h-3.5 w-3.5 ${
-                                thread.featured
-                                  ? "fill-amber-500 text-amber-500"
-                                  : ""
-                              }`}
+                              className="h-3 w-3 shrink-0 fill-amber-500 text-amber-500"
+                              aria-label="Featured"
                             />
-                            {thread.featured ? "Featured" : "Feature"}
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            disabled={busy}
-                            onClick={() =>
-                              onUpdate(thread, { public: !thread.public })
-                            }
-                            className="cursor-pointer"
+                          )}
+                        </div>
+                        {thread.featured && mode === "featured" && (
+                          <div
+                            className="mt-1.5 max-w-[168px]"
+                            onClick={(event) => event.stopPropagation()}
                           >
-                            {thread.public ? (
-                              <EyeOff className="h-3.5 w-3.5" />
-                            ) : (
-                              <Eye className="h-3.5 w-3.5" />
-                            )}
-                            {thread.public ? "Hide" : "Publish"}
-                          </Button>
-                        </>
-                      ) : (
-                        <>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            disabled={busy || thread.status === "closed"}
-                            onClick={() =>
+                            <Select
+                              value={thread.featuredKind || "featured"}
+                              disabled={busy}
+                              onValueChange={(value) =>
+                                onUpdate(thread, {
+                                  featuredKind: value as Thread["featuredKind"],
+                                })
+                              }
+                            >
+                              <SelectTrigger
+                                aria-label={`Featured placement for ${thread.title}`}
+                                className="h-7 rounded-md border-border/70 bg-background px-2 text-xs shadow-none"
+                              >
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="featured">
+                                  Featured
+                                </SelectItem>
+                                <SelectItem value="pinned">Pinned</SelectItem>
+                                {thread.official && (
+                                  <SelectItem value="announcement">
+                                    Announcement
+                                  </SelectItem>
+                                )}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        )}
+                      </td>
+
+                      <td className="whitespace-nowrap px-3 py-3.5 text-xs text-muted-foreground">
+                        {THREAD_CATEGORY_LABELS[thread.category]}
+                      </td>
+
+                      <td className="whitespace-nowrap px-3 py-3.5">
+                        <ThreadStatusText value={thread.status} />
+                      </td>
+
+                      <td
+                        className="w-[144px] px-3 py-3.5"
+                        onClick={(event) => event.stopPropagation()}
+                      >
+                        {thread.category === "feature" ? (
+                          <Select
+                            value={thread.progress || "under_review"}
+                            disabled={busy}
+                            onValueChange={(value) =>
                               onUpdate(thread, {
-                                status:
-                                  thread.status === "open"
-                                    ? "resolved"
-                                    : "open",
+                                progress: value as ThreadProgress,
                               })
                             }
-                            className="cursor-pointer"
                           >
-                            {thread.status === "open" ? "Resolve" : "Reopen"}
-                          </Button>
-                          <Button
-                            size="icon-sm"
-                            variant="ghost"
-                            asChild
-                            className="cursor-pointer"
-                          >
-                            <Link
-                              aria-label="Open thread"
-                              to={`/dashboard/conversations/inbox/chat/${thread.id}`}
+                            <SelectTrigger
+                              aria-label={`Roadmap status for ${thread.title}`}
+                              className="h-7.5 rounded-md border-border/70 bg-background px-2 text-xs shadow-none"
                             >
-                              <ChevronRight className="h-4 w-4" />
-                            </Link>
-                          </Button>
-                        </>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <EmptyState
-          icon={mode === "moderation" ? ShieldCheck : MessageSquare}
-          title="No threads found"
-          text={
-            hasFilters
-              ? "Try adjusting your search or active filters."
-              : mode === "featured"
-                ? "Feature a public thread from Moderation or publish an announcement."
-                : "New Threads activity will appear here."
-          }
-        />
-      )}
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="under_review">
+                                Under review
+                              </SelectItem>
+                              <SelectItem value="planned">Planned</SelectItem>
+                              <SelectItem value="in_progress">
+                                In progress
+                              </SelectItem>
+                              <SelectItem value="shipped">Shipped</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">
+                            —
+                          </span>
+                        )}
+                      </td>
 
-      {/* Pagination Footer */}
-      <div className="flex items-center justify-between border-t border-border px-5 py-3">
-        <p className="text-xs text-muted-foreground">
-          {portal.resultCount
-            ? `Showing ${start}–${end} of ${portal.resultCount}`
-            : "0 results"}
-        </p>
-        <div className="flex items-center gap-1">
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            disabled={!page}
-            onClick={() => setPage(page - 1)}
-            aria-label="Previous page"
-            className="cursor-pointer"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            disabled={end >= portal.resultCount}
-            onClick={() => setPage(page + 1)}
-            aria-label="Next page"
-            className="cursor-pointer"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
+                      <td className="whitespace-nowrap px-3 py-3.5 text-xs tabular-nums text-muted-foreground">
+                        <div className="inline-flex items-center gap-3">
+                          <span
+                            className="inline-flex items-center gap-1"
+                            title="Replies"
+                          >
+                            <MessageSquare
+                              className="h-3 w-3"
+                              aria-hidden="true"
+                            />
+                            {thread.replyCount ?? 0}
+                          </span>
+                          {thread.category === "feature" && (
+                            <span
+                              className="inline-flex items-center gap-0.5"
+                              title="Upvotes"
+                            >
+                              <ArrowUp className="h-3 w-3" aria-hidden="true" />
+                              {thread.votes ?? 0}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
+                      <td className="whitespace-nowrap px-3 py-3.5">
+                        <VisibilityText isPublic={thread.public} />
+                      </td>
+
+                      <td className="whitespace-nowrap px-3 py-3.5 text-xs tabular-nums text-muted-foreground">
+                        {formatDistanceToNow(new Date(thread.updatedAt), {
+                          addSuffix: true,
+                        })}
+                      </td>
+
+                      <td
+                        className="whitespace-nowrap px-4 py-3.5 text-right"
+                        onClick={(event) => event.stopPropagation()}
+                      >
+                        <div className="inline-flex items-center justify-end gap-1">
+                          {mode === "featured" && (
+                            <>
+                              <Button
+                                size="icon-sm"
+                                variant="ghost"
+                                disabled={busy || (page === 0 && index === 0)}
+                                aria-label={`Move ${thread.title} up`}
+                                onClick={() => onReorder(thread, "up")}
+                                className="cursor-pointer"
+                              >
+                                <ArrowUp className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                size="icon-sm"
+                                variant="ghost"
+                                disabled={
+                                  busy ||
+                                  (index === portal.threads.length - 1 &&
+                                    (page + 1) * PAGE_SIZE >=
+                                      portal.resultCount)
+                                }
+                                aria-label={`Move ${thread.title} down`}
+                                onClick={() => onReorder(thread, "down")}
+                                className="cursor-pointer"
+                              >
+                                <ArrowDown className="h-3.5 w-3.5" />
+                              </Button>
+                            </>
+                          )}
+
+                          {mode === "moderation" && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              disabled={busy}
+                              onClick={() =>
+                                onUpdate(thread, { public: !thread.public })
+                              }
+                              className="cursor-pointer text-xs"
+                            >
+                              {thread.public ? (
+                                <EyeOff className="h-3.5 w-3.5" />
+                              ) : (
+                                <Eye className="h-3.5 w-3.5" />
+                              )}
+                              {thread.public ? "Hide" : "Publish"}
+                            </Button>
+                          )}
+
+                          <DropdownMenu.Root>
+                            <DropdownMenu.Trigger asChild>
+                              <Button
+                                size="icon-sm"
+                                variant="ghost"
+                                aria-label={`Actions for ${thread.title}`}
+                                className="cursor-pointer text-muted-foreground hover:text-foreground"
+                              >
+                                <MoreHorizontal className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenu.Trigger>
+                            <DropdownMenu.Portal>
+                              <DropdownMenu.Content
+                                align="end"
+                                sideOffset={4}
+                                className="z-50 min-w-44 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none"
+                              >
+                                <DropdownMenu.Item
+                                  onSelect={() => onInspectThread(thread)}
+                                  className="flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-xs outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"
+                                >
+                                  <PanelRight className="h-3.5 w-3.5 text-muted-foreground" />
+                                  Inspect details
+                                </DropdownMenu.Item>
+                                <DropdownMenu.Item asChild>
+                                  <Link
+                                    to={`/dashboard/conversations/inbox/chat/${thread.id}`}
+                                    className="flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-xs outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"
+                                  >
+                                    <Inbox className="h-3.5 w-3.5 text-muted-foreground" />
+                                    Open in inbox
+                                  </Link>
+                                </DropdownMenu.Item>
+
+                                <DropdownMenu.Separator className="my-1 h-px bg-border/60" />
+
+                                {thread.status !== "closed" && (
+                                  <DropdownMenu.Item
+                                    disabled={busy}
+                                    onSelect={() =>
+                                      onUpdate(thread, {
+                                        status:
+                                          thread.status === "open"
+                                            ? "resolved"
+                                            : "open",
+                                      })
+                                    }
+                                    className="flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-xs outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:opacity-50"
+                                  >
+                                    {thread.status === "open" ? (
+                                      <CheckCircle2 className="h-3.5 w-3.5 text-muted-foreground" />
+                                    ) : (
+                                      <RotateCcw className="h-3.5 w-3.5 text-muted-foreground" />
+                                    )}
+                                    {thread.status === "open"
+                                      ? "Mark resolved"
+                                      : "Reopen thread"}
+                                  </DropdownMenu.Item>
+                                )}
+
+                                {isCommunity && (
+                                  <>
+                                    <DropdownMenu.Item
+                                      disabled={busy}
+                                      onSelect={() =>
+                                        onUpdate(thread, {
+                                          public: !thread.public,
+                                        })
+                                      }
+                                      className="flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-xs outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:opacity-50"
+                                    >
+                                      {thread.public ? (
+                                        <EyeOff className="h-3.5 w-3.5 text-muted-foreground" />
+                                      ) : (
+                                        <Eye className="h-3.5 w-3.5 text-muted-foreground" />
+                                      )}
+                                      {thread.public
+                                        ? "Hide from portal"
+                                        : "Publish to portal"}
+                                    </DropdownMenu.Item>
+
+                                    <DropdownMenu.Item
+                                      disabled={busy || !thread.public}
+                                      onSelect={() =>
+                                        onUpdate(thread, {
+                                          featured: !thread.featured,
+                                        })
+                                      }
+                                      className="flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-xs outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:opacity-50"
+                                    >
+                                      <Star
+                                        className={`h-3.5 w-3.5 ${
+                                          thread.featured
+                                            ? "fill-amber-500 text-amber-500"
+                                            : "text-muted-foreground"
+                                        }`}
+                                      />
+                                      {thread.featured
+                                        ? "Remove from featured"
+                                        : "Feature on portal"}
+                                    </DropdownMenu.Item>
+                                  </>
+                                )}
+                              </DropdownMenu.Content>
+                            </DropdownMenu.Portal>
+                          </DropdownMenu.Root>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <EmptyState
+            icon={mode === "moderation" ? ShieldCheck : MessageSquare}
+            title={
+              hasFilters
+                ? "No matching threads"
+                : mode === "featured"
+                  ? "No featured threads yet"
+                  : mode === "moderation"
+                    ? "No community posts to moderate"
+                    : "No threads yet"
+            }
+            text={
+              hasFilters
+                ? "Adjust your search query or clear active filters to see more threads."
+                : mode === "featured"
+                  ? "Publish an official team announcement or feature a public discussion from Moderation."
+                  : mode === "moderation"
+                    ? "Public questions, discussions, bug reports, and feature requests will appear here."
+                    : "Customer support requests and community discussions will appear here as they arrive."
+            }
+            action={
+              hasFilters ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setSearchInput("");
+                    onClearFilters();
+                  }}
+                  className="cursor-pointer"
+                >
+                  Reset filters
+                </Button>
+              ) : mode === "featured" ? (
+                <>
+                  <Button
+                    size="sm"
+                    onClick={() => setComposerOpen(true)}
+                    className="cursor-pointer"
+                  >
+                    <Megaphone className="h-3.5 w-3.5" />
+                    New announcement
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => onModeChange("moderation")}
+                    className="cursor-pointer"
+                  >
+                    Browse moderation
+                  </Button>
+                </>
+              ) : !portal.enabled ? (
+                <Button
+                  size="sm"
+                  onClick={() => onModeChange("branding")}
+                  className="cursor-pointer"
+                >
+                  Publish portal
+                </Button>
+              ) : undefined
+            }
+          />
+        )}
       </div>
+
+      {/* Pagination */}
+      {portal.resultCount > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <p className="text-xs tabular-nums text-muted-foreground">
+            Showing {start.toLocaleString()}–{end.toLocaleString()} of{" "}
+            {portal.resultCount.toLocaleString()}
+          </p>
+
+          <div className="flex items-center gap-2">
+            <span className="text-xs tabular-nums text-muted-foreground">
+              Page {page + 1} of {totalPages}
+            </span>
+            <div className="flex items-center gap-1">
+              <Button
+                size="icon-sm"
+                variant="outline"
+                disabled={page === 0 || fetching}
+                onClick={() => setPage(page - 1)}
+                aria-label="Previous page"
+                className="cursor-pointer"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                size="icon-sm"
+                variant="outline"
+                disabled={end >= portal.resultCount || fetching}
+                onClick={() => setPage(page + 1)}
+                aria-label="Next page"
+                className="cursor-pointer"
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Announcement Dialog */}
       <Dialog open={composerOpen} onOpenChange={setComposerOpen}>
         <DialogContent className="gap-0 p-0 sm:max-w-lg">
-          <DialogHeader className="border-b border-border/60 px-6 py-4">
+          <DialogHeader className="border-b border-border px-6 py-4">
             <DialogTitle>Publish announcement</DialogTitle>
             <DialogDescription>
-              Official announcements appear in your portal&apos;s Featured tab.
+              Official announcements are published immediately and pinned in
+              your portal&apos;s Featured tab.
             </DialogDescription>
           </DialogHeader>
           <form
@@ -565,10 +850,15 @@ export function ManageThreadsTable({
           >
             <div className="space-y-4 px-6 py-5">
               <div className="space-y-1.5">
-                <Label htmlFor="announcement-title">Title</Label>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="announcement-title">Headline</Label>
+                  <span className="text-[11px] tabular-nums text-muted-foreground">
+                    {announcementTitle.length}/180
+                  </span>
+                </div>
                 <Input
                   id="announcement-title"
-                  placeholder="Announcement headline"
+                  placeholder="e.g. Scheduled maintenance this Sunday"
                   value={announcementTitle}
                   maxLength={180}
                   onChange={(event) => setAnnouncementTitle(event.target.value)}
@@ -577,19 +867,24 @@ export function ManageThreadsTable({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="announcement-body">Message</Label>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="announcement-body">Message</Label>
+                  <span className="text-[11px] tabular-nums text-muted-foreground">
+                    {announcementText.length.toLocaleString()}/12,000
+                  </span>
+                </div>
                 <Textarea
                   id="announcement-body"
-                  placeholder="What should customers know?"
+                  placeholder="Share details customers should know…"
                   value={announcementText}
                   maxLength={12000}
                   onChange={(event) => setAnnouncementText(event.target.value)}
-                  className="min-h-28 bg-background shadow-none"
+                  className="min-h-32 bg-background shadow-none"
                   required
                 />
               </div>
             </div>
-            <DialogFooter className="border-t border-border/60 bg-muted/20 px-6 py-3.5">
+            <DialogFooter className="border-t border-border bg-muted/20 px-6 py-3.5">
               <Button
                 type="button"
                 variant="outline"
@@ -605,12 +900,12 @@ export function ManageThreadsTable({
                 }
                 className="cursor-pointer"
               >
-                Publish announcement
+                {busy ? "Publishing…" : "Publish announcement"}
               </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
-    </section>
+    </div>
   );
 }

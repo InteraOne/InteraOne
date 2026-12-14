@@ -3,19 +3,21 @@ import {
   Compass,
   LogIn,
   LogOut,
+  Map,
   Menu,
   MessageCircle,
   Moon,
   Plus,
-  Map,
   ScrollText,
   Search,
   Sparkles,
+  SquarePen,
   Sun,
   X,
 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
+import { cn } from "@/shared/lib/utils";
 import { useTheme } from "@/shared/theme/theme-context";
 import type { PortalBrand, PortalView } from "../types/types";
 
@@ -54,57 +56,35 @@ export function PortalHeader(props: PortalHeaderProps) {
       ? ["mine", "upvoted", "following"].includes(props.view)
       : props.view === key;
 
+  const navItemClass = (isActive: boolean) =>
+    cn(
+      "group relative flex h-10 w-full items-center gap-3 rounded-[8px] px-3 text-left text-[14px] transition-colors cursor-pointer",
+      isActive
+        ? "bg-sidebar-hover font-medium text-sidebar-foreground shadow-[inset_0_0_0_1px_var(--sidebar-border)]"
+        : "font-normal text-sidebar-muted hover:bg-sidebar-hover/70 hover:text-sidebar-foreground",
+    );
+
   return (
     <>
-      <header className="sticky top-0 z-40 flex h-[54px] items-center justify-between border-b border-[var(--threads-border)] bg-[var(--threads-surface)] px-[17px] min-[901px]:hidden">
-        <button
-          type="button"
-          className="grid size-[34px] shrink-0 place-items-center text-[var(--threads-text)]"
-          aria-label="Open navigation"
-          aria-controls="threads-portal-navigation"
-          aria-expanded={open}
-          onClick={() => setOpen(true)}
-        >
-          <Menu size={20} />
-        </button>
-        <Link
-          to={props.home}
-          onClick={props.onHome}
-          className="truncate text-sm font-bold text-[var(--threads-text)]"
-        >
-          {props.brand?.name || "Threads"}
-        </Link>
-        <button
-          type="button"
-          className="grid size-[34px] shrink-0 place-items-center text-[var(--threads-text)]"
-          aria-label="Search threads"
-          onClick={props.onSearch}
-        >
-          <Search size={19} />
-        </button>
-      </header>
-      {open && (
-        <button
-          type="button"
-          className="fixed inset-0 z-40 bg-sidebar/50 min-[901px]:hidden"
-          aria-label="Close navigation"
-          onClick={() => setOpen(false)}
-        />
-      )}
-      <aside
-        id="threads-portal-navigation"
-        className={`fixed inset-y-0 left-0 z-50 flex w-56 flex-col border border-sidebar-border bg-sidebar px-4 pb-[18px] pt-[27px] text-sidebar-foreground [--threads-surface:var(--sidebar)] [--threads-surface-low:var(--sidebar)] [--threads-surface-high:var(--sidebar-hover)] [--threads-text:var(--sidebar-foreground)] [--threads-muted:var(--sidebar-muted)] [--threads-border:var(--sidebar-border)] min-[901px]:top-4 min-[901px]:bottom-4 min-[901px]:left-4 min-[901px]:h-[calc(100vh-2rem)] min-[901px]:w-72 max-[900px]:w-[min(280px,85vw)] max-[900px]:transition-transform max-[900px]:duration-200 ${open ? "max-[900px]:translate-x-0" : "max-[900px]:-translate-x-[101%]"}`}
-      >
-        <div className="flex items-center justify-between gap-2 px-2">
+      {/* Mobile top bar */}
+      <header className="sticky top-0 z-40 flex h-[52px] items-center justify-between gap-2 border-b border-border bg-card/90 px-3 backdrop-blur-md min-[901px]:hidden">
+        <div className="flex min-w-0 items-center gap-2">
+          <button
+            type="button"
+            className="grid size-8 shrink-0 place-items-center rounded-[7px] text-foreground transition-colors hover:bg-muted cursor-pointer"
+            aria-label="Open navigation"
+            aria-controls="threads-portal-navigation"
+            aria-expanded={open}
+            onClick={() => setOpen(true)}
+          >
+            <Menu className="size-[18px]" />
+          </button>
           <Link
             to={props.home}
-            className="flex min-w-0 items-center gap-[11px] text-inherit no-underline"
-            onClick={() => {
-              props.onHome();
-              setOpen(false);
-            }}
+            onClick={props.onHome}
+            className="flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground no-underline"
           >
-            <span className="grid size-[38px] shrink-0 place-items-center overflow-hidden rounded-none bg-[var(--threads-action-bg)] text-primary-foreground [&_img]:size-full [&_img]:object-contain">
+            <span className="grid size-6 shrink-0 place-items-center overflow-hidden rounded-[6px] bg-primary text-primary-foreground [&_img]:size-full [&_img]:object-contain">
               {props.brand?.logoUrl ? (
                 <img
                   src={props.brand.logoUrl}
@@ -112,121 +92,252 @@ export function PortalHeader(props: PortalHeaderProps) {
                   referrerPolicy="no-referrer"
                 />
               ) : (
-                <MessageCircle size={20} />
+                <MessageCircle className="size-3.5" />
               )}
             </span>
-            <span className="grid min-w-0 gap-px [&_strong]:truncate [&_strong]:text-[15px] [&_strong]:font-bold [&_strong]:leading-[1.2] [&_small]:text-xs [&_small]:leading-[1.25] [&_small]:text-[var(--threads-muted)]">
-              <strong>{props.brand?.name || "Threads"}</strong>
-              <small>Community portal</small>
-            </span>
+            <span className="truncate">{props.brand?.name || "Threads"}</span>
           </Link>
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
           <button
             type="button"
-            className="hidden size-[30px] shrink-0 place-items-center text-[var(--threads-muted)] max-[900px]:grid"
-            aria-label="Close navigation"
-            onClick={() => setOpen(false)}
+            className="grid size-8 place-items-center rounded-[7px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
+            aria-label="Search threads"
+            onClick={props.onSearch}
           >
-            <X size={18} />
+            <Search className="size-[17px]" />
           </button>
-        </div>
-
-        <button
-          type="button"
-          className="mt-6 flex h-10 w-full items-center gap-2.5 rounded-none border border-[var(--threads-border)] bg-[var(--threads-surface)] px-2.5 text-left text-[13px] text-[var(--threads-muted)] hover:border-[var(--threads-primary)] hover:text-[var(--threads-text)] [&_span]:flex-1 [&_kbd]:rounded-none [&_kbd]:border [&_kbd]:border-[var(--threads-border)] [&_kbd]:px-[5px] [&_kbd]:py-px [&_kbd]:text-[10px]"
-          onClick={() => {
-            props.onSearch();
-            setOpen(false);
-          }}
-        >
-          <Search size={17} />
-          <span>Search threads</span>
-          <kbd>/</kbd>
-        </button>
-
-        <div className="mt-6">
-          <p className="mx-[11px] mb-[9px] text-xs font-bold uppercase tracking-[0.105em] text-[var(--threads-muted)]">
-            Explore
-          </p>
-          <nav aria-label="Portal navigation" className="grid gap-[3px]">
-            {navigation.map(({ key, label, icon: Icon }) => (
-              <button
-                key={key}
-                type="button"
-                className={`flex min-h-[41px] w-full items-center gap-[11px] rounded-md px-[11px] text-left text-sm font-semibold hover:bg-[var(--threads-surface-high)] hover:text-[var(--threads-text)] [&_span:nth-child(2)]:flex-1 ${active(key) ? "bg-[color-mix(in_srgb,var(--threads-primary)_11%,var(--threads-surface))] text-[var(--threads-primary)]" : "text-[var(--threads-muted)]"}`}
-                aria-current={active(key) ? "page" : undefined}
-                onClick={() => visit(key)}
-              >
-                <Icon size={18} strokeWidth={1.9} />
-                <span>{label}</span>
-              </button>
-            ))}
-          </nav>
-        </div>
-
-        <div className="mt-[19px] border-t border-[var(--threads-border)] pt-[19px]">
-          <p className="mx-[11px] mb-[9px] text-xs font-bold uppercase tracking-[0.105em] text-[var(--threads-muted)]">
-            Your activity
-          </p>
-          <button
-            type="button"
-            className={`flex min-h-[41px] w-full items-center gap-[11px] rounded-md px-[11px] text-left text-sm font-semibold hover:bg-[var(--threads-surface-high)] hover:text-[var(--threads-text)] ${active("mine") ? "bg-[color-mix(in_srgb,var(--threads-primary)_11%,var(--threads-surface))] text-[var(--threads-primary)]" : "text-[var(--threads-muted)]"}`}
-            aria-current={active("mine") ? "page" : undefined}
-            onClick={() => visit("mine")}
-          >
-            <MessageCircle size={18} strokeWidth={1.9} />
-            <span className="flex-1">My threads</span>
-            {props.signedIn && props.myCount > 0 && (
-              <span className="text-xs">
-                {props.myCount > 99 ? "99+" : props.myCount}
-              </span>
-            )}
-          </button>
-          <button
-            type="button"
-            className={`flex min-h-[41px] w-full items-center gap-[11px] rounded-md px-[11px] text-left text-sm font-semibold hover:bg-[var(--threads-surface-high)] hover:text-[var(--threads-text)] [&_span:nth-child(2)]:flex-1 ${props.view === "updates" ? "bg-[color-mix(in_srgb,var(--threads-primary)_11%,var(--threads-surface))] text-[var(--threads-primary)]" : "text-[var(--threads-muted)]"}`}
-            aria-current={props.view === "updates" ? "page" : undefined}
-            onClick={() => visit("updates")}
-          >
-            <Bell size={18} strokeWidth={1.9} />
-            <span>Updates</span>
-            {props.signedIn && props.updateCount > 0 && (
-              <span className="min-w-[22px] rounded-none bg-[var(--threads-surface)] px-[5px] py-0.5 text-center text-xs text-[var(--threads-muted)]">
-                {props.updateCount > 99 ? "99+" : props.updateCount}
-              </span>
-            )}
-          </button>
-        </div>
-
-        <div className="mt-auto pt-6">
           {!props.unavailable && (
             <button
               type="button"
-              className="inline-flex min-h-[39px] w-full items-center justify-center gap-2 rounded-md border border-[var(--threads-action-bg)] bg-[var(--threads-action-bg)] px-[15px] text-[13px] font-bold text-primary-foreground hover:brightness-[0.92] min-[901px]:hidden"
-              onClick={() => {
-                props.onNewThread();
-                setOpen(false);
-              }}
+              className="grid size-8 place-items-center rounded-[7px] bg-primary text-primary-foreground transition-colors hover:bg-primary-hover cursor-pointer"
+              aria-label="Start a thread"
+              onClick={props.onNewThread}
             >
-              <Plus size={18} /> Start a thread
+              <Plus className="size-[17px]" />
             </button>
           )}
-          <div className="mt-[18px] grid gap-0.5 border-t border-[var(--threads-border)] pt-[14px] [&_button]:flex [&_button]:min-h-[34px] [&_button]:items-center [&_button]:gap-[11px] [&_button]:rounded-none [&_button]:px-[9px] [&_button]:text-left [&_button]:text-[13px] [&_button]:text-[var(--threads-muted)] [&_button:hover]:bg-[var(--threads-surface-high)] [&_button:hover]:text-[var(--threads-text)] [&_button:disabled]:opacity-50">
-            <button type="button" onClick={toggleTheme}>
-              {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
-              <span>{theme === "dark" ? "Light mode" : "Dark mode"}</span>
+        </div>
+      </header>
+
+      {open && (
+        <button
+          type="button"
+          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px] dark:bg-black/65 min-[901px]:hidden"
+          aria-label="Close navigation"
+          onClick={() => setOpen(false)}
+        />
+      )}
+
+      {/* Docked Linear-style left sidebar */}
+      <aside
+        id="threads-portal-navigation"
+        className={cn(
+          "fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground max-[900px]:w-[min(284px,85vw)] max-[900px]:shadow-2xl max-[900px]:transition-transform max-[900px]:duration-200",
+          open ? "max-[900px]:translate-x-0" : "max-[900px]:-translate-x-full",
+        )}
+      >
+        {/* Top Workspace Header */}
+        <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-sidebar-border/80 px-4">
+          <Link
+            to={props.home}
+            className="flex min-w-0 items-center gap-2.5 text-inherit no-underline"
+            onClick={() => {
+              props.onHome();
+              setOpen(false);
+            }}
+          >
+            <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-[8px] bg-primary text-primary-foreground shadow-2xs [&_img]:size-full [&_img]:object-contain">
+              {props.brand?.logoUrl ? (
+                <img
+                  src={props.brand.logoUrl}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <MessageCircle className="size-4" />
+              )}
+            </span>
+            <span className="grid min-w-0">
+              <strong className="truncate text-[15px] font-semibold leading-tight tracking-[-0.01em] text-sidebar-foreground">
+                {props.brand?.name || "Threads"}
+              </strong>
+              <small className="truncate text-[12px] leading-tight text-sidebar-muted">
+                Community
+              </small>
+            </span>
+          </Link>
+
+          <div className="flex shrink-0 items-center gap-0.5">
+            {!props.unavailable && (
+              <button
+                type="button"
+                title="New thread"
+                aria-label="New thread"
+                onClick={() => {
+                  props.onNewThread();
+                  setOpen(false);
+                }}
+                className="grid size-8 place-items-center rounded-[7px] text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-foreground cursor-pointer"
+              >
+                <SquarePen className="size-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              className="hidden size-8 place-items-center rounded-[7px] text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-foreground max-[900px]:grid cursor-pointer"
+              aria-label="Close navigation"
+              onClick={() => setOpen(false)}
+            >
+              <X className="size-4" />
             </button>
+          </div>
+        </div>
+
+        {/* Scrollable Navigation Body */}
+        <div className="flex-1 overflow-y-auto px-3 py-4">
+          <button
+            type="button"
+            className="mb-5 flex h-10 w-full items-center gap-2.5 rounded-[9px] border border-sidebar-border bg-background/70 px-3 text-left text-[13.5px] text-sidebar-muted transition-colors hover:border-foreground/25 hover:bg-sidebar-hover hover:text-sidebar-foreground dark:border-white/[0.12] dark:bg-white/[0.04] dark:hover:border-white/[0.22] cursor-pointer"
+            onClick={() => {
+              props.onSearch();
+              setOpen(false);
+            }}
+          >
+            <Search className="size-4 shrink-0" />
+            <span className="flex-1 truncate">Quick search…</span>
+            <kbd className="rounded-[5px] border border-sidebar-border bg-sidebar px-1.5 py-0.5 font-mono text-[11px] leading-none text-sidebar-muted">
+              /
+            </kbd>
+          </button>
+
+          <nav aria-label="Portal navigation" className="space-y-6">
+            <div>
+              <p className="mb-2 px-3 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-sidebar-muted">
+                Explore
+              </p>
+              <div className="grid gap-1">
+                {navigation.map(({ key, label, icon: Icon }) => {
+                  const isActive = active(key);
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      className={navItemClass(isActive)}
+                      aria-current={isActive ? "page" : undefined}
+                      onClick={() => visit(key)}
+                    >
+                      <Icon
+                        className={cn(
+                          "size-[18px] shrink-0 transition-colors",
+                          isActive
+                            ? "text-primary"
+                            : "text-sidebar-muted group-hover:text-sidebar-foreground",
+                        )}
+                        strokeWidth={1.75}
+                      />
+                      <span className="flex-1 truncate">{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <p className="mb-2 px-3 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-sidebar-muted">
+                Your activity
+              </p>
+              <div className="grid gap-1">
+                <button
+                  type="button"
+                  className={navItemClass(active("mine"))}
+                  aria-current={active("mine") ? "page" : undefined}
+                  onClick={() => visit("mine")}
+                >
+                  <MessageCircle
+                    className={cn(
+                      "size-[18px] shrink-0 transition-colors",
+                      active("mine")
+                        ? "text-primary"
+                        : "text-sidebar-muted group-hover:text-sidebar-foreground",
+                    )}
+                    strokeWidth={1.75}
+                  />
+                  <span className="flex-1 truncate">My threads</span>
+                  {props.signedIn && props.myCount > 0 && (
+                    <span className="text-[12px] font-medium tabular-nums text-sidebar-muted">
+                      {props.myCount > 99 ? "99+" : props.myCount}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className={navItemClass(props.view === "updates")}
+                  aria-current={props.view === "updates" ? "page" : undefined}
+                  onClick={() => visit("updates")}
+                >
+                  <Bell
+                    className={cn(
+                      "size-[18px] shrink-0 transition-colors",
+                      props.view === "updates"
+                        ? "text-primary"
+                        : "text-sidebar-muted group-hover:text-sidebar-foreground",
+                    )}
+                    strokeWidth={1.75}
+                  />
+                  <span className="flex-1 truncate">Updates</span>
+                  {props.signedIn && props.updateCount > 0 && (
+                    <span className="min-w-[20px] rounded-full bg-primary/15 px-1.5 py-0.5 text-center text-[11px] font-semibold tabular-nums text-primary">
+                      {props.updateCount > 99 ? "99+" : props.updateCount}
+                    </span>
+                  )}
+                </button>
+              </div>
+            </div>
+          </nav>
+        </div>
+
+        {/* Compact Utility Footer */}
+        <div className="shrink-0 border-t border-sidebar-border/80 p-3.5">
+          <div className="flex items-center gap-1.5">
             {!props.unavailable && (
               <button
                 type="button"
                 disabled={props.busy}
                 onClick={props.onSession}
+                className="flex h-9 flex-1 items-center gap-2.5 rounded-[8px] px-3 text-left text-[13.5px] font-medium text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-foreground disabled:opacity-50 cursor-pointer"
               >
-                {props.signedIn ? <LogOut size={17} /> : <LogIn size={17} />}
+                {props.signedIn ? (
+                  <LogOut className="size-4 shrink-0" strokeWidth={1.75} />
+                ) : (
+                  <LogIn className="size-4 shrink-0" strokeWidth={1.75} />
+                )}
                 <span>{props.signedIn ? "Sign out" : "Sign in"}</span>
               </button>
             )}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={
+                theme === "dark"
+                  ? "Switch to light mode"
+                  : "Switch to dark mode"
+              }
+              aria-label={
+                theme === "dark"
+                  ? "Switch to light mode"
+                  : "Switch to dark mode"
+              }
+              className="grid size-9 shrink-0 place-items-center rounded-[8px] text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-foreground cursor-pointer"
+            >
+              {theme === "dark" ? (
+                <Sun className="size-[18px]" strokeWidth={1.75} />
+              ) : (
+                <Moon className="size-[18px]" strokeWidth={1.75} />
+              )}
+            </button>
           </div>
-          <p className="mx-[9px] mt-[22px] text-xs text-[var(--threads-muted)]">
+          <p className="mt-2.5 px-3 text-[12px] text-sidebar-muted">
             Powered by InteraOne
           </p>
         </div>

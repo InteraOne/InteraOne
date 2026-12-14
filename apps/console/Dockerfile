@@ -35,7 +35,10 @@ COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 # Entrypoint: replaces __PLACEHOLDER__ strings with real env vars at startup
 COPY entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
+RUN chmod +x /entrypoint.sh && \
+    chown -R nginx:nginx /usr/share/nginx/html /var/cache/nginx /var/log/nginx /etc/nginx/conf.d /entrypoint.sh
+
+USER nginx
 
 # Expose port
 EXPOSE 3000

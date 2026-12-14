@@ -14,8 +14,8 @@
     "check-types": "turbo run check-types"
   },
   "devDependencies": {
-    "prettier": "^3.6.2",
-    "turbo": "^2.5.5",
+    "prettier": "^3.10.3",
+    "turbo": "^2.11.14",
     "typescript": "5.8.3"
   },
   "engines": {
@@ -24,7 +24,15 @@
   "packageManager": "pnpm@9.15.0",
   "dependencies": {
     "@ompharate/better-context": "^1.0.0",
-    "dodopayments": "^2.27.0",
-    "zod": "^4.3.6"
+    "dodopayments": "^2.66.0",
+    "zod": "^4.6.7"
+  },
+  "pnpm": {
+    "overrides": {
+      "js-yaml": "^4.3.2",
+      "undici": "^7.30.1",
+      "decode-uri-component": "^0.5.1",
+      "mongoose@8>mongodb": "^6.22.0"
+    }
   }
 }

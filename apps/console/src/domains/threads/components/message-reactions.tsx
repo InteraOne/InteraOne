@@ -1,6 +1,6 @@
 import { SmilePlus } from "lucide-react";
 import { Popover } from "radix-ui";
-
+import { cn } from "@/shared/lib/utils";
 import type { Reaction } from "../types/types";
 
 const emojis = [
@@ -33,7 +33,7 @@ export function MessageReactions({
 }) {
   return (
     <div
-      className="mt-3 flex flex-wrap items-center gap-1.5"
+      className="flex flex-wrap items-center gap-1.5"
       aria-label="Message reactions"
     >
       {reactions.map((reaction) => (
@@ -43,10 +43,15 @@ export function MessageReactions({
           disabled={disabled}
           aria-pressed={reaction.reacted}
           aria-label={`${reaction.reacted ? "Remove" : "Add"} ${reaction.emoji} reaction`}
-          className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-[13px] font-medium transition-colors disabled:opacity-60 ${reaction.reacted ? "border-[var(--threads-primary)] bg-[color-mix(in_srgb,var(--threads-primary)_10%,transparent)] text-[var(--threads-primary)]" : "border-border/70 bg-muted/35 hover:border-[var(--threads-primary)] hover:bg-muted"}`}
+          className={cn(
+            "inline-flex h-7 items-center gap-1 rounded-full border px-2 text-[12px] font-medium tabular-nums transition-colors disabled:opacity-50 cursor-pointer",
+            reaction.reacted
+              ? "border-[var(--portal-accent-border)] bg-[var(--portal-accent-soft)] text-[var(--portal-accent-text)]"
+              : "border-border bg-muted/30 text-foreground/85 hover:border-[var(--portal-accent-border)] hover:bg-muted/70",
+          )}
           onClick={() => onToggle(reaction.emoji, !reaction.reacted)}
         >
-          <span className="text-sm leading-none">{reaction.emoji}</span>
+          <span className="text-[13px] leading-none">{reaction.emoji}</span>
           <span>{reaction.count}</span>
         </button>
       ))}
@@ -56,9 +61,9 @@ export function MessageReactions({
             type="button"
             disabled={disabled}
             aria-label="Add emoji reaction"
-            className="grid size-8 place-items-center rounded-full border border-border/70 bg-muted/25 text-muted-foreground transition-colors hover:border-[var(--threads-primary)] hover:bg-muted hover:text-foreground disabled:opacity-60"
+            className="grid size-7 place-items-center rounded-full border border-border/80 bg-transparent text-muted-foreground transition-colors hover:border-border hover:bg-muted/70 hover:text-foreground disabled:opacity-50 cursor-pointer"
           >
-            <SmilePlus className="size-4" />
+            <SmilePlus className="size-3.5" />
           </button>
         </Popover.Trigger>
         <Popover.Portal>
@@ -66,10 +71,10 @@ export function MessageReactions({
             side="top"
             align="start"
             sideOffset={8}
-            className="z-[70] w-72 rounded-xl border bg-popover p-3 text-popover-foreground shadow-xl outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
+            className="z-[70] w-68 rounded-[12px] border border-border bg-popover p-2.5 text-foreground shadow-xl ring-1 ring-black/5 outline-none dark:ring-white/5 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
           >
-            <p className="mb-2 px-1 text-[13px] font-semibold">
-              React to this message
+            <p className="mb-2 px-1 text-[11.5px] font-medium text-muted-foreground">
+              Add reaction
             </p>
             <div className="grid grid-cols-8 gap-1">
               {emojis.map((emoji) => {
@@ -81,7 +86,10 @@ export function MessageReactions({
                     <button
                       type="button"
                       aria-label={`React with ${emoji}`}
-                      className={`grid size-8 place-items-center rounded-lg text-lg transition-transform hover:scale-110 hover:bg-muted ${selected ? "bg-muted ring-1 ring-[var(--threads-primary)]" : ""}`}
+                      className={cn(
+                        "grid size-7 place-items-center rounded-[7px] text-base transition-transform hover:scale-110 hover:bg-muted cursor-pointer",
+                        selected && "bg-muted ring-1 ring-primary/60",
+                      )}
                       onClick={() => onToggle(emoji, !selected)}
                     >
                       {emoji}

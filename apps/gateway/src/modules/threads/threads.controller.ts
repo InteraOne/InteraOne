@@ -16,7 +16,11 @@ import {
   verifyDomain,
 } from "./services/threads-domain.service";
 import { threadsManageService } from "./services/threads-manage.service";
-import { getReleaseDtos, threadsService } from "./services/threads.service";
+import {
+  formatPublicLogo,
+  getReleaseDtos,
+  threadsService,
+} from "./services/threads.service";
 import type { PortalActor, PortalOrganization } from "./threads.types";
 
 function requirePortalActor(res: Response): PortalActor {
@@ -138,6 +142,11 @@ export const threadsManageController = {
     res.json(result);
   },
 
+  async deleteRelease(req: Request, res: Response) {
+    await threadsManageService.deleteRelease(getOrgId(req), req.params.id);
+    res.sendStatus(204);
+  },
+
   async reorderFeaturedThread(req: Request, res: Response) {
     const result = await threadsManageService.reorderFeaturedThread(
       getOrgId(req),
@@ -178,7 +187,15 @@ export const threadsPortalController = {
   },
 
   async requestCode(req: Request, res: Response) {
-    await challenge(res.locals.orgId, res.locals.org.name, req.body?.email);
+    await challenge(
+      res.locals.orgId,
+      res.locals.org.threadsTitle || res.locals.org.name,
+      req.body?.email,
+      {
+        accent: res.locals.org.threadsAccent,
+        logoUrl: formatPublicLogo(res.locals.org),
+      },
+    );
     res.sendStatus(204);
   },
 

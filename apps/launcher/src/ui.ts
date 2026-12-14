@@ -7,6 +7,12 @@ import { WidgetConfig, WidgetServerConfig, WidgetState } from './types';
 
 const DOCK_TRANSITION = 'width 0.34s cubic-bezier(0.22, 1, 0.36, 1), height 0.34s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.34s cubic-bezier(0.22, 1, 0.36, 1), transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease';
 
+const DEFAULT_OUTSIDE_SUGGESTIONS: Array<{ text: string; showOutside: boolean }> = [
+  { text: 'Get help with a question', showOutside: true },
+  { text: 'Learn about services', showOutside: true },
+  { text: 'Contact support', showOutside: true },
+];
+
 export class WidgetUI {
   private config: WidgetConfig;
   private state: WidgetState;
@@ -33,7 +39,11 @@ export class WidgetUI {
   private scrollEndTimer: number | null = null;
   private mobileCloseTimer: number | null = null;
   private outsideChipsRevealFrame: number | null = null;
+  private outsideChipsHideTimer: number | null = null;
+  private outsideChipsExitTimer: number | null = null;
   private outsideChipsVisible = false;
+  private isLauncherHovered = false;
+  private isOutsideChipsHovered = false;
   private isPageScrolling = false;
   private outsideClickHandler: ((event: MouseEvent) => void) | null = null;
   private hasStartedChat = false;
@@ -283,8 +293,11 @@ export class WidgetUI {
         this.showOutsideChips();
       }
     });
-    this.launcherInput.addEventListener('focus', () => this.showOutsideChips());
-    this.launcherInput.addEventListener('blur', () => this.hideOutsideChips());
+    this.launcherInput.addEventListener('focus', () => {
+      this.cancelOutsideChipsHide();
+      this.showOutsideChips();
+    });
+    this.launcherInput.addEventListener('blur', () => this.scheduleHideOutsideChips(0));
     this.launcherInput.addEventListener('mousedown', (event) => event.stopPropagation());
     this.launcherInput.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter') return;
@@ -338,18 +351,54 @@ export class WidgetUI {
     this.open();
   }
 
+  private isOutsideChipsTriggerActive(): boolean {
+    return (
+      this.isLauncherHovered
+      || this.isOutsideChipsHovered
+      || document.activeElement === this.launcherInput
+    );
+  }
+
+  private cancelOutsideChipsHide(): void {
+    if (this.outsideChipsHideTimer !== null) {
+      window.clearTimeout(this.outsideChipsHideTimer);
+      this.outsideChipsHideTimer = null;
+    }
+    if (this.outsideChipsExitTimer !== null) {
+      window.clearTimeout(this.outsideChipsExitTimer);
+      this.outsideChipsExitTimer = null;
+    }
+  }
+
+  private scheduleHideOutsideChips(delayMs = 150): void {
+    this.cancelOutsideChipsHide();
+    if (delayMs <= 0) {
+      if (!this.isOutsideChipsTriggerActive()) {
+        this.hideOutsideChips(false);
+      }
+      return;
+    }
+    this.outsideChipsHideTimer = window.setTimeout(() => {
+      this.outsideChipsHideTimer = null;
+      if (!this.isOutsideChipsTriggerActive()) {
+        this.hideOutsideChips(false);
+      }
+    }, delayMs);
+  }
+
   private showOutsideChips(): void {
+    this.cancelOutsideChipsHide();
     if (
       this.hasStartedChat
       || this.isPageScrolling
       || !this.pageVisible
       || this.state.isOpen
       || !this.outsideChipsContainer
-      || document.activeElement !== this.launcherInput
+      || !this.isOutsideChipsTriggerActive()
     ) return;
 
-    // Focus and click fire during the same interaction. Do not restart a
-    // reveal that is already running (or replay one that is already visible).
+    // Focus and hover can fire during the same interaction. Do not restart a
+    // reveal that is already running or replay one that is already visible.
     if (this.outsideChipsVisible) return;
     this.outsideChipsVisible = true;
 
@@ -361,7 +410,7 @@ export class WidgetUI {
       chip.style.opacity = reduceMotion ? '1' : '0';
       chip.style.transform = reduceMotion
         ? 'translateY(0) scale(1)'
-        : 'translateY(12px) scale(0.96)';
+        : 'translateY(10px) scale(0.97)';
     });
 
     Object.assign(this.outsideChipsContainer.style, {
@@ -374,23 +423,17 @@ export class WidgetUI {
 
     if (reduceMotion) return;
 
-    // Reveal the suggestion nearest the input first, then fan upward. Waiting
-    // one frame establishes the hidden starting pose without flashing content.
+    // Reveal the suggestion nearest the launcher first, then cascade upward smoothly.
     this.outsideChipsRevealFrame = window.requestAnimationFrame(() => {
       this.outsideChipsRevealFrame = null;
-      chips.reverse().forEach((chip, index) => {
+      chips.slice().reverse().forEach((chip, index) => {
         chip.style.opacity = '1';
         chip.style.transform = 'translateY(0) scale(1)';
         chip.animate(
           [
             {
               opacity: 0,
-              transform: 'translateY(12px) scale(0.96)',
-            },
-            {
-              opacity: 1,
-              transform: 'translateY(-1px) scale(1.01)',
-              offset: 0.76,
+              transform: 'translateY(10px) scale(0.97)',
             },
             {
               opacity: 1,
@@ -398,9 +441,9 @@ export class WidgetUI {
             },
           ],
           {
-            duration: 320,
-            delay: index * 45,
-            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            duration: 280,
+            delay: index * 40,
+            easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
             fill: 'backwards',
           },
         );
@@ -422,31 +465,83 @@ export class WidgetUI {
     }
 
     if (started) {
-      this.hideOutsideChips();
+      this.hideOutsideChips(true);
     } else {
       this.showOutsideChips();
     }
   }
 
-  private hideOutsideChips(): void {
+  private hideOutsideChips(immediate = true): void {
+    this.cancelOutsideChipsHide();
     if (!this.outsideChipsContainer) return;
+    const wasVisible = this.outsideChipsVisible;
     this.outsideChipsVisible = false;
 
     if (this.outsideChipsRevealFrame !== null) {
       window.cancelAnimationFrame(this.outsideChipsRevealFrame);
       this.outsideChipsRevealFrame = null;
     }
-    Array.from(this.outsideChipsContainer.children).forEach((chip) => {
+
+    const chips = Array.from(this.outsideChipsContainer.children) as HTMLElement[];
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (immediate || !wasVisible || reduceMotion) {
+      chips.forEach((chip) => {
+        chip.getAnimations().forEach((animation) => animation.cancel());
+        chip.style.opacity = '0';
+        chip.style.transform = 'translateY(8px) scale(0.98)';
+      });
+
+      Object.assign(this.outsideChipsContainer.style, {
+        display: 'none',
+        visibility: 'hidden',
+        opacity: '0',
+        pointerEvents: 'none',
+        transform: 'translateX(var(--InteraOne-anchor-translate, -50%)) translateY(6px)',
+      });
+      return;
+    }
+
+    // Smoothly cascade out top-to-bottom on mouse leave / blur.
+    this.outsideChipsContainer.style.pointerEvents = 'none';
+    chips.forEach((chip, index) => {
       chip.getAnimations().forEach((animation) => animation.cancel());
+      chip.animate(
+        [
+          {
+            opacity: 1,
+            transform: 'translateY(0) scale(1)',
+          },
+          {
+            opacity: 0,
+            transform: 'translateY(8px) scale(0.98)',
+          },
+        ],
+        {
+          duration: 180,
+          delay: index * 22,
+          easing: 'cubic-bezier(0.4, 0, 1, 1)',
+          fill: 'forwards',
+        },
+      );
     });
 
-    Object.assign(this.outsideChipsContainer.style, {
-      display: 'none',
-      visibility: 'hidden',
-      opacity: '0',
-      pointerEvents: 'none',
-      transform: 'translateX(var(--InteraOne-anchor-translate, -50%)) translateY(8px)',
-    });
+    const totalExitMs = 180 + Math.max(0, chips.length - 1) * 22 + 20;
+    this.outsideChipsExitTimer = window.setTimeout(() => {
+      this.outsideChipsExitTimer = null;
+      if (this.outsideChipsVisible || !this.outsideChipsContainer) return;
+      chips.forEach((chip) => {
+        chip.getAnimations().forEach((animation) => animation.cancel());
+        chip.style.opacity = '0';
+        chip.style.transform = 'translateY(8px) scale(0.98)';
+      });
+      Object.assign(this.outsideChipsContainer.style, {
+        display: 'none',
+        visibility: 'hidden',
+        opacity: '0',
+        pointerEvents: 'none',
+      });
+    }, totalExitMs);
   }
 
   private hideFloatingLauncherForScroll(): void {
@@ -700,16 +795,21 @@ export class WidgetUI {
 
     // Hover effects
     this.button.addEventListener('mouseenter', () => {
+      this.isLauncherHovered = true;
+      this.cancelOutsideChipsHide();
       if (!this.state.isOpen && this.button) {
-        this.button.style.transform = 'translateX(var(--InteraOne-anchor-translate, -50%)) translateY(-2px) scale(1)';
-        this.button.style.boxShadow = '0 2px 8px rgba(38, 38, 42, 0.08)';
+        this.button.style.transform = 'translateX(var(--InteraOne-anchor-translate, -50%)) translateY(-1px) scale(1)';
+        this.button.style.boxShadow = '0 6px 20px rgba(0, 0, 0, 0.14)';
+        this.showOutsideChips();
       }
     });
 
     this.button.addEventListener('mouseleave', () => {
+      this.isLauncherHovered = false;
       if (!this.state.isOpen && this.button) {
         this.button.style.transform = 'translateX(var(--InteraOne-anchor-translate, -50%)) translateY(0) scale(1)';
         this.button.style.boxShadow = 'none';
+        this.scheduleHideOutsideChips();
       }
     });
 
@@ -752,73 +852,93 @@ export class WidgetUI {
    * Called after createButton(). Hidden when widget is open.
    */
   private renderOutsideChips(): void {
-    const outside = (this.config.suggestions || []).filter((s) => s.showOutside && s.text);
+    const configured = (this.config.suggestions || []).filter((s) => Boolean(s?.text?.trim()));
+    const outside = configured.length > 0
+      ? configured.filter((s) => s.showOutside)
+      : DEFAULT_OUTSIDE_SUGGESTIONS;
     if (outside.length === 0) return;
+
+    const horizontalPosition = this.getHorizontalPosition();
+    const alignRight = horizontalPosition === 'bottom-right';
 
     this.outsideChipsContainer = document.createElement('div');
     this.outsideChipsContainer.id = 'InteraOne-outside-chips';
     Object.assign(this.outsideChipsContainer.style, {
       position: 'fixed',
-      bottom: '78px',
+      bottom: '68px',
+      paddingBottom: '12px',
+      paddingLeft: alignRight ? '0px' : '4px',
+      paddingRight: alignRight ? '4px' : '0px',
+      boxSizing: 'border-box',
       right: 'auto',
       left: '50%',
-      display: 'flex',
+      display: 'none',
       flexDirection: 'column',
-      alignItems: 'flex-start',
-      gap: '10px',
+      alignItems: alignRight ? 'flex-end' : 'flex-start',
+      gap: '7px',
       zIndex: '2147483644',
       transform: 'translateX(var(--InteraOne-anchor-translate, -50%))',
       width: 'min(600px, calc(100vw - 32px))',
       visibility: 'hidden',
       opacity: '0',
       pointerEvents: 'none',
-      transition: 'opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease',
+    });
+    this.outsideChipsContainer.addEventListener('mouseenter', () => {
+      this.isOutsideChipsHovered = true;
+      this.cancelOutsideChipsHide();
+    });
+    this.outsideChipsContainer.addEventListener('mouseleave', () => {
+      this.isOutsideChipsHovered = false;
+      this.scheduleHideOutsideChips();
     });
     this.applyHorizontalAnchor(this.outsideChipsContainer);
-    this.outsideChipsContainer.style.alignItems = this.getHorizontalPosition() === 'bottom-right'
-      ? 'flex-end'
-      : 'flex-start';
 
     outside.forEach((s) => {
       const chip = document.createElement('button');
+      chip.type = 'button';
       chip.textContent = s.text;
       Object.assign(chip.style, {
-        background: 'rgba(255, 255, 255, 0.72)',
-        color: '#38201b',
-        border: '1px solid rgba(56, 32, 27, 0.12)',
-        borderRadius: '10px',
-        padding: '8px 14px',
-        fontSize: '14px',
-        lineHeight: '1.1',
-        fontWeight: '600',
+        background: 'rgba(72, 72, 74, 0.62)',
+        color: '#ffffff',
+        border: '1px solid rgba(255, 255, 255, 0.16)',
+        borderRadius: '999px',
+        padding: '9px 16px',
+        fontSize: '13.5px',
+        lineHeight: '1.3',
+        fontWeight: '500',
+        letterSpacing: '-0.01em',
+        textAlign: 'left',
         cursor: 'pointer',
-        boxShadow: '0 8px 24px rgba(56, 32, 27, 0.09)',
+        boxShadow: '0 4px 14px rgba(0, 0, 0, 0.14), 0 1px 2px rgba(0, 0, 0, 0.08)',
         whiteSpace: 'normal',
-        maxWidth: 'min(340px, calc(100vw - 64px))',
+        width: 'fit-content',
+        maxWidth: 'min(420px, calc(100vw - 48px))',
         overflow: 'visible',
-        transition: 'all 0.22s cubic-bezier(0.22, 1, 0.36, 1)',
-        fontFamily: '"DM Sans", sans-serif',
-        display: 'inline-block',
-        backdropFilter: 'blur(18px) saturate(1.2)',
-        WebkitBackdropFilter: 'blur(18px) saturate(1.2)',
+        transition: 'background 0.18s ease, border-color 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease',
+        fontFamily: '"DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+        display: 'inline-flex',
+        alignItems: 'center',
+        backdropFilter: 'blur(16px) saturate(1.2)',
+        WebkitBackdropFilter: 'blur(16px) saturate(1.2)',
         wordBreak: 'break-word',
         pointerEvents: 'auto',
       });
       chip.addEventListener('mouseenter', () => {
-        chip.style.background = 'rgba(255, 255, 255, 0.9)';
-        chip.style.color = '#38201b';
-        chip.style.borderColor = 'rgba(200, 75, 49, 0.28)';
-        chip.style.transform = 'translateY(-2px) scale(1.01)';
-        chip.style.boxShadow = '0 12px 28px rgba(56, 32, 27, 0.13)';
+        chip.style.background = 'rgba(56, 56, 60, 0.78)';
+        chip.style.color = '#ffffff';
+        chip.style.borderColor = 'rgba(255, 255, 255, 0.28)';
+        chip.style.transform = 'translateY(-1px)';
+        chip.style.boxShadow = '0 8px 20px rgba(0, 0, 0, 0.2), 0 1px 3px rgba(0, 0, 0, 0.12)';
       });
       chip.addEventListener('mouseleave', () => {
-        chip.style.background = 'rgba(255, 255, 255, 0.72)';
-        chip.style.color = '#38201b';
-        chip.style.borderColor = 'rgba(56, 32, 27, 0.12)';
-        chip.style.transform = 'translateY(0) scale(1)';
-        chip.style.boxShadow = '0 8px 24px rgba(56, 32, 27, 0.09)';
+        chip.style.background = 'rgba(72, 72, 74, 0.62)';
+        chip.style.color = '#ffffff';
+        chip.style.borderColor = 'rgba(255, 255, 255, 0.16)';
+        chip.style.transform = 'translateY(0)';
+        chip.style.boxShadow = '0 4px 14px rgba(0, 0, 0, 0.14), 0 1px 2px rgba(0, 0, 0, 0.08)';
       });
-      chip.addEventListener('click', () => {
+      chip.addEventListener('click', (event) => {
+        event.stopPropagation();
         this.hideOutsideChips();
         // Open the widget, then send the suggestion via postMessage to iframe
         if (!this.state.isOpen) {
@@ -959,6 +1079,9 @@ export class WidgetUI {
       window.cancelAnimationFrame(this.outsideChipsRevealFrame);
       this.outsideChipsRevealFrame = null;
     }
+    this.cancelOutsideChipsHide();
+    this.isLauncherHovered = false;
+    this.isOutsideChipsHovered = false;
 
     if (this.state.isOpen) {
       if (this.button) {
@@ -1109,6 +1232,8 @@ export class WidgetUI {
     this.pageVisible = isVisible;
 
     if (!isVisible) {
+      this.isLauncherHovered = false;
+      this.isOutsideChipsHovered = false;
       if (this.state.isOpen) this.close();
       if (this.button) this.button.style.display = 'none';
       this.hideOutsideChips();
@@ -1246,6 +1371,9 @@ export class WidgetUI {
       window.cancelAnimationFrame(this.outsideChipsRevealFrame);
       this.outsideChipsRevealFrame = null;
     }
+    this.cancelOutsideChipsHide();
+    this.isLauncherHovered = false;
+    this.isOutsideChipsHovered = false;
     if (this.outsideClickHandler) {
       document.removeEventListener('click', this.outsideClickHandler);
       this.outsideClickHandler = null;

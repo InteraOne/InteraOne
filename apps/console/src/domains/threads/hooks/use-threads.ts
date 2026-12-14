@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import { authApi } from "@/domains/auth/api/auth.api";
 import { portalErrorStatus, threadsApi } from "../api/threads.api";
@@ -159,8 +164,11 @@ export function useManageThreads(token: string, filters: ManageThreadsFilters) {
       filters.category,
       filters.status,
       filters.visibility,
+      filters.progress ?? "",
+      Boolean(filters.escalated),
     ],
     queryFn: () => threadsApi.getManagement(token, filters),
+    placeholderData: keepPreviousData,
   });
 }
 

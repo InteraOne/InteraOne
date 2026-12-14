@@ -260,6 +260,8 @@ export const threadsApi = {
       ...(filters.category ? { category: filters.category } : {}),
       ...(filters.status ? { status: filters.status } : {}),
       ...(filters.visibility ? { visibility: filters.visibility } : {}),
+      ...(filters.progress ? { progress: filters.progress } : {}),
+      ...(filters.escalated ? { escalated: "true" } : {}),
       ...(["moderation", "featured", "changelog"].includes(filters.section)
         ? { scope: filters.section }
         : {}),

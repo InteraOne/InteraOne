@@ -47,7 +47,14 @@ export const authenticate = async (
       return;
     }
 
-    const decoded = verifyToken(token, "access") as JWTPayload;
+    let decoded: JWTPayload;
+    try {
+      decoded = verifyToken(token, "access") as JWTPayload;
+    } catch {
+      sendError(res, 401, "Invalid or expired token");
+      return;
+    }
+
     if (!decoded || !decoded.userId || !decoded.email || !decoded.activeOrganizationId) {
       sendError(res, 401, "Invalid access token");
       return;
@@ -88,7 +95,8 @@ export const authenticate = async (
 
     next();
   } catch (error) {
-    sendError(res, 401, "Invalid or expired token");
+    console.error("[auth] Unexpected authentication middleware error:", error);
+    sendError(res, 500, "Authentication service error");
   }
 };
 
