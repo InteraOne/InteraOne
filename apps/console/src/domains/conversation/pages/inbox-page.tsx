@@ -10,6 +10,7 @@ import { Button } from "@/shared/ui/button";
 import { ThreadLabel } from "../components/thread-label";
 import { Loader } from "@/shared/ui/loader";
 import {
+  Bot,
   ChevronRight,
   MessageCircle,
   MessagesSquare,
@@ -31,12 +32,21 @@ import type { ConversationListItem } from "../types/types";
 const BASE_PATH = "/dashboard/conversations/inbox";
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || "http://localhost:3002";
 
-type Tab = "all" | "mine";
+type Tab = "all" | "mine" | "ai";
 
 const TABS: { id: Tab; label: string; icon: typeof Inbox }[] = [
   { id: "all", label: "Unassigned", icon: Inbox },
   { id: "mine", label: "Assigned to Me", icon: User2 },
+  { id: "ai", label: "AI-handled", icon: Bot },
 ];
+
+type InboxPath = "open" | "assigned" | "ai";
+
+const TAB_PATHS: Record<Tab, InboxPath> = {
+  all: "open",
+  mine: "assigned",
+  ai: "ai",
+};
 
 const CHANNEL_FILTERS: {
   id: string;
@@ -179,7 +189,13 @@ export function ConversationsInboxPage({ mode = "all" }: { mode?: Tab }) {
   const channel = isThreads ? "threads" : undefined;
   const queue = useConversations(statusFilter, { unassigned: true, channel });
   const assigned = useMyConversations(statusFilter, channel);
-  const activeQuery = tab === "all" ? queue : assigned;
+  const aiHandled = useConversations(
+    statusFilter,
+    { aiHandled: true, channel },
+    tab === "ai",
+  );
+  const activeQuery =
+    tab === "ai" ? aiHandled : tab === "mine" ? assigned : queue;
 
   function setFilter(key: string, value: string, defaultValue: string) {
     const next = new URLSearchParams(filters);
@@ -188,7 +204,7 @@ export function ConversationsInboxPage({ mode = "all" }: { mode?: Tab }) {
     setFilters(next, { replace: key === "q" });
   }
 
-  function inboxUrl(path: "open" | "assigned") {
+  function inboxUrl(path: InboxPath) {
     const query = filters.toString();
     return `${BASE_PATH}/${path}${query ? `?${query}` : ""}`;
   }
@@ -334,7 +350,7 @@ export function ConversationsInboxPage({ mode = "all" }: { mode?: Tab }) {
           {TABS.map(({ id, label, icon: Icon }) => (
             <Link
               key={id}
-              to={inboxUrl(id === "all" ? "open" : "assigned")}
+              to={inboxUrl(TAB_PATHS[id])}
               aria-current={tab === id ? "page" : undefined}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${tab === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
             >
@@ -467,7 +483,7 @@ export function ConversationsInboxPage({ mode = "all" }: { mode?: Tab }) {
               <Link
                 key={conv._id}
                 to={`${BASE_PATH}/chat/${conv._id}`}
-                state={{ from: inboxUrl(tab === "mine" ? "assigned" : "open") }}
+                state={{ from: inboxUrl(TAB_PATHS[tab]) }}
                 className="group flex w-full items-start gap-3 px-4 py-3.5 transition-colors hover:bg-muted/45 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-6"
               >
                 {/* Avatar */}

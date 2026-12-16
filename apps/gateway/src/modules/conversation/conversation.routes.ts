@@ -219,6 +219,38 @@ router.use(auth, resolveOrganization, requireRole("agent"));
  *       - Conversations
  *     security:
  *       - BearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: channel
+ *         schema:
+ *           type: string
+ *           enum: [threads]
+ *       - in: query
+ *         name: unassigned
+ *         description: Unassigned conversations in the human queue
+ *         schema:
+ *           type: boolean
+ *       - in: query
+ *         name: assignedToMe
+ *         schema:
+ *           type: boolean
+ *       - in: query
+ *         name: aiHandled
+ *         description: Unassigned conversations the AI is handling without escalation
+ *         schema:
+ *           type: boolean
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *       - in: query
+ *         name: offset
+ *         schema:
+ *           type: integer
  *     responses:
  *       200:
  *         description: Successfully retrieved list of conversations

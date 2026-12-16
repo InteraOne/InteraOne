@@ -134,6 +134,18 @@ const router = createBrowserRouter([
     ),
   },
   {
+    path: "/dashboard/conversations/inbox/ai",
+    element: (
+      <ProtectedRoute requiredRole="agent">
+        <DashboardLayout>
+          <ConversationLayout>
+            <ConversationsInboxPage mode="ai" />
+          </ConversationLayout>
+        </DashboardLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
     path: "/dashboard/conversations/inbox/chat/:conversationId",
     element: (
       <ProtectedRoute requiredRole="agent">

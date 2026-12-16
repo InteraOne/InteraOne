@@ -48,11 +48,24 @@ export class ConversationService {
     organizationId: string,
     options: ListConversationsOptions,
   ) {
-    const { status, channel, limit = 50, offset = 0, assignedTo, userId } = options;
+    const {
+      status,
+      channel,
+      limit = 50,
+      offset = 0,
+      assignedTo,
+      userId,
+      aiHandled,
+    } = options;
 
     const filter: any = { organizationId, ...(channel && { channel }) };
 
-    if (assignedTo === null) {
+    if (aiHandled) {
+      // Conversations the AI is handling on its own: nobody assigned and not
+      // in the human queue. Read-only visibility for review and auditing.
+      filter.assignedTo = null;
+      filter.$nor = INBOX_QUEUE_CONDITIONS;
+    } else if (assignedTo === null) {
       filter.assignedTo = null;
       filter.$or = INBOX_QUEUE_CONDITIONS;
     } else if (assignedTo) {
