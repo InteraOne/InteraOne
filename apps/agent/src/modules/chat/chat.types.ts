@@ -7,6 +7,7 @@ export interface CollectUserInfo {
 export interface KnownVisitorDetails {
   name?: string;
   email?: string;
+  phone?: string;
 }
 
 export interface AIJobData {
@@ -38,6 +39,7 @@ export interface ContextResult {
   systemPrompt: string;
   messages: ContextMessage[];
   turnCount: number;
+  knownVisitorDetails?: KnownVisitorDetails;
 }
 
 export interface BuildSystemPromptOptions {
