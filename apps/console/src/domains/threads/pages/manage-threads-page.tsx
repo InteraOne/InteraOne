@@ -25,6 +25,7 @@ import {
 } from "../components/manage/thread-detail-drawer";
 import type {
   ManageThreadsSection as Section,
+  ThreadDomain,
   Thread,
   ThreadSettings as Settings,
 } from "../types/types";
@@ -72,10 +73,7 @@ function toPrimaryTab(section: Section): PrimaryTab {
   return section;
 }
 
-function countSettingsChanges(
-  persisted: Settings,
-  current: Settings,
-): number {
+function countSettingsChanges(persisted: Settings, current: Settings): number {
   let changes = 0;
   if (persisted.enabled !== current.enabled) changes += 1;
   if (persisted.aiEnabled !== current.aiEnabled) changes += 1;
@@ -565,7 +563,30 @@ export function ManageThreads() {
                 edit.mutate(
                   { path: `/domains/${id}/verify`, method: "POST" },
                   {
-                    onSuccess: () => toast.success("Domain verification complete"),
+                    onSuccess: (result) => {
+                      const domain = result as ThreadDomain;
+                      if (
+                        domain.status === "active" &&
+                        domain.tlsStatus === "active"
+                      ) {
+                        toast.success("Domain verified and HTTPS active");
+                      } else if (domain.status === "provisioning") {
+                        toast.info(
+                          domain.lastError ||
+                            "DNS verified. HTTPS is provisioning.",
+                        );
+                      } else if (domain.status === "verified") {
+                        toast.info(
+                          domain.lastError ||
+                            "DNS verified. HTTPS is not active yet.",
+                        );
+                      } else {
+                        toast.warning(
+                          domain.lastError ||
+                            "Domain verification is still pending",
+                        );
+                      }
+                    },
                     onSettled: () => setVerifyingDomainId(null),
                   },
                 );
