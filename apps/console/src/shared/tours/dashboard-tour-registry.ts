@@ -31,9 +31,9 @@ const pageTours: Record<string, DashboardTourStep[]> = {
     step("page-dashboard-interaction-sources", "AI interaction sources", "See where AI conversations are coming from, including widget, QR, link, email, and messaging channels.", "top"),
   ],
   inbox: [
-    step("sidebar-nav-inbox", "Inbox navigation", "This opens the conversation inbox for unassigned and assigned conversations.", "right"),
+    step("sidebar-nav-inbox", "Inbox navigation", "This opens the conversation inbox for unassigned, assigned, and AI-handled conversations.", "right"),
     step("page-inbox-heading", "Conversation inbox", "Manage customer conversations from the shared support inbox."),
-    step("page-inbox-tabs", "Inbox views", "Switch between unassigned and assigned conversations based on your workflow."),
+    step("page-inbox-tabs", "Inbox views", "Switch between unassigned, assigned, and AI-handled conversations based on your workflow."),
     step("page-inbox-search", "Conversation search", "Filter the inbox when you need to find a specific conversation quickly."),
     step("page-inbox-list", "Conversation list", "Select a conversation to inspect details and continue the exchange."),
   ],
