@@ -39,6 +39,27 @@ function getDiagnosticHint(
   tlsMode?: string,
 ): string | null {
   if (!domain.lastError) return null;
+  if (domain.ownershipCheckStatus === "mismatch") {
+    return "A TXT record exists at this host, but its value differs from the token shown below. Copy the current token exactly.";
+  }
+  if (domain.ownershipCheckStatus === "timeout") {
+    return "The TXT lookup timed out. Try the check again shortly. If it continues, check the DNS resolver used by the Gateway.";
+  }
+  if (domain.ownershipCheckStatus === "resolver_error") {
+    return "The Gateway could not complete its TXT lookup. Try again or check the Gateway DNS resolver.";
+  }
+  if (
+    domain.ownershipCheckStatus === "verified" &&
+    domain.routingCheckStatus === "timeout"
+  ) {
+    return "The CNAME lookup timed out. Try the check again shortly. If it continues, check the DNS resolver used by the Gateway.";
+  }
+  if (
+    domain.ownershipCheckStatus === "verified" &&
+    domain.routingCheckStatus === "resolver_error"
+  ) {
+    return "The Gateway could not complete its CNAME lookup. Try again or check the Gateway DNS resolver.";
+  }
   const msg = domain.lastError.toLowerCase();
   if (msg.includes("txt")) {
     return "Verify the TXT host name at your DNS provider. Some registrars append your root domain automatically—if so, enter only the subdomain prefix before your root domain.";
@@ -119,7 +140,9 @@ function DnsRecordCard({
           <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground">
             {record.type}
           </span>
-          <span className="text-xs text-muted-foreground">{record.purpose}</span>
+          <span className="text-xs text-muted-foreground">
+            {record.purpose}
+          </span>
         </div>
         <span
           className={`inline-flex items-center gap-1.5 text-[11px] font-medium ${
@@ -204,8 +227,12 @@ export function DomainConfigDrawer({
   const isActive = Boolean(
     domain && domain.status === "active" && domain.tlsStatus === "active",
   );
-  const ownershipVerified = Boolean(domain?.ownershipVerifiedAt);
-  const routingVerified = Boolean(domain?.routingVerifiedAt);
+  const ownershipVerified = domain?.ownershipCheckStatus
+    ? domain.ownershipCheckStatus === "verified"
+    : Boolean(domain?.ownershipVerifiedAt);
+  const routingVerified = domain?.routingCheckStatus
+    ? domain.routingCheckStatus === "verified"
+    : Boolean(domain?.routingVerifiedAt);
   const tlsActive = domain?.tlsStatus === "active";
 
   const diagnosticHint = domain
@@ -330,9 +357,21 @@ export function DomainConfigDrawer({
                               new Date(domain.ownershipVerifiedAt),
                               { addSuffix: true },
                             )}`
-                          : "Add the TXT verification record below"
+                          : domain.ownershipCheckStatus === "mismatch"
+                            ? "TXT record found, but the token does not match"
+                            : domain.ownershipCheckStatus === "timeout"
+                              ? "TXT lookup timed out"
+                              : domain.ownershipCheckStatus === "resolver_error"
+                                ? "TXT lookup failed"
+                                : "Add the TXT verification record below"
                       }
-                      tone={ownershipVerified ? "complete" : "pending"}
+                      tone={
+                        ownershipVerified
+                          ? "complete"
+                          : domain.ownershipCheckStatus
+                            ? "warning"
+                            : "pending"
+                      }
                     />
                     <StatusRow
                       label="CNAME routing"
@@ -344,9 +383,15 @@ export function DomainConfigDrawer({
                                 { addSuffix: true },
                               )}`
                             : "Pointing to routing target"
-                          : domainConfiguration.available
-                            ? "Point CNAME to the routing target below"
-                            : "Server routing target is not configured"
+                          : domain.routingCheckStatus === "timeout"
+                            ? "CNAME lookup timed out"
+                            : domain.routingCheckStatus === "resolver_error"
+                              ? "CNAME lookup failed"
+                              : domain.routingCheckStatus === "mismatch"
+                                ? "CNAME points to a different target"
+                                : domainConfiguration.available
+                                  ? "Point CNAME to the routing target below"
+                                  : "Server routing target is not configured"
                       }
                       meta={
                         domainConfiguration.target ? (
@@ -373,7 +418,9 @@ export function DomainConfigDrawer({
                           ? "complete"
                           : !domainConfiguration.available
                             ? "warning"
-                            : "pending"
+                            : domain.routingCheckStatus
+                              ? "warning"
+                              : "pending"
                       }
                     />
                     <StatusRow
@@ -464,9 +511,8 @@ export function DomainConfigDrawer({
                         </p>
                         <p className="leading-relaxed text-muted-foreground">
                           Set the CNAME record to{" "}
-                          <strong>DNS only (gray cloud)</strong> so CNAME
-                          lookup succeeds and HTTPS certificates can be issued
-                          cleanly.
+                          <strong>DNS only (gray cloud)</strong> so CNAME lookup
+                          succeeds and HTTPS certificates can be issued cleanly.
                         </p>
                       </div>
                       <div className="space-y-0.5">

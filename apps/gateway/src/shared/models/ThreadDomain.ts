@@ -1,17 +1,11 @@
 import mongoose, { Document, Schema, Types } from "mongoose";
 
 export type ThreadDomainStatus =
-  | "pending_dns"
-  | "verified"
-  | "provisioning"
-  | "active"
-  | "error";
+  "pending_dns" | "verified" | "provisioning" | "active" | "error";
 export type ThreadDomainTlsStatus =
-  | "pending"
-  | "provisioning"
-  | "active"
-  | "disabled"
-  | "error";
+  "pending" | "provisioning" | "active" | "disabled" | "error";
+export type ThreadDnsCheckStatus =
+  "verified" | "missing" | "mismatch" | "timeout" | "resolver_error";
 
 export interface IThreadDomain extends Document {
   _id: Types.ObjectId;
@@ -25,6 +19,8 @@ export interface IThreadDomain extends Document {
   tlsVerifiedAt?: Date;
   lastCheckedAt?: Date;
   lastError?: string;
+  ownershipCheckStatus?: ThreadDnsCheckStatus;
+  routingCheckStatus?: ThreadDnsCheckStatus;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -61,6 +57,14 @@ const threadDomainSchema = new Schema<IThreadDomain>(
     tlsVerifiedAt: Date,
     lastCheckedAt: Date,
     lastError: { type: String, maxlength: 500 },
+    ownershipCheckStatus: {
+      type: String,
+      enum: ["verified", "missing", "mismatch", "timeout", "resolver_error"],
+    },
+    routingCheckStatus: {
+      type: String,
+      enum: ["verified", "missing", "mismatch", "timeout", "resolver_error"],
+    },
   },
   { timestamps: true },
 );

@@ -5,13 +5,16 @@ import { connect } from "tls";
 import { domainToASCII } from "url";
 import config from "@shared/infra/config";
 import { AppError } from "@shared/core/errors";
+import logger from "@shared/core/logger";
 import { Organization, ThreadDomain } from "@shared/models";
+import type { ThreadDnsCheckStatus } from "@shared/models/ThreadDomain";
 import { parseThreadObjectId } from "../threads.schema";
 
 const RESERVED_HOSTNAMES = new Set(["localhost", "localhost.localdomain"]);
 
 export function normalizeThreadHostname(input: unknown) {
-  if (typeof input !== "string") throw new AppError("Enter a valid domain", 400);
+  if (typeof input !== "string")
+    throw new AppError("Enter a valid domain", 400);
   let raw = input.trim().toLowerCase();
   if (!raw) throw new AppError("Enter a valid domain", 400);
   if (!raw.includes("://")) raw = "https://" + raw;
@@ -21,7 +24,9 @@ export function normalizeThreadHostname(input: unknown) {
   } catch {
     throw new AppError("Enter a valid domain", 400);
   }
-  const hostname = domainToASCII(parsed.hostname).toLowerCase().replace(/\.$/, "");
+  const hostname = domainToASCII(parsed.hostname)
+    .toLowerCase()
+    .replace(/\.$/, "");
   if (
     parsed.username ||
     parsed.password ||
@@ -35,9 +40,9 @@ export function normalizeThreadHostname(input: unknown) {
     RESERVED_HOSTNAMES.has(hostname) ||
     hostname.endsWith(".localhost") ||
     !hostname.includes(".") ||
-    !hostname.split(".").every((label) =>
-      /^(?!-)[a-z0-9-]{1,63}(?<!-)$/.test(label),
-    )
+    !hostname
+      .split(".")
+      .every((label) => /^(?!-)[a-z0-9-]{1,63}(?<!-)$/.test(label))
   ) {
     throw new AppError("Enter a public domain without a path or port", 400);
   }
@@ -45,7 +50,8 @@ export function normalizeThreadHostname(input: unknown) {
 }
 
 export function hostedPortalUrl(slug: string) {
-  return new URL(`/threads/${encodeURIComponent(slug)}`, config.app.clientUrl).href;
+  return new URL(`/threads/${encodeURIComponent(slug)}`, config.app.clientUrl)
+    .href;
 }
 
 export function threadDomainTarget() {
@@ -84,6 +90,8 @@ export function domainDto(domain: {
   tlsVerifiedAt?: Date;
   lastCheckedAt?: Date;
   lastError?: string;
+  ownershipCheckStatus?: ThreadDnsCheckStatus;
+  routingCheckStatus?: ThreadDnsCheckStatus;
 }) {
   const target = threadDomainTarget();
   return {
@@ -96,6 +104,8 @@ export function domainDto(domain: {
     tlsVerifiedAt: domain.tlsVerifiedAt,
     lastCheckedAt: domain.lastCheckedAt,
     lastError: domain.lastError,
+    ownershipCheckStatus: domain.ownershipCheckStatus,
+    routingCheckStatus: domain.routingCheckStatus,
     url:
       domain.status === "active" && domain.tlsStatus === "active"
         ? `https://${domain.hostname}`
@@ -130,41 +140,118 @@ export async function createDomain(organizationId: string, input: unknown) {
     return await ThreadDomain.create({
       organizationId,
       hostname,
-      verificationToken: "interaone-verification=" + randomBytes(24).toString("hex"),
+      verificationToken:
+        "interaone-verification=" + randomBytes(24).toString("hex"),
       tlsStatus:
         config.app.threads.tlsMode === "disabled" ? "disabled" : "pending",
     });
   } catch (error: any) {
     if (error?.code === 11000)
-      throw new AppError("This domain is already connected to an organization", 409);
+      throw new AppError(
+        "This domain is already connected to an organization",
+        409,
+      );
     throw error;
   }
 }
 
-async function ownsDomain(hostname: string, token: string) {
+type DnsLookupError = Error & { code?: string };
+
+function dnsFailure(
+  recordType: "TXT" | "CNAME",
+  hostname: string,
+  error: unknown,
+): ThreadDnsCheckStatus {
+  const code = (error as DnsLookupError)?.code;
+  const status: ThreadDnsCheckStatus =
+    code === "ENOTFOUND" || code === "ENODATA"
+      ? "missing"
+      : code === "ETIMEOUT"
+        ? "timeout"
+        : "resolver_error";
+  logger.warn("Threads domain DNS lookup failed", {
+    recordType,
+    hostname,
+    dnsErrorCode: code ?? "UNKNOWN",
+    status,
+  });
+  return status;
+}
+
+export async function checkTxtOwnership(
+  hostname: string,
+  token: string,
+  lookup: typeof resolveTxt = resolveTxt,
+): Promise<ThreadDnsCheckStatus> {
+  const name = `_interaone-challenge.${hostname}`;
   try {
-    const records = await resolveTxt(`_interaone-challenge.${hostname}`);
-    return records.some((parts) => parts.join("").trim() === token);
-  } catch {
-    return false;
+    const records = await lookup(name);
+    if (records.length === 0) return "missing";
+    return records.some((parts) => parts.join("").trim() === token)
+      ? "verified"
+      : "mismatch";
+  } catch (error) {
+    return dnsFailure("TXT", name, error);
   }
 }
 
-async function routesToInteraOne(hostname: string, target: string) {
+export async function checkCnameRouting(
+  hostname: string,
+  target: string,
+  lookup: typeof resolveCname = resolveCname,
+): Promise<ThreadDnsCheckStatus> {
   try {
-    const records = await resolveCname(hostname);
+    const records = await lookup(hostname);
+    if (records.length === 0) return "missing";
     return records.some(
       (record) => record.toLowerCase().replace(/\.$/, "") === target,
-    );
-  } catch {
-    return false;
+    )
+      ? "verified"
+      : "mismatch";
+  } catch (error) {
+    return dnsFailure("CNAME", hostname, error);
+  }
+}
+
+function txtCheckMessage(status: ThreadDnsCheckStatus) {
+  switch (status) {
+    case "missing":
+      return "Ownership TXT record was not found";
+    case "mismatch":
+      return "Ownership TXT record does not match the verification token";
+    case "timeout":
+      return "Ownership TXT lookup timed out. Please try again.";
+    case "resolver_error":
+      return "Ownership TXT lookup failed. Please try again.";
+    case "verified":
+      return undefined;
+  }
+}
+
+function cnameCheckMessage(status: ThreadDnsCheckStatus, target: string) {
+  switch (status) {
+    case "missing":
+      return "CNAME record was not found";
+    case "mismatch":
+      return `CNAME does not point to ${target}`;
+    case "timeout":
+      return "CNAME lookup timed out. Please try again.";
+    case "resolver_error":
+      return "CNAME lookup failed. Please try again.";
+    case "verified":
+      return undefined;
   }
 }
 
 async function hasValidTls(hostname: string) {
   return new Promise<boolean>((resolve) => {
     const socket = connect(
-      { host: hostname, port: 443, servername: hostname, rejectUnauthorized: true },
+      {
+        host: hostname,
+        port: 443,
+        servername: hostname,
+        rejectUnauthorized: true,
+      },
       () => {
         const certificate = socket.getPeerCertificate();
         const valid = Boolean(certificate?.valid_to);
@@ -191,17 +278,23 @@ export async function verifyDomain(organizationId: string, domainId: unknown) {
 
   domain.lastCheckedAt = new Date();
   domain.lastError = undefined;
-  const [owned, routed] = await Promise.all([
-    ownsDomain(domain.hostname, domain.verificationToken),
-    target ? routesToInteraOne(domain.hostname, target) : Promise.resolve(false),
+  const [ownershipCheckStatus, routingCheckStatus] = await Promise.all([
+    checkTxtOwnership(domain.hostname, domain.verificationToken),
+    target
+      ? checkCnameRouting(domain.hostname, target)
+      : Promise.resolve(undefined),
   ]);
+  domain.ownershipCheckStatus = ownershipCheckStatus;
+  domain.routingCheckStatus = routingCheckStatus;
+  const owned = ownershipCheckStatus === "verified";
+  const routed = routingCheckStatus === "verified";
   if (owned) domain.ownershipVerifiedAt ||= new Date();
   if (!owned || !routed) {
     domain.status = "pending_dns";
     domain.lastError = !owned
-      ? "Ownership TXT record was not found"
+      ? txtCheckMessage(ownershipCheckStatus)
       : target
-        ? `CNAME does not point to ${target}`
+        ? cnameCheckMessage(routingCheckStatus!, target)
         : "Ownership verified. Portal routing is awaiting deployment configuration.";
     await domain.save();
     return domain;
@@ -241,7 +334,9 @@ export async function deleteDomain(organizationId: string, domainId: unknown) {
   if (!removed.deletedCount) throw new AppError("Domain not found", 404);
 }
 
-export async function resolvePortalOrganization(hostHeader: string | undefined) {
+export async function resolvePortalOrganization(
+  hostHeader: string | undefined,
+) {
   const hostname = normalizeThreadHostname(hostHeader?.split(":")[0] || "");
   const custom = await ThreadDomain.findOne({
     hostname,
@@ -258,7 +353,9 @@ export async function resolvePortalOrganization(hostHeader: string | undefined) 
   return null;
 }
 
-export async function isDomainAllowedForTls(domainParam: unknown): Promise<boolean> {
+export async function isDomainAllowedForTls(
+  domainParam: unknown,
+): Promise<boolean> {
   if (config.app.threads.tlsMode !== "on-demand") {
     return false;
   }

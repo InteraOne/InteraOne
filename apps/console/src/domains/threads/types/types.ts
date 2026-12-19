@@ -1,17 +1,10 @@
 export type ThreadCategory =
-  | "discussion"
-  | "support"
-  | "question"
-  | "bug"
-  | "feature";
+  "discussion" | "support" | "question" | "bug" | "feature";
 
 export type ThreadStatus = "open" | "resolved" | "closed";
 
 export type ThreadProgress =
-  | "under_review"
-  | "planned"
-  | "in_progress"
-  | "shipped";
+  "under_review" | "planned" | "in_progress" | "shipped";
 
 export type ThreadAttachment = {
   key: string;
@@ -156,6 +149,10 @@ export type ThreadDomain = {
   routingVerifiedAt?: string;
   tlsVerifiedAt?: string;
   lastError?: string;
+  ownershipCheckStatus?:
+    "verified" | "missing" | "mismatch" | "timeout" | "resolver_error";
+  routingCheckStatus?:
+    "verified" | "missing" | "mismatch" | "timeout" | "resolver_error";
   lastCheckedAt?: string;
   dnsRecords: ThreadDnsRecord[];
 };

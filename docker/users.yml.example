@@ -1,0 +1,6 @@
+# Dozzle simple auth credentials (local development defaults: admin / dev123)
+# Production deployments generate a random password in docker/users.yml via scripts/install.sh
+users:
+  admin:
+    name: "Admin"
+    password: "$2a$10$rG06tgSwnXd6DatmsNrAOu5iT4jLQzsMh872a/YZRyNg0VvDtkAPe"

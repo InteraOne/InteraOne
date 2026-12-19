@@ -132,6 +132,15 @@ copy-env: ## Copy .env.example to .env for all apps if they do not exist
 			fi; \
 		fi; \
 	done
+	@if [ -d docker/users.yml ]; then rmdir docker/users.yml; fi
+	@if [ -f docker/users.yml.example ]; then \
+		if [ ! -f docker/users.yml ]; then \
+			cp docker/users.yml.example docker/users.yml; \
+			echo "$(GREEN)✓$(NC) Created docker/users.yml"; \
+		else \
+			echo "$(YELLOW)⚠️$(NC) docker/users.yml already exists, skipping"; \
+		fi; \
+	fi
 	@echo "$(GREEN)✅ Environment files setup complete!$(NC)"
 	@echo ""
 
@@ -208,6 +217,11 @@ check-types: ## Type check
 
 docker-start: check-docker ## Start Docker services
 	@echo "$(BLUE)🐳 Starting Docker services...$(NC)"
+	@if [ -d docker/users.yml ]; then rmdir docker/users.yml; fi
+	@if [ -f docker/users.yml.example ] && [ ! -f docker/users.yml ]; then \
+		cp docker/users.yml.example docker/users.yml; \
+		echo "$(GREEN)✓$(NC) Created docker/users.yml from template"; \
+	fi
 	@cd docker && docker-compose -f docker-compose.dev.yml up -d redis mongodb mongo-express mailhog silo qdrant log-viewer || { \
 		echo "$(RED)❌ Failed to start Docker services!$(NC)"; \
 		echo ""; \
@@ -229,6 +243,7 @@ docker-start: check-docker ## Start Docker services
 	@echo "  $(GREEN)✓$(NC) MailHog UI     → http://localhost:8025"
 	@echo "  $(GREEN)✓$(NC) Silo API       → http://localhost:9001"
 	@echo "  $(GREEN)✓$(NC) Silo Console   → http://localhost:9002 (silo-admin/silo-admin)"
+	@echo "  $(GREEN)✓$(NC) Log Viewer     → http://localhost:8888 (admin/dev123)"
 	@echo ""
 	@echo "$(BLUE)📋 App services (started via 'make dev' / turbo):$(NC)"
 	@echo "  $(GREEN)✓$(NC) Gateway        → http://localhost:3002"
