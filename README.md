@@ -26,6 +26,9 @@
   <img src="https://img.shields.io/github/license/InteraOne/InteraOne" alt="License">
   <img src="https://img.shields.io/badge/latency-500ms-brightgreen" alt="500ms latency">
   <img src="https://img.shields.io/badge/self--hosted-one%20click-blue" alt="Self Hosted">
+  <a href="https://composio.dev">
+  <img src="https://img.shields.io/badge/Built%20with-Composio-blue" alt="Built with Composio">
+</a>
 </p>
 
 <br/>
