@@ -102,3 +102,56 @@ describe("ConversationService batched queries", () => {
     ]);
   });
 });
+
+describe("ConversationService.getConversations list filters", () => {
+  function mockFind() {
+    const query = {
+      sort: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockReturnThis(),
+      skip: vi.fn().mockReturnThis(),
+      lean: vi.fn().mockResolvedValue([]),
+    };
+    const find = vi.spyOn(Conversation, "find").mockReturnValue(query as never);
+    vi.spyOn(Message, "aggregate").mockResolvedValue([] as never);
+    return find;
+  }
+
+  function firstFilter(find: ReturnType<typeof mockFind>) {
+    const [args] = find.mock.calls as unknown as [Record<string, unknown>][];
+    return args![0];
+  }
+
+  it("aiHandled lists unassigned conversations outside the human queue", async () => {
+    const find = mockFind();
+    const orgId = new Types.ObjectId().toString();
+
+    await new ConversationService().getConversations(orgId, {
+      aiHandled: true,
+      status: "open",
+    });
+
+    const filter = firstFilter(find);
+    expect(filter.assignedTo).toBeNull();
+    expect(filter.$or).toBeUndefined();
+    expect(filter.$nor).toEqual([
+      { channel: "threads" },
+      { "metadata.escalatedAt": { $ne: null } },
+      { "metadata.pendingEscalation": true },
+    ]);
+    expect(filter.status).toBe("open");
+  });
+
+  it("unassigned still lists only the human queue", async () => {
+    const find = mockFind();
+    const orgId = new Types.ObjectId().toString();
+
+    await new ConversationService().getConversations(orgId, {
+      assignedTo: null,
+    });
+
+    const filter = firstFilter(find);
+    expect(filter.assignedTo).toBeNull();
+    expect(filter.$nor).toBeUndefined();
+    expect(filter.$or).toHaveLength(3);
+  });
+});

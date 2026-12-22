@@ -26,6 +26,7 @@ export const getConversations = asyncHandler(
       offset = 0,
       assignedToMe,
       unassigned,
+      aiHandled,
     } = req.query;
     const { userId, orgRole } = (req as AuthenticatedRequest).user;
 
@@ -44,6 +45,7 @@ export const getConversations = asyncHandler(
       offset: Number(offset),
       assignedTo,
       userId,
+      aiHandled: aiHandled === "true",
     });
 
     sendResponse(res, 200, true, "Conversations fetched successfully", result);

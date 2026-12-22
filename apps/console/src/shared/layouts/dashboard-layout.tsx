@@ -367,7 +367,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           ? "open"
           : subpath === "assigned"
             ? "Assigned"
-            : subpath.charAt(0).toUpperCase() + subpath.slice(1);
+            : subpath === "ai"
+              ? "AI-handled"
+              : subpath.charAt(0).toUpperCase() + subpath.slice(1);
       return [
         { label: "dashboard", to: "/dashboard" },
         { label: "inbox", to: "/dashboard/conversations/inbox/open" },
