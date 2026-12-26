@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildThreadSignInCodeEmail,
   buildThreadUpdateEmail,
+  renderThreadUnsubscribePage,
   type ThreadEmailEvent,
 } from "../../../src/modules/threads/services/threads-email-templates";
 
@@ -73,5 +74,35 @@ describe("threads email templates", () => {
     if (event === "roadmap") {
       expect(email.html).toContain("Planned");
     }
+  });
+
+  it("includes unsubscribe link in HTML and plain-text update emails when provided", () => {
+    const email = buildThreadUpdateEmail({
+      event: "reply",
+      portalName: "Acme",
+      threadId: "65f0a1b2c3d4e5f6a7b8c9d0",
+      threadUrl: "https://support.acme.test/thread/65f0a1b2c3d4e5f6a7b8c9d0",
+      threadTitle: "Billing question",
+      unsubscribeUrl:
+        "https://api.acme.test/api/v1/threads/unsubscribe?token=abc.123",
+    });
+
+    expect(email.html).toContain("Unsubscribe from this thread");
+    expect(email.html).toContain(
+      "https://api.acme.test/api/v1/threads/unsubscribe?token=abc.123",
+    );
+    expect(email.text).toContain(
+      "Mute email updates for this thread: https://api.acme.test/api/v1/threads/unsubscribe?token=abc.123",
+    );
+  });
+
+  it("renders confirmation and error HTML pages for thread unsubscribe", () => {
+    const okHtml = renderThreadUnsubscribePage(true);
+    expect(okHtml).toContain("Notifications muted");
+    expect(okHtml).toContain("Unsubscribed");
+
+    const errHtml = renderThreadUnsubscribePage(false);
+    expect(errHtml).toContain("Invalid unsubscribe link");
+    expect(errHtml).toContain("Error");
   });
 });

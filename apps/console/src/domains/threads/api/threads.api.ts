@@ -1,6 +1,7 @@
 import type {
   ManageThreadsFilters,
   PortalBrand,
+  ReportedReply,
   Thread,
   ThreadPage,
   ThreadDetail,
@@ -281,4 +282,43 @@ export const threadsApi = {
     method: ThreadsHttpMethod,
     body?: unknown,
   ) => request(`/manage${path}`, token, method, body),
+
+  listReportedReplies: (token: string) =>
+    request<ReportedReply[]>("/manage/reports", token),
+
+  resolveReportedReply: (
+    token: string,
+    messageId: string,
+    action: "dismiss" | "remove",
+  ) =>
+    request<{ success: boolean; action: string }>(
+      `/manage/reports/${encodeURIComponent(messageId)}/resolve`,
+      token,
+      "POST",
+      { action },
+    ),
+
+  mergeThread: (
+    token: string,
+    sourceThreadId: string,
+    targetThreadId: string,
+  ) =>
+    request<{ source: Thread; target: Thread }>(
+      `/manage/${encodeURIComponent(sourceThreadId)}/merge`,
+      token,
+      "POST",
+      { targetThreadId },
+    ),
+
+  promoteToKnowledge: (
+    token: string,
+    threadId: string,
+    body?: { title?: string; content?: string; catalog?: string },
+  ) =>
+    request<{ knowledgeId: string; title: string; status: string }>(
+      `/manage/${encodeURIComponent(threadId)}/promote-kb`,
+      token,
+      "POST",
+      body || {},
+    ),
 };

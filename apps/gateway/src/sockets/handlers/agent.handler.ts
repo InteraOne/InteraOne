@@ -4,6 +4,13 @@ import logger from "@shared/core/logger";
 import { socketService } from "@sockets/services/socket.service";
 import { tracker } from "@shared/utils/tracker";
 import { ChannelService } from "@modules/channels";
+import StorageService from "@modules/storage/storage.service";
+
+type AgentAttachmentInput = {
+  key?: unknown;
+  name?: unknown;
+  mimeType?: unknown;
+};
 
 type AgentSocket = {
   data: Socket["data"];
@@ -21,9 +28,11 @@ export const handleAgentMessage = ({ socket }: { socket: AgentSocket; io?: unkno
       metadata?: {
         senderName?: string;
         senderEmail?: string;
+        internal?: boolean;
+        attachments?: AgentAttachmentInput[];
       };
     }) => {
-      const { conversationId, content, type, metadata } = data;
+      const { conversationId, content = "", type, metadata } = data;
 
       try {
         const gateState = socket.data.gateState;
@@ -33,28 +42,92 @@ export const handleAgentMessage = ({ socket }: { socket: AgentSocket; io?: unkno
         }
 
         const orgId = socket.data.user.orgId;
+        const orgIdStr = orgId.toString();
+        const isInternal = Boolean(metadata?.internal);
+
+        const rawAttachments = Array.isArray(metadata?.attachments)
+          ? metadata.attachments.slice(0, 5)
+          : [];
+        const validatedAttachments: Array<{
+          key: string;
+          name: string;
+          mimeType?: string;
+        }> = [];
+
+        for (const item of rawAttachments) {
+          if (typeof item?.key !== "string" || !item.key.trim()) continue;
+          const key = item.key.trim();
+          const owned = await StorageService.verifyKeyOwnership(key, orgIdStr);
+          if (!owned) {
+            logger.warn(
+              `Rejected unowned attachment key=${key} for org=${orgIdStr}`,
+            );
+            continue;
+          }
+          const name =
+            typeof item.name === "string" && item.name.trim()
+              ? item.name.trim().slice(0, 180)
+              : key.split("/").pop() || "attachment";
+          const mimeType =
+            typeof item.mimeType === "string" && item.mimeType.trim()
+              ? item.mimeType.trim().slice(0, 120)
+              : undefined;
+          validatedAttachments.push({
+            key,
+            name,
+            ...(mimeType ? { mimeType } : {}),
+          });
+        }
+
+        const trimmedContent = typeof content === "string" ? content.trim() : "";
+        if (!trimmedContent && validatedAttachments.length === 0) {
+          return;
+        }
 
         const message = new Message({
           organizationId: orgId,
           conversationId,
           senderId: socket.data.user.userId,
-          content,
-          type,
+          content: trimmedContent,
+          type: type || "text",
           metadata: {
-            source: "web",
+            source: isInternal ? "internal_note" : "web",
             senderName: metadata?.senderName || socket.data.user.name || "Agent",
             senderEmail: metadata?.senderEmail || socket.data.user.email || "",
+            ...(isInternal ? { internal: true } : {}),
+            ...(validatedAttachments.length > 0
+              ? { attachments: validatedAttachments }
+              : {}),
           },
         });
         await message.save();
+
+        // Emit message to other agents/members of the conversation
+        socket.to(`conversation:${conversationId}`).emit("new_message", {
+          conversationId,
+          message: {
+            _id: message._id,
+            senderId: message.senderId,
+            content: message.content,
+            type: message.type,
+            metadata: message.metadata,
+            createdAt: message.createdAt,
+          },
+        });
+
+        // Internal notes stay strictly inside Inbox: never notify customers,
+        // never forward to external channels, and never trigger portal updates.
+        if (isInternal) {
+          return;
+        }
 
         const agentId = socket.data.user.userId;
         const startedAt = gateState.customerStartedAt;
 
         tracker.trackMessage(
-          orgId.toString(),
+          orgIdStr,
           "agent",
-          { messageLength: content.length },
+          { messageLength: trimmedContent.length },
           { conversationId, agentId, channel: "web" },
         );
 
@@ -82,33 +155,21 @@ export const handleAgentMessage = ({ socket }: { socket: AgentSocket; io?: unkno
           });
 
           // Broadcast to the whole organization so other agents' inbox lists refresh in real-time
-          socketService.emitToOrg(orgId.toString(), "conversation_assigned", {
+          socketService.emitToOrg(orgIdStr, "conversation_assigned", {
             conversationId,
             agentId,
             agentName: socket.data.user.name,
           });
         }
 
-        // Emit message to other members of the conversation
-        socket.to(`conversation:${conversationId}`).emit("new_message", {
-          conversationId,
-          message: {
-            _id: message._id,
-            senderId: message.senderId,
-            content: message.content,
-            type: message.type,
-            metadata: message.metadata,
-            createdAt: message.createdAt,
-          },
-        });
-
         if (gateState.interactionSource === "threads") {
-          socketService.emitToOrg(orgId.toString(), "thread_activity", { conversationId });
+          socketService.emitToOrg(orgIdStr, "thread_activity", { conversationId });
+          socketService.emitThreadUpdated(conversationId);
         }
 
         // Forward agent reply to channels if applicable
-        if (gateState.interactionSource !== "widget") {
-          ChannelService.sendConversationReply(orgId.toString(), conversationId, content).catch((err: any) => {
+        if (gateState.interactionSource !== "widget" && trimmedContent) {
+          ChannelService.sendConversationReply(orgIdStr, conversationId, trimmedContent).catch((err: any) => {
             logger.error(`[handleAgentMessage] Failed to forward agent reply to channel:`, err);
           });
         }

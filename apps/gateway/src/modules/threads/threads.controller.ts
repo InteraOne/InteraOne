@@ -16,6 +16,8 @@ import {
   verifyDomain,
 } from "./services/threads-domain.service";
 import { threadsManageService } from "./services/threads-manage.service";
+import { renderThreadUnsubscribePage } from "./services/threads-email-templates";
+import { unsubscribeFromThreadEmail } from "./services/threads-notifications.service";
 import {
   formatPublicLogo,
   getReleaseDtos,
@@ -76,6 +78,14 @@ export async function loadPortalContext(
 export async function checkDomainAllow(req: Request, res: Response) {
   const allowed = await isDomainAllowedForTls(req.query.domain);
   res.sendStatus(allowed ? 200 : 403);
+}
+
+export async function handleThreadUnsubscribe(req: Request, res: Response) {
+  const ok = await unsubscribeFromThreadEmail(req.query.token);
+  res
+    .status(ok ? 200 : 400)
+    .type("html")
+    .send(renderThreadUnsubscribePage(ok));
 }
 
 // ─── Admin Management Controllers ────────────────────────────────────────────
@@ -172,6 +182,41 @@ export const threadsManageController = {
       req.body || {},
     );
     res.json(result);
+  },
+
+  async listReportedReplies(req: Request, res: Response) {
+    res.json(await threadsManageService.listReportedReplies(getOrgId(req)));
+  },
+
+  async resolveReportedReply(req: Request, res: Response) {
+    res.json(
+      await threadsManageService.resolveReportedReply(
+        getOrgId(req),
+        req.params.messageId,
+        req.body?.action,
+      ),
+    );
+  },
+
+  async mergeThread(req: Request, res: Response) {
+    res.json(
+      await threadsManageService.mergeThread(
+        getOrgId(req),
+        req.params.id,
+        req.body?.targetThreadId,
+      ),
+    );
+  },
+
+  async promoteThreadToKnowledge(req: Request, res: Response) {
+    res.status(201).json(
+      await threadsManageService.promoteThreadToKnowledge(
+        getOrgId(req),
+        getUserId(req),
+        req.params.id,
+        req.body || {},
+      ),
+    );
   },
 };
 

@@ -35,7 +35,21 @@ export type Thread = {
   }>;
   progress?: ThreadProgress;
   acceptedReplyId?: string;
+  mergedIntoId?: string;
+  mergedIntoTitle?: string;
+  promotedKnowledgeId?: string;
   updatedAt: string;
+};
+
+export type ReportedReply = {
+  id: string;
+  threadId: string;
+  threadTitle: string;
+  threadCategory: ThreadCategory;
+  content: string;
+  author: string;
+  reportCount: number;
+  createdAt: string;
 };
 
 export type PortalBrand = {
@@ -176,6 +190,7 @@ export type ThreadOverview = {
   hidden: number;
   featured?: number;
   featureVotes: number;
+  reportedReplies?: number;
   categoryCounts?: ThreadCategoryCounts;
   dailyActivity?: ThreadDailyActivity[];
 };

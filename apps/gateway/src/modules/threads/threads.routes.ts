@@ -7,6 +7,7 @@ import {
 } from "@shared/security/middleware";
 import {
   checkDomainAllow,
+  handleThreadUnsubscribe,
   loadPortalContext,
   resolvePortalByHost,
   setNoStoreCache,
@@ -40,6 +41,7 @@ router.use(setNoStoreCache);
  *         description: Hostname is not allowed or on-demand TLS is disabled
  */
 router.get("/domain-allow", checkDomainAllow);
+router.get("/unsubscribe", handleThreadUnsubscribe);
 
 // ─── Admin Management Routes ─────────────────────────────────────────────────
 
@@ -451,6 +453,13 @@ manage.post("/announcements", threadsManageController.createAnnouncement);
  *       404:
  *         description: Thread not found
  */
+manage.get("/reports", threadsManageController.listReportedReplies);
+manage.post(
+  "/reports/:messageId/resolve",
+  threadsManageController.resolveReportedReply,
+);
+manage.post("/:id/merge", threadsManageController.mergeThread);
+manage.post("/:id/promote-kb", threadsManageController.promoteThreadToKnowledge);
 manage.patch("/:id", threadsManageController.updateThread);
 
 // ─── Customer Portal Routes (Custom Host & Hosted Slug) ──────────────────────

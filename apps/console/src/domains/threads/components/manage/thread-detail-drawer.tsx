@@ -1,12 +1,17 @@
+import { useState } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { formatDistanceToNow } from "date-fns";
+import { toast } from "sonner";
 import {
   ArrowUp,
   ArrowUpRight,
+  BookOpen,
   CheckCircle2,
   Eye,
   EyeOff,
+  GitMerge,
   Inbox,
   MessageSquare,
   RefreshCw,
@@ -16,6 +21,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Loader } from "@/shared/ui/loader";
+import { threadsApi } from "../../api/threads.api";
 import {
   Select,
   SelectContent,
@@ -66,9 +72,58 @@ export function ThreadDetailDrawer({
   onClose,
   onUpdate,
 }: ThreadDetailDrawerProps) {
+  const queryClient = useQueryClient();
+  const token = localStorage.getItem("token") || "";
+  const [promotingKb, setPromotingKb] = useState(false);
+  const [merging, setMerging] = useState(false);
+  const [mergeTargetId, setMergeTargetId] = useState("");
   const detailQuery = useConversationDetail(thread?.id || "");
   const messages = detailQuery.data?.data?.messages ?? [];
   const isCommunity = thread ? thread.category !== "support" : false;
+  const mergeCandidates = thread
+    ? portal.threads.filter(
+        (candidate) =>
+          candidate.id !== thread.id &&
+          candidate.category !== "support" &&
+          !candidate.mergedIntoId,
+      )
+    : [];
+
+  const handlePromoteToKb = async () => {
+    if (!thread) return;
+    setPromotingKb(true);
+    try {
+      const res = await threadsApi.promoteToKnowledge(token, thread.id);
+      toast.success(`Added "${res.title}" to Knowledge Base`);
+      await queryClient.invalidateQueries({ queryKey: ["threads-manage"] });
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Could not promote thread to Knowledge Base",
+      );
+    } finally {
+      setPromotingKb(false);
+    }
+  };
+
+  const handleMergeThread = async () => {
+    if (!thread || !mergeTargetId) return;
+    setMerging(true);
+    try {
+      await threadsApi.mergeThread(token, thread.id, mergeTargetId);
+      toast.success("Thread merged and votes/followers transferred");
+      setMergeTargetId("");
+      await queryClient.invalidateQueries({ queryKey: ["threads-manage"] });
+      onClose();
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Could not merge thread",
+      );
+    } finally {
+      setMerging(false);
+    }
+  };
   const publicPortalUrl =
     thread && thread.public && portal.enabled
       ? `${getPrimaryPortalUrl(portal).replace(/\/$/, "")}/thread/${encodeURIComponent(thread.id)}`
@@ -337,6 +392,74 @@ export function ThreadDetailDrawer({
                     )}
                   </div>
                 )}
+
+                {/* Promote to Knowledge Base & Merge Duplicate */}
+                <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={busy || promotingKb}
+                    onClick={() => void handlePromoteToKb()}
+                    className="h-8 cursor-pointer text-xs"
+                  >
+                    <BookOpen className="h-3.5 w-3.5" />
+                    {promotingKb
+                      ? "Adding to KB…"
+                      : thread.promotedKnowledgeId
+                        ? "Update in Knowledge Base"
+                        : "Promote to Knowledge Base"}
+                  </Button>
+
+                  {isCommunity &&
+                    !thread.mergedIntoId &&
+                    mergeCandidates.length > 0 && (
+                      <div className="flex items-center gap-1.5">
+                        <Select
+                          value={mergeTargetId}
+                          disabled={busy || merging}
+                          onValueChange={setMergeTargetId}
+                        >
+                          <SelectTrigger
+                            aria-label="Merge into thread"
+                            className="h-8 w-48 bg-background text-xs shadow-none"
+                          >
+                            <SelectValue placeholder="Merge duplicate into…" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {mergeCandidates.map((candidate) => (
+                              <SelectItem
+                                key={candidate.id}
+                                value={candidate.id}
+                              >
+                                {candidate.title}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {mergeTargetId && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            disabled={busy || merging}
+                            onClick={() => void handleMergeThread()}
+                            className="h-8 cursor-pointer text-xs"
+                          >
+                            <GitMerge className="h-3.5 w-3.5" />
+                            {merging ? "Merging…" : "Merge"}
+                          </Button>
+                        )}
+                      </div>
+                    )}
+
+                  {thread.mergedIntoId && (
+                    <span className="inline-flex items-center gap-1 rounded border border-border bg-muted px-2 py-1 text-[11px] font-medium text-muted-foreground">
+                      <GitMerge className="h-3 w-3" />
+                      Merged into {thread.mergedIntoTitle || "another thread"}
+                    </span>
+                  )}
+                </div>
               </div>
 
               {/* Conversation preview */}

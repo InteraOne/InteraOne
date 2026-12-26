@@ -11,6 +11,7 @@ import {
   useSearchParams,
 } from "react-router";
 import { toast } from "sonner";
+import io from "socket.io-client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { DropdownMenu } from "radix-ui";
 import {
@@ -22,6 +23,7 @@ import {
   CircleCheckBig,
   CornerDownRight,
   ExternalLink,
+  GitMerge,
   Info,
   Link2,
   LockKeyhole,
@@ -308,6 +310,30 @@ function Portal({
     target?.scrollIntoView({ block: "center" });
     target?.focus({ preventScroll: true });
   }, [threadId, d, location.hash]);
+
+  useEffect(() => {
+    if (!threadId) return;
+    const socketUrl =
+      import.meta.env.VITE_SOCKET_URL || "http://localhost:3002";
+    const sock = io(`${socketUrl.replace(/\/$/, "")}/threads`, {
+      transports: ["websocket", "polling"],
+    });
+    sock.on("connect", () => {
+      sock.emit("join_thread", { threadId });
+    });
+    sock.on("thread_updated", (payload: { threadId?: string }) => {
+      if (payload?.threadId && payload.threadId !== threadId) return;
+      void cache.invalidateQueries({ queryKey: threadKeys.portal(slug) });
+    });
+    return () => {
+      try {
+        sock.emit("leave_thread", { threadId });
+        sock.disconnect();
+      } catch {
+        void 0;
+      }
+    };
+  }, [threadId, slug, cache]);
 
   useEffect(() => {
     const openCommand = (event: KeyboardEvent) => {
@@ -1056,6 +1082,27 @@ function Portal({
                         >
                           {d.title}
                         </h1>
+
+                        {d.mergedIntoId && (
+                          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[9px] border border-border bg-muted/45 px-3.5 py-2.5 text-[13px] text-foreground">
+                            <span className="inline-flex items-center gap-2">
+                              <GitMerge className="size-4 shrink-0 text-[var(--portal-accent-text)]" />
+                              <span>
+                                Merged into{" "}
+                                <strong>
+                                  {d.mergedIntoTitle || "primary thread"}
+                                </strong>
+                              </span>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => nav(threadPath(d.mergedIntoId!))}
+                              className="cursor-pointer font-medium text-[var(--portal-accent-text)] underline underline-offset-4 hover:opacity-80"
+                            >
+                              View primary thread
+                            </button>
+                          </div>
+                        )}
 
                         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-4">
                           <div className="flex min-w-0 items-center gap-2.5">

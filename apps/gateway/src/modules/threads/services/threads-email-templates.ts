@@ -102,6 +102,7 @@ type LayoutOptions = {
   bodyHtml: string;
   cta?: { href: string; label: string };
   footerNote?: string;
+  unsubscribeUrl?: string;
 };
 
 function renderThreadEmailLayout(opts: LayoutOptions): string {
@@ -186,7 +187,11 @@ function renderThreadEmailLayout(opts: LayoutOptions): string {
                     ${ctaMarkup}
                     <div style="height:1px;background-color:${BRAND_BORDER};margin:26px 0 18px;font-size:1px;line-height:1px;">&nbsp;</div>
                     <p style="margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:19px;color:${BRAND_MUTED};">
-                      ${safeFooterNote}
+                      ${safeFooterNote}${
+                        opts.unsubscribeUrl
+                          ? ` &middot; <a href="${escapeHtml(opts.unsubscribeUrl)}" style="color:${BRAND_MUTED};text-decoration:underline;">Unsubscribe from this thread</a>`
+                          : ""
+                      }
                     </p>
                   </td>
                 </tr>
@@ -211,6 +216,7 @@ export function buildThreadSignInCodeEmail(params: {
   code: string;
   accent?: string;
   logoUrl?: string;
+  unsubscribeUrl?: string;
 }): BuiltThreadEmail {
   const cleanPortal = sanitizeHeaderValue(params.portalName || "Community");
   const accent = safeAccent(params.accent);
@@ -334,6 +340,7 @@ export function buildThreadUpdateEmail(params: {
   progress?: string;
   accent?: string;
   logoUrl?: string;
+  unsubscribeUrl?: string;
 }): BuiltThreadEmail {
   const cleanPortal = sanitizeHeaderValue(params.portalName || "Community");
   const accent = safeAccent(params.accent);
@@ -387,6 +394,9 @@ export function buildThreadUpdateEmail(params: {
     ...(metaParts.length ? [`Details: ${metaParts.join(" · ")}`] : []),
     "",
     `Open thread: ${params.threadUrl}`,
+    ...(params.unsubscribeUrl
+      ? [`Mute email updates for this thread: ${params.unsubscribeUrl}`]
+      : []),
   ];
 
   return {
@@ -408,7 +418,37 @@ export function buildThreadUpdateEmail(params: {
         href: params.threadUrl,
         label: copy.ctaLabel,
       },
+      unsubscribeUrl: params.unsubscribeUrl,
     }),
     text: textLines.join("\n"),
   };
+}
+
+export function renderThreadUnsubscribePage(ok: boolean): string {
+  const title = ok ? "Notifications muted" : "Invalid unsubscribe link";
+  const description = ok
+    ? "You will no longer receive email updates for this thread. You can re-follow the thread anytime from the portal."
+    : "This unsubscribe link is invalid or malformed.";
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>${escapeHtml(title)} — Thread notifications</title>
+</head>
+<body style="margin:0;padding:40px 16px;background-color:${BRAND_BG};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:${BRAND_INK};">
+  <div style="max-width:460px;margin:48px auto;background-color:${BRAND_CARD};border:1px solid ${BRAND_BORDER};border-radius:14px;padding:32px;box-shadow:0 1px 2px rgba(25,27,32,0.04);">
+    <span style="display:inline-block;padding:4px 10px;border-radius:999px;background-color:${ok ? "#ecfdf5" : "#fef2f2"};color:${ok ? "#065f46" : "#991b1b"};font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;">
+      ${ok ? "Unsubscribed" : "Error"}
+    </span>
+    <h1 style="margin:14px 0 0;font-size:21px;line-height:28px;font-weight:700;letter-spacing:-0.02em;color:${BRAND_INK};">
+      ${escapeHtml(title)}
+    </h1>
+    <p style="margin:10px 0 0;font-size:14px;line-height:22px;color:${BRAND_MUTED};">
+      ${escapeHtml(description)}
+    </p>
+  </div>
+</body>
+</html>`;
 }

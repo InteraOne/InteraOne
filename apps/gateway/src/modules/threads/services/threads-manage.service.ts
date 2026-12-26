@@ -12,6 +12,8 @@ import config from "@shared/infra/config";
 import { isEmailEnabled } from "@shared/utils/email";
 import { AppError } from "@shared/core/errors";
 import StorageService from "@modules/storage/storage.service";
+import KnowledgeService from "@modules/knowledge/knowledge.service";
+import { socketService } from "@sockets/services/socket.service";
 import { categories } from "../threads.access";
 import {
   domainDto,
@@ -25,6 +27,7 @@ import {
 import {
   COMMUNITY_CATEGORIES,
   DEFAULT_THREADS_ACCENT,
+  PUBLIC_MESSAGE_FILTER,
   THREAD_PROGRESS_VALUES,
   THREAD_STATUSES,
   THREADS_PAGE_SIZE,
@@ -45,6 +48,7 @@ import {
 
 const THREAD_VISIBILITIES = ["public", "private"] as const;
 const THREAD_FEATURED_KINDS = ["featured", "pinned", "announcement"] as const;
+const DELETED_REPLY_PLACEHOLDER = "This reply was removed by a moderator.";
 
 interface UpdateManageThreadInput {
   public?: unknown;
@@ -163,6 +167,7 @@ class ThreadsManageService {
       hidden,
       featured,
       featureVotes,
+      reportedReplies,
       categoryAgg,
       dailyCreatedAgg,
       dailyUpdatedAgg,
@@ -223,6 +228,11 @@ class ThreadsManageService {
         },
       }),
       Participation.countDocuments({ organizationId, voted: true }),
+      Message.countDocuments({
+        organizationId,
+        "metadata.reportedBy.0": { $exists: true },
+        "metadata.deleted": { $ne: true },
+      }),
       Conversation.aggregate<{ _id: string; count: number }>([
         {
           $match: {
@@ -333,6 +343,7 @@ class ThreadsManageService {
         hidden,
         featured,
         featureVotes,
+        reportedReplies,
         categoryCounts,
         dailyActivity,
       },
@@ -707,7 +718,302 @@ class ThreadsManageService {
       void notifyThreadOwner(row, "status");
     }
 
+    socketService.emitThreadUpdated(row.id);
+
     return buildThreadSummary(row);
+  }
+
+  async listReportedReplies(organizationId: string) {
+    const flagged = await Message.find({
+      organizationId,
+      "metadata.reportedBy.0": { $exists: true },
+      "metadata.deleted": { $ne: true },
+    })
+      .sort({ updatedAt: -1 })
+      .limit(100)
+      .lean();
+
+    if (flagged.length === 0) return [];
+
+    const convIds = Array.from(
+      new Set(flagged.map((m) => String(m.conversationId))),
+    );
+    const convs = await Conversation.find({
+      _id: { $in: convIds },
+      organizationId,
+      channel: "threads",
+    })
+      .select("_id subject metadata.thread.category")
+      .lean();
+
+    const convMap = new Map(convs.map((c) => [String(c._id), c]));
+
+    return flagged
+      .filter((m) => convMap.has(String(m.conversationId)))
+      .map((m) => {
+        const conv = convMap.get(String(m.conversationId))!;
+        const reportedBy = Array.isArray(m.metadata?.reportedBy)
+          ? m.metadata.reportedBy
+          : [];
+        return {
+          id: String(m._id),
+          threadId: String(m.conversationId),
+          threadTitle: conv.subject || "Thread",
+          threadCategory: conv.metadata?.thread?.category || "discussion",
+          content: m.content || "",
+          author:
+            m.metadata?.source === "ai"
+              ? "AI assistant"
+              : m.metadata?.source === "web"
+                ? m.metadata?.senderName || "Support team"
+                : m.metadata?.senderName || "Community member",
+          reportCount: reportedBy.length,
+          createdAt: m.createdAt,
+        };
+      });
+  }
+
+  async resolveReportedReply(
+    organizationId: string,
+    messageId: unknown,
+    action: unknown,
+  ) {
+    if (action !== "dismiss" && action !== "remove") {
+      throw new AppError("Action must be 'dismiss' or 'remove'", 400);
+    }
+
+    const validId = parseThreadObjectId(messageId);
+    const update =
+      action === "remove"
+        ? {
+            $set: {
+              content: DELETED_REPLY_PLACEHOLDER,
+              "metadata.deleted": true,
+            },
+            $unset: { "metadata.reportedBy": "" },
+          }
+        : { $unset: { "metadata.reportedBy": "" } };
+
+    const updated = await Message.findOneAndUpdate(
+      { _id: validId, organizationId },
+      update,
+      { returnDocument: "after" },
+    ).lean();
+    if (!updated) throw new AppError("Reported reply not found", 404);
+
+    if (action === "remove") {
+      await Conversation.updateOne(
+        {
+          _id: updated.conversationId,
+          organizationId,
+          "metadata.thread.acceptedReplyId": validId,
+        },
+        { $unset: { "metadata.thread.acceptedReplyId": "" } },
+      );
+      socketService.emitThreadUpdated(String(updated.conversationId));
+    }
+
+    return { success: true, action };
+  }
+
+  async mergeThread(
+    organizationId: string,
+    sourceThreadId: unknown,
+    targetThreadId: unknown,
+  ) {
+    const sourceId = parseThreadObjectId(sourceThreadId);
+    const targetId = parseThreadObjectId(targetThreadId);
+    if (sourceId === targetId) {
+      throw new AppError("Cannot merge a thread into itself", 400);
+    }
+
+    const [source, target] = await Promise.all([
+      Conversation.findOne({
+        _id: sourceId,
+        organizationId,
+        channel: "threads",
+        "metadata.deleted": { $ne: true },
+        "metadata.thread.category": { $in: [...COMMUNITY_CATEGORIES] },
+      }),
+      Conversation.findOne({
+        _id: targetId,
+        organizationId,
+        channel: "threads",
+        "metadata.deleted": { $ne: true },
+        "metadata.thread.category": { $in: [...COMMUNITY_CATEGORIES] },
+      }),
+    ]);
+
+    if (!source || !target) {
+      throw new AppError("Both source and target community threads must exist", 404);
+    }
+
+    // Transfer votes & followers from source thread to target thread
+    const sourceParticipations = await Participation.find({
+      organizationId,
+      conversationId: source._id,
+      $or: [{ voted: true }, { following: true }],
+    }).lean();
+
+    if (sourceParticipations.length > 0) {
+      await Participation.bulkWrite(
+        sourceParticipations.map((p) => ({
+          updateOne: {
+            filter: {
+              organizationId,
+              conversationId: target._id,
+              owner: p.owner,
+            },
+            update: {
+              $set: {
+                ...(p.voted ? { voted: true } : {}),
+                ...(p.following ? { following: true } : {}),
+                ...(p.notificationEmail
+                  ? { notificationEmail: p.notificationEmail }
+                  : {}),
+              },
+            },
+            upsert: true,
+          },
+        })),
+      );
+    }
+
+    source.status = "closed";
+    source.metadata = {
+      ...source.metadata,
+      thread: {
+        ...source.metadata.thread,
+        featured: false,
+        mergedIntoId: target._id,
+        mergedIntoTitle: target.subject,
+      },
+    };
+    source.markModified("metadata");
+    await source.save();
+
+    await Promise.all([
+      recordThreadActivity(source, "merged", {
+        targetThreadId: String(target._id),
+        targetThreadTitle: target.subject,
+      }),
+      recordThreadActivity(target, "merged", {
+        sourceThreadId: String(source._id),
+        sourceThreadTitle: source.subject,
+      }),
+    ]);
+
+    void notifyThreadOwner(source, "status");
+    socketService.emitThreadUpdated(source.id);
+    socketService.emitThreadUpdated(target.id);
+
+    return {
+      source: buildThreadSummary(source),
+      target: buildThreadSummary(target),
+    };
+  }
+
+  async promoteThreadToKnowledge(
+    organizationId: string,
+    userId: string,
+    threadId: unknown,
+    body?: { title?: unknown; content?: unknown; catalog?: unknown },
+  ) {
+    const validId = parseThreadObjectId(threadId);
+    const thread = await Conversation.findOne({
+      _id: validId,
+      organizationId,
+      channel: "threads",
+      "metadata.deleted": { $ne: true },
+    });
+    if (!thread) throw threadNotFoundError();
+
+    const messages = await Message.find({
+      organizationId,
+      conversationId: thread._id,
+      ...PUBLIC_MESSAGE_FILTER,
+      "metadata.deleted": { $ne: true },
+    })
+      .sort({ _id: 1 })
+      .lean();
+
+    const opening = messages[0];
+    const acceptedId = thread.metadata?.thread?.acceptedReplyId
+      ? String(thread.metadata.thread.acceptedReplyId)
+      : null;
+    const accepted = acceptedId
+      ? messages.find((m) => String(m._id) === acceptedId)
+      : null;
+    const fallbackAnswer =
+      accepted ||
+      [...messages]
+        .reverse()
+        .find(
+          (m) =>
+            String(m._id) !== String(opening?._id) &&
+            (m.metadata?.source === "web" || m.metadata?.source === "ai"),
+        ) ||
+      messages[messages.length - 1];
+
+    const title =
+      typeof body?.title === "string" && body.title.trim()
+        ? body.title.trim().slice(0, 180)
+        : thread.subject || "Thread Solution";
+    const catalog =
+      typeof body?.catalog === "string" && body.catalog.trim()
+        ? body.catalog.trim()
+        : "general";
+
+    const generatedContent = [
+      `# ${title}`,
+      "",
+      "## Question",
+      opening?.content || thread.subject || "",
+      "",
+      "## Answer",
+      fallbackAnswer && String(fallbackAnswer._id) !== String(opening?._id)
+        ? fallbackAnswer.content
+        : "",
+    ]
+      .join("\n")
+      .trim();
+
+    const content =
+      typeof body?.content === "string" && body.content.trim()
+        ? body.content.trim()
+        : generatedContent;
+
+    if (!content) {
+      throw new AppError("Thread has no content to promote to Knowledge Base", 400);
+    }
+
+    const doc = await KnowledgeService.createTextEntry(
+      {
+        title,
+        description: `Promoted from Threads (${thread.metadata?.thread?.category || "discussion"})`,
+        catalog,
+        source: "faq",
+        content,
+      },
+      userId,
+      organizationId,
+    );
+
+    if (!doc) {
+      throw new AppError("Could not create Knowledge Base entry", 500);
+    }
+
+    await Conversation.updateOne(
+      { _id: thread._id, organizationId },
+      { $set: { "metadata.thread.promotedKnowledgeId": String(doc._id) } },
+      { timestamps: false },
+    );
+
+    return {
+      knowledgeId: String(doc._id),
+      title: doc.title,
+      status: doc.status,
+    };
   }
 }
 

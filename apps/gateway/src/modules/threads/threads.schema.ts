@@ -99,9 +99,16 @@ export const threadsSchema = {
   }),
 
   replyBody: Joi.object({
-    text: Joi.string().trim().max(12000).required(),
+    text: Joi.string().trim().allow("").max(12000).default(""),
     attachments: Joi.array().items(Joi.string().max(1024)).max(5).default([]),
     replyToId: Joi.string().hex().length(24).optional(),
+  }).custom((value, helpers) => {
+    if (!value.text && (!value.attachments || value.attachments.length === 0)) {
+      return helpers.error("any.custom", {
+        message: "Write a reply or attach a file",
+      });
+    }
+    return value;
   }),
 
   createThread: Joi.object({

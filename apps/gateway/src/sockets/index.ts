@@ -31,9 +31,33 @@ export class SocketManager {
 
     this.setupMiddleware();
     this.setupEventHandlers();
+    this.setupThreadsNamespace();
 
     // Initialize the broadcasting socketService instance
     socketService.init(this.io);
+  }
+
+  private setupThreadsNamespace(): void {
+    const threadsNs = this.io.of("/threads");
+    threadsNs.on("connection", (socket) => {
+      socket.on("join_thread", (payload: { threadId?: unknown }) => {
+        if (
+          typeof payload?.threadId === "string" &&
+          /^[a-f\d]{24}$/i.test(payload.threadId)
+        ) {
+          void socket.join(`thread:${payload.threadId}`);
+        }
+      });
+
+      socket.on("leave_thread", (payload: { threadId?: unknown }) => {
+        if (
+          typeof payload?.threadId === "string" &&
+          /^[a-f\d]{24}$/i.test(payload.threadId)
+        ) {
+          void socket.leave(`thread:${payload.threadId}`);
+        }
+      });
+    });
   }
 
   public get ioInstance() {

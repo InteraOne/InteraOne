@@ -148,7 +148,11 @@ export function Composer({
   }
 
   function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && text.trim()) {
+    if (
+      (e.metaKey || e.ctrlKey) &&
+      e.key === "Enter" &&
+      (text.trim() || (reply && files.length > 0))
+    ) {
       e.preventDefault();
       e.currentTarget.form?.requestSubmit();
     }
@@ -166,7 +170,7 @@ export function Composer({
         <textarea
           ref={input}
           name="text"
-          required
+          required={!reply || files.length === 0}
           maxLength={12000}
           value={text}
           onPaste={handlePaste}

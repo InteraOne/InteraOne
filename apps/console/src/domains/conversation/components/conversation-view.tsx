@@ -23,6 +23,8 @@ import {
   X,
   Ticket,
   Loader2,
+  Paperclip,
+  Lock,
 } from "lucide-react";
 import { useNavigate, useLocation, useSearchParams } from "react-router";
 import io, { Socket } from "socket.io-client";
@@ -46,6 +48,31 @@ import { TemplatePicker } from "./template-picker";
 import { ticketsApi } from "@/domains/tickets/api/tickets.api";
 
 import { playNotificationSound } from "@/shared/lib/audio";
+import { storageApi } from "@/shared/lib/storage.api";
+
+type PendingAttachment = {
+  key: string;
+  name: string;
+  mimeType: string;
+  previewUrl?: string;
+};
+
+const INBOX_IMAGE_MIME_EXT: Record<string, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+};
+
+const INBOX_ALLOWED_MIME_TYPES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "text/plain",
+  "application/zip",
+]);
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3002/api/v1";
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || "http://localhost:3002";
@@ -225,6 +252,13 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
   );
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
   const [newMessage, setNewMessage] = useState("");
+  const [isInternalNote, setIsInternalNote] = useState(false);
+  const [pendingAttachments, setPendingAttachments] = useState<
+    PendingAttachment[]
+  >([]);
+  const [isUploadingAttachment, setIsUploadingAttachment] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const attachmentPreviewUrlsRef = useRef<string[]>([]);
   const [socket, setSocket] = useState<Socket | null>(null);
   const [isCustomerTyping, setIsCustomerTyping] = useState(false);
   const [activeTab, setActiveTab] = useState<"chat" | "runs">("chat");
@@ -556,10 +590,127 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
     }
   }, [conversation]);
 
+  useEffect(() => {
+    return () => {
+      attachmentPreviewUrlsRef.current.forEach((url) =>
+        URL.revokeObjectURL(url),
+      );
+      attachmentPreviewUrlsRef.current = [];
+    };
+  }, []);
+
+  const clearPendingAttachments = useCallback(() => {
+    attachmentPreviewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    attachmentPreviewUrlsRef.current = [];
+    setPendingAttachments([]);
+  }, []);
+
+  const handleAttachFiles = useCallback(
+    async (incoming: File[]) => {
+      if (!incoming.length) return;
+      const remaining = Math.max(0, 5 - pendingAttachments.length);
+      if (remaining === 0) {
+        toast.error("You can attach up to 5 files per message");
+        return;
+      }
+
+      const batch = incoming.slice(0, remaining);
+      setIsUploadingAttachment(true);
+      try {
+        for (const file of batch) {
+          if (file.size > 10 * 1024 * 1024) {
+            toast.error(`${file.name} exceeds the 10 MB limit`);
+            continue;
+          }
+          const mimeType = file.type || "application/zip";
+          if (!INBOX_ALLOWED_MIME_TYPES.has(mimeType)) {
+            toast.error(`Unsupported file type: ${file.name}`);
+            continue;
+          }
+          const ext = INBOX_IMAGE_MIME_EXT[mimeType];
+          const fileName =
+            file.name && file.name !== "image.png"
+              ? file.name
+              : ext
+                ? `pasted-image-${Date.now()}.${ext}`
+                : file.name || `attachment-${Date.now()}`;
+
+          const uploadRes = await storageApi.generatePresignedUploadUrl(
+            fileName,
+            mimeType,
+          );
+          const { uploadUrl, fileKey } = uploadRes.data;
+          await storageApi.uploadFileWithPresignedUrl(uploadUrl, file);
+
+          let previewUrl: string | undefined;
+          if (mimeType.startsWith("image/")) {
+            previewUrl = URL.createObjectURL(file);
+            attachmentPreviewUrlsRef.current.push(previewUrl);
+          }
+
+          setPendingAttachments((prev) => [
+            ...prev,
+            { key: fileKey, name: fileName, mimeType, previewUrl },
+          ]);
+        }
+      } catch (err: any) {
+        toast.error(err?.message || "Failed to upload attachment");
+      } finally {
+        setIsUploadingAttachment(false);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+      }
+    },
+    [pendingAttachments.length],
+  );
+
+  const removePendingAttachment = useCallback((key: string) => {
+    setPendingAttachments((prev) => {
+      const target = prev.find((item) => item.key === key);
+      if (target?.previewUrl) {
+        URL.revokeObjectURL(target.previewUrl);
+        attachmentPreviewUrlsRef.current =
+          attachmentPreviewUrlsRef.current.filter(
+            (url) => url !== target.previewUrl,
+          );
+      }
+      return prev.filter((item) => item.key !== key);
+    });
+  }, []);
+
+  const handleTextareaPaste = (
+    event: React.ClipboardEvent<HTMLTextAreaElement>,
+  ) => {
+    if (isTicketReply || isUploadingAttachment) return;
+    const pastedImages: File[] = [];
+    for (const item of Array.from(event.clipboardData?.items || [])) {
+      if (item.kind === "file" && item.type.startsWith("image/")) {
+        const file = item.getAsFile();
+        if (file) pastedImages.push(file);
+      }
+    }
+    if (!pastedImages.length && event.clipboardData?.files?.length) {
+      for (const file of Array.from(event.clipboardData.files)) {
+        if (file.type.startsWith("image/")) pastedImages.push(file);
+      }
+    }
+    if (!pastedImages.length) return;
+    event.preventDefault();
+    void handleAttachFiles(pastedImages);
+  };
+
   const sendMessage = async () => {
     const content = newMessage.trim();
-    if (!content || (!socket && !isTicketReply)) return;
+    const attachmentsPayload = pendingAttachments.map(
+      ({ key, name, mimeType }) => ({ key, name, mimeType }),
+    );
+    if (
+      (!content && attachmentsPayload.length === 0) ||
+      (!socket && !isTicketReply)
+    ) {
+      return;
+    }
 
+    const internal = !isTicketReply && isInternalNote;
     const messageData = {
       conversationId,
       content,
@@ -567,7 +718,11 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
       metadata: {
         senderName: user?.name || "Agent",
         senderEmail: user?.email || "",
-        source: "web",
+        source: internal ? "internal_note" : "web",
+        ...(internal ? { internal: true } : {}),
+        ...(attachmentsPayload.length > 0
+          ? { attachments: attachmentsPayload }
+          : {}),
       },
     };
 
@@ -592,6 +747,7 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
 
     setMessages((prev) => [...prev, tempMessage]);
     setNewMessage("");
+    clearPendingAttachments();
     setSuggestions([]);
     setDraftAssistOptions([]);
     setDraftAssistMode(null);
@@ -868,13 +1024,21 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
       minute: "2-digit",
     });
 
+  const isInternalNoteMessage = (message: ConversationMessage) =>
+    message.metadata?.source === "internal_note" ||
+    Boolean(message.metadata?.internal);
+
   const isAgentMessage = (message: ConversationMessage) =>
     message.metadata?.source === "web" ||
     message.metadata?.source === "ai" ||
+    isInternalNoteMessage(message) ||
     message.senderId === "ai-bot" ||
     message.senderId === user?.id;
 
   const getBubbleClass = (message: ConversationMessage) => {
+    if (isInternalNoteMessage(message)) {
+      return "border border-amber-400/50 bg-amber-50 dark:bg-amber-950/40 text-foreground";
+    }
     const isAi =
       message.metadata?.source === "ai" || message.senderId === "ai-bot";
     const isAgent = isAgentMessage(message);
@@ -889,6 +1053,14 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
   };
 
   const renderMessageHeader = (message: ConversationMessage) => {
+    if (isInternalNoteMessage(message)) {
+      return (
+        <span className="flex items-center gap-1 text-[11px] font-semibold text-amber-800 dark:text-amber-300 select-none">
+          <Lock className="h-3.5 w-3.5" />
+          Internal Note · {message.metadata?.senderName || "Agent"}
+        </span>
+      );
+    }
     const isAi =
       message.metadata?.source === "ai" || message.senderId === "ai-bot";
     const isAgent = isAgentMessage(message);
@@ -936,9 +1108,89 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   };
 
+  const isImageAttachment = (attachment: {
+    key: string;
+    name: string;
+    mimeType?: string;
+  }) =>
+    Boolean(attachment.mimeType?.startsWith("image/")) ||
+    /\.(png|jpe?g|webp|gif)$/i.test(attachment.name) ||
+    /\.(png|jpe?g|webp|gif)$/i.test(attachment.key);
+
+  const renderMetadataAttachments = (message: ConversationMessage) => {
+    const attachments = message.metadata?.deleted
+      ? []
+      : (message.metadata?.attachments ?? []).filter((file) =>
+          Boolean(file?.key),
+        );
+    if (!attachments.length) return null;
+
+    const imageAttachments = attachments.filter(isImageAttachment);
+    const otherAttachments = attachments.filter(
+      (file) => !isImageAttachment(file),
+    );
+
+    return (
+      <div className="space-y-2">
+        {imageAttachments.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {imageAttachments.map((file) => {
+              const url = getFileUrl(file.key);
+              return (
+                <a
+                  key={file.key}
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block overflow-hidden rounded-lg border border-border/60 bg-background/40 transition-opacity hover:opacity-90"
+                  title={file.name}
+                >
+                  <img
+                    src={url}
+                    alt={file.name}
+                    loading="lazy"
+                    className="max-w-[260px] max-h-[220px] rounded-lg block object-contain cursor-pointer"
+                  />
+                </a>
+              );
+            })}
+          </div>
+        )}
+        {otherAttachments.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {otherAttachments.map((file) => {
+              const url = getFileUrl(file.key);
+              return (
+                <a
+                  key={file.key}
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-lg border border-border/60 bg-background/40 px-2.5 py-1.5 text-xs font-medium no-underline hover:opacity-80"
+                >
+                  <span>{getFileIcon(file.mimeType || "")}</span>
+                  <span className="truncate max-w-[200px]">{file.name}</span>
+                </a>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const renderMessageContent = (message: ConversationMessage) => {
     if (message.metadata?.source === "threads") {
-      return <div className="whitespace-pre-wrap break-words">{message.content}</div>;
+      return (
+        <div className="space-y-2">
+          {message.content && (
+            <div className="whitespace-pre-wrap break-words">
+              {message.content}
+            </div>
+          )}
+          {renderMetadataAttachments(message)}
+        </div>
+      );
     }
     if (message.type === "file" || message.type === "image") {
       try {
@@ -998,12 +1250,17 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
     }
 
     return (
-      <div
-        className="text-sm whitespace-pre-wrap leading-relaxed select-text"
-        dangerouslySetInnerHTML={{
-          __html: parseMessageContentToHtml(message.content),
-        }}
-      />
+      <div className="space-y-2">
+        {message.content && (
+          <div
+            className="text-sm whitespace-pre-wrap leading-relaxed select-text"
+            dangerouslySetInnerHTML={{
+              __html: parseMessageContentToHtml(message.content),
+            }}
+          />
+        )}
+        {renderMetadataAttachments(message)}
+      </div>
     );
   };
 
@@ -1216,6 +1473,33 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
               <div className="overflow-visible">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-2">
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    {!isTicketReply && (
+                      <div className="inline-flex rounded-md border border-border/80 bg-muted/40 p-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setIsInternalNote(false)}
+                          className={`cursor-pointer rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                            !isInternalNote
+                              ? "bg-background text-foreground shadow-xs"
+                              : "text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          Reply
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIsInternalNote(true)}
+                          className={`inline-flex cursor-pointer items-center gap-1 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                            isInternalNote
+                              ? "bg-amber-100 text-amber-900 shadow-xs dark:bg-amber-900/50 dark:text-amber-200"
+                              : "text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          <Lock className="h-3 w-3" />
+                          Internal Note
+                        </button>
+                      </div>
+                    )}
                     <TemplatePicker
                       key={conversationId}
                       open={templatePickerOpen}
@@ -1415,41 +1699,139 @@ export function ConversationView({ conversationId }: ConversationViewProps) {
                     )}
                   </div>
                 )}
+                {pendingAttachments.length > 0 && (
+                  <div className="flex flex-wrap gap-2 border-b border-border/70 py-2.5">
+                    {pendingAttachments.map((file) => (
+                      <div
+                        key={file.key}
+                        className="relative flex items-center gap-2 rounded-lg border border-border bg-muted/35 p-1.5 pr-7 text-xs"
+                      >
+                        {file.previewUrl ? (
+                          <img
+                            src={file.previewUrl}
+                            alt={file.name}
+                            className="h-10 w-10 rounded object-cover"
+                          />
+                        ) : (
+                          <span className="pl-1 text-base">
+                            {getFileIcon(file.mimeType)}
+                          </span>
+                        )}
+                        <span className="max-w-[160px] truncate font-medium">
+                          {file.name}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => removePendingAttachment(file.key)}
+                          aria-label={`Remove ${file.name}`}
+                          className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <div className="flex items-end gap-3 pt-3">
                   {/* Rounded text area wrapper */}
-                  <div className="flex-1 flex items-end rounded-xl border border-border bg-card px-3.5 py-2 text-foreground shadow-xs transition-colors duration-200 focus-within:border-primary/50 focus-within:ring-1 focus-within:ring-primary/20">
+                  <div
+                    className={`flex-1 flex items-end gap-2 rounded-xl border px-3.5 py-2 text-foreground shadow-xs transition-colors duration-200 ${
+                      isInternalNote && !isTicketReply
+                        ? "border-amber-400/70 bg-amber-50/60 focus-within:border-amber-500 focus-within:ring-1 focus-within:ring-amber-400/30 dark:bg-amber-950/25"
+                        : "border-border bg-card focus-within:border-primary/50 focus-within:ring-1 focus-within:ring-primary/20"
+                    }`}
+                  >
                     <Textarea
                       ref={textareaRef}
                       value={newMessage}
                       onChange={handleInputChange}
                       onKeyDown={handleKeyPress}
+                      onPaste={handleTextareaPaste}
                       placeholder={
                         isTicketReply
                           ? "Reply via email..."
-                          : isThread ? "Reply in this thread…" : "Write a reply..."
+                          : isInternalNote
+                            ? "Write an internal note (only visible to your team)..."
+                            : isThread
+                              ? "Reply in this thread or paste an image…"
+                              : "Write a reply or paste an image..."
                       }
                       className="min-h-[76px] flex-1 resize-none cursor-text rounded-none border-0 bg-transparent p-0 text-sm leading-relaxed text-foreground caret-foreground shadow-none placeholder:text-muted-foreground focus-visible:border-transparent focus-visible:ring-0 dark:text-foreground"
                       disabled={isLoading}
                     />
+                    {!isTicketReply && (
+                      <>
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          multiple
+                          accept="image/png,image/jpeg,image/webp,application/pdf,text/plain,application/zip,.doc,.docx"
+                          className="hidden"
+                          onChange={(e) => {
+                            const files = Array.from(e.target.files || []);
+                            void handleAttachFiles(files);
+                          }}
+                        />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          disabled={
+                            isUploadingAttachment ||
+                            pendingAttachments.length >= 5
+                          }
+                          onClick={() => fileInputRef.current?.click()}
+                          className="mb-0.5 shrink-0 cursor-pointer text-muted-foreground hover:text-foreground"
+                          title="Attach image or file (max 5, 10 MB each)"
+                          aria-label="Attach file"
+                        >
+                          {isUploadingAttachment ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Paperclip className="h-4 w-4" />
+                          )}
+                        </Button>
+                      </>
+                    )}
                   </div>
                   {/* Send Button */}
                   <Button
                     onClick={sendMessage}
-                    disabled={!newMessage.trim() || isLoading}
+                    disabled={
+                      (!newMessage.trim() && pendingAttachments.length === 0) ||
+                      isLoading ||
+                      isUploadingAttachment
+                    }
                     size="icon"
-                    className="h-10 w-10 shrink-0 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm hover:shadow transition-all duration-200 cursor-pointer flex items-center justify-center mb-0.5 disabled:opacity-50"
-                    aria-label="Send message"
+                    className={`h-10 w-10 shrink-0 rounded-full shadow-sm hover:shadow transition-all duration-200 cursor-pointer flex items-center justify-center mb-0.5 disabled:opacity-50 ${
+                      isInternalNote && !isTicketReply
+                        ? "bg-amber-600 hover:bg-amber-700 text-white"
+                        : "bg-primary hover:bg-primary/90 text-primary-foreground"
+                    }`}
+                    aria-label={
+                      isInternalNote && !isTicketReply
+                        ? "Add internal note"
+                        : "Send message"
+                    }
                   >
-                    <Send className="h-4 w-4" />
+                    {isInternalNote && !isTicketReply ? (
+                      <Lock className="h-4 w-4" />
+                    ) : (
+                      <Send className="h-4 w-4" />
+                    )}
                   </Button>
                 </div>
                 <div className="mt-1 flex justify-end">
                   <span className="text-xs text-foreground dark:text-muted-foreground">
                     {isTicketReply
                       ? "Reply will be sent via email"
-                      : isThread
-                        ? thread?.public ? "This reply will be public on the portal" : "Only the requester and your team can see this reply"
-                        : "Press Enter to send"}
+                      : isInternalNote
+                        ? "Internal note — only visible to agents in your workspace"
+                        : isThread
+                          ? thread?.public
+                            ? "This reply will be public on the portal"
+                            : "Only the requester and your team can see this reply"
+                          : "Press Enter to send"}
                   </span>
                 </div>
               </div>

@@ -37,6 +37,13 @@ class SocketService {
   public emitToAllUsers(event: string, data: unknown): void {
     this.io?.emit(event, data);
   }
+
+  public emitThreadUpdated(threadId: string): void {
+    this.io
+      ?.of("/threads")
+      .to(`thread:${threadId}`)
+      .emit("thread_updated", { threadId });
+  }
 }
 
 export const socketService = new SocketService();

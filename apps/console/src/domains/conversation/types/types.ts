@@ -13,6 +13,12 @@ export interface ConversationVisitor {
   phone?: string;
 }
 
+export interface ConversationMessageAttachment {
+  key: string;
+  name: string;
+  mimeType?: string;
+}
+
 export interface ConversationMessage {
   _id: string;
   senderId: string;
@@ -22,6 +28,9 @@ export interface ConversationMessage {
     senderName: string;
     senderEmail: string;
     source: string;
+    internal?: boolean;
+    deleted?: boolean;
+    attachments?: ConversationMessageAttachment[];
   };
   createdAt: string;
 }

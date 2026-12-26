@@ -77,11 +77,14 @@ export const storageController = {
         "image/jpeg",
         "image/png",
         "image/webp",
+        "text/plain",
+        "application/zip",
       ];
 
       if (!allowedMimeTypes.includes(mimeType)) {
         res.status(400).json({
-          error: "Only PDF, DOCX, JPEG, PNG, and WebP files are allowed",
+          error:
+            "Only PDF, DOCX, JPEG, PNG, WebP, TXT, and ZIP files are allowed",
         });
         return;
       }

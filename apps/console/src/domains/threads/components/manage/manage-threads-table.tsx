@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { DropdownMenu } from "radix-ui";
 import { formatDistanceToNow } from "date-fns";
+import { toast } from "sonner";
 import {
   AlertCircle,
   ArrowDown,
@@ -11,6 +13,7 @@ import {
   ChevronRight,
   Eye,
   EyeOff,
+  Flag,
   Inbox,
   Megaphone,
   MessageSquare,
@@ -20,8 +23,10 @@ import {
   Search,
   ShieldCheck,
   Star,
+  Trash2,
   X,
 } from "lucide-react";
+import { threadsApi } from "../../api/threads.api";
 import { Button } from "@/shared/ui/button";
 import {
   Dialog,
@@ -147,6 +152,44 @@ export function ManageThreadsTable({
   );
   const featuredCount = portal.overview.featured ?? 0;
 
+  const queryClient = useQueryClient();
+  const token = localStorage.getItem("token") || "";
+  const [resolvingReportId, setResolvingReportId] = useState<string | null>(
+    null,
+  );
+  const reportedRepliesQuery = useQuery({
+    queryKey: ["threads-reported-replies", token],
+    queryFn: () => threadsApi.listReportedReplies(token),
+    enabled: Boolean(token) && mode === "moderation",
+  });
+
+  const handleResolveReport = async (
+    messageId: string,
+    action: "dismiss" | "remove",
+  ) => {
+    setResolvingReportId(messageId);
+    try {
+      await threadsApi.resolveReportedReply(token, messageId, action);
+      toast.success(
+        action === "remove"
+          ? "Reply removed from thread"
+          : "Report dismissed",
+      );
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["threads-reported-replies"],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["threads-manage"] }),
+      ]);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Could not update report",
+      );
+    } finally {
+      setResolvingReportId(null);
+    }
+  };
+
   return (
     <div className="mt-6 space-y-5">
       {/* Scope Switcher + Primary Action */}
@@ -158,9 +201,12 @@ export function ManageThreadsTable({
         >
           {SCOPE_TABS.map((tab) => {
             const active = mode === tab.id;
+            const moderationCount =
+              (portal.overview.hidden || 0) +
+              (portal.overview.reportedReplies || 0);
             const badge =
-              tab.id === "moderation" && portal.overview.hidden > 0
-                ? portal.overview.hidden
+              tab.id === "moderation" && moderationCount > 0
+                ? moderationCount
                 : tab.id === "featured" && featuredCount > 0
                   ? featuredCount
                   : null;
@@ -215,38 +261,125 @@ export function ManageThreadsTable({
 
       {/* Moderation Summary Cards */}
       {mode === "moderation" && (
-        <div className="grid gap-4 sm:grid-cols-3">
-          {[
-            {
-              label: "Published posts",
-              value: portal.overview.communityActivity,
-              onClick: () => setVisibility("public"),
-            },
-            {
-              label: "Hidden posts",
-              value: portal.overview.hidden,
-              onClick: () => setVisibility("private"),
-            },
-            {
-              label: "Feature votes",
-              value: portal.overview.featureVotes,
-              onClick: () => setCategory("feature"),
-            },
-          ].map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              onClick={item.onClick}
-              className="cursor-pointer rounded-xl border border-border/60 bg-card px-5 py-4 text-left shadow-2xs transition-all hover:border-border hover:shadow-xs"
-            >
-              <p className="text-xs font-medium text-muted-foreground">
-                {item.label}
-              </p>
-              <p className="mt-2 text-2xl font-semibold tabular-nums text-foreground">
-                {item.value.toLocaleString()}
-              </p>
-            </button>
-          ))}
+        <div className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-4">
+            {[
+              {
+                label: "Reported replies",
+                value: portal.overview.reportedReplies ?? 0,
+                onClick: () => void reportedRepliesQuery.refetch(),
+              },
+              {
+                label: "Published posts",
+                value: portal.overview.communityActivity,
+                onClick: () => setVisibility("public"),
+              },
+              {
+                label: "Hidden posts",
+                value: portal.overview.hidden,
+                onClick: () => setVisibility("private"),
+              },
+              {
+                label: "Feature votes",
+                value: portal.overview.featureVotes,
+                onClick: () => setCategory("feature"),
+              },
+            ].map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={item.onClick}
+                className="cursor-pointer rounded-xl border border-border/60 bg-card px-5 py-4 text-left shadow-2xs transition-all hover:border-border hover:shadow-xs"
+              >
+                <p className="text-xs font-medium text-muted-foreground">
+                  {item.label}
+                </p>
+                <p className="mt-2 text-2xl font-semibold tabular-nums text-foreground">
+                  {item.value.toLocaleString()}
+                </p>
+              </button>
+            ))}
+          </div>
+
+          {reportedRepliesQuery.data && reportedRepliesQuery.data.length > 0 && (
+            <div className="overflow-hidden rounded-xl border border-amber-500/30 bg-card shadow-2xs">
+              <div className="flex items-center justify-between border-b border-border/70 bg-amber-500/5 px-4 py-3">
+                <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                  <Flag className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+                  Reported replies ({reportedRepliesQuery.data.length})
+                </div>
+                <span className="text-[11px] text-muted-foreground">
+                  Review flagged community replies
+                </span>
+              </div>
+              <div className="divide-y divide-border/70">
+                {reportedRepliesQuery.data.map((report) => {
+                  const isBusy = resolvingReportId === report.id;
+                  return (
+                    <div
+                      key={report.id}
+                      className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-start sm:justify-between"
+                    >
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          <span className="font-semibold text-foreground">
+                            {report.author}
+                          </span>
+                          <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                            {report.reportCount}{" "}
+                            {report.reportCount === 1 ? "report" : "reports"}
+                          </span>
+                          <span className="text-muted-foreground">in</span>
+                          <Link
+                            to={`/dashboard/conversations/inbox/chat/${report.threadId}`}
+                            className="truncate font-medium text-primary hover:underline"
+                          >
+                            {report.threadTitle}
+                          </Link>
+                          <span className="text-muted-foreground">
+                            ·{" "}
+                            {formatDistanceToNow(new Date(report.createdAt), {
+                              addSuffix: true,
+                            })}
+                          </span>
+                        </div>
+                        <p className="line-clamp-3 whitespace-pre-wrap break-words text-xs leading-relaxed text-foreground/90">
+                          {report.content || "(Attachment only)"}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="outline"
+                          disabled={isBusy}
+                          onClick={() =>
+                            void handleResolveReport(report.id, "dismiss")
+                          }
+                          className="cursor-pointer"
+                        >
+                          Dismiss
+                        </Button>
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="destructive"
+                          disabled={isBusy}
+                          onClick={() =>
+                            void handleResolveReport(report.id, "remove")
+                          }
+                          className="cursor-pointer"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          Remove reply
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       )}
 

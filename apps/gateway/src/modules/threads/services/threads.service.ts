@@ -78,6 +78,11 @@ export function buildThreadSummary(row: ThreadRow) {
       row.metadata.thread.category === "support" &&
       Boolean(row.metadata.escalatedAt || row.metadata.humanJoinedAt),
     acceptedReplyId: row.metadata.thread.acceptedReplyId,
+    mergedIntoId: row.metadata.thread.mergedIntoId
+      ? String(row.metadata.thread.mergedIntoId)
+      : undefined,
+    mergedIntoTitle: row.metadata.thread.mergedIntoTitle || undefined,
+    promotedKnowledgeId: row.metadata.thread.promotedKnowledgeId || undefined,
     featured: row.metadata.thread.featured === true,
     featuredOrder: row.metadata.thread.featuredOrder,
     featuredKind: row.metadata.thread.featuredKind || "featured",
@@ -860,7 +865,11 @@ class ThreadsService {
     );
     await redisClient.set(
       `threads:upload:${organizationId}:${actor.owner}:${upload.fileKey}`,
-      JSON.stringify({ name: value.fileName, key: upload.fileKey }),
+      JSON.stringify({
+        name: value.fileName,
+        key: upload.fileKey,
+        mimeType: value.mimeType,
+      }),
       { EX: ATTACHMENT_UPLOAD_TTL_SECONDS },
     );
 
@@ -1296,6 +1305,7 @@ class ThreadsService {
         createdAt: message.createdAt,
       },
     });
+    socketService.emitThreadUpdated(row.id);
 
     let handedOff = false;
     if (
@@ -1317,7 +1327,9 @@ class ThreadsService {
               organizationId,
               conversationId: row.id,
               messageId: message.id,
-              content: value.text,
+              content:
+                value.text ||
+                `[Attachment: ${attachments.map((a: { name?: string }) => a.name || "file").join(", ")}]`,
               companyName: org.name,
               aiEnabled: true,
               channel: "threads",
