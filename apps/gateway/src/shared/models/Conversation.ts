@@ -60,7 +60,13 @@ conversationSchema.index(
 function clearConversationCache(id: any) {
   if (id) {
     const idStr = id.toString();
-    redisClient.del([`conversation:${idStr}:gate`, `ai:conversation:${idStr}`]).catch(() => {});
+    redisClient
+      .del([
+        `conversation:${idStr}:gate`,
+        `conversation:${idStr}:gate:v2`,
+        `ai:conversation:${idStr}`,
+      ])
+      .catch(() => {});
   }
 }
 

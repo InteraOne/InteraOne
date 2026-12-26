@@ -5,6 +5,10 @@ import { socketService } from "@sockets/services/socket.service";
 import { tracker } from "@shared/utils/tracker";
 import { ChannelService } from "@modules/channels";
 import StorageService from "@modules/storage/storage.service";
+import {
+  authorizeConversationAccess,
+  isValidConversationId,
+} from "../middleware/gatekeeper";
 
 type AgentAttachmentInput = {
   key?: unknown;
@@ -32,14 +36,20 @@ export const handleAgentMessage = ({ socket }: { socket: AgentSocket; io?: unkno
         attachments?: AgentAttachmentInput[];
       };
     }) => {
+      if (!data || typeof data !== "object" || Array.isArray(data)) {
+        return;
+      }
+
       const { conversationId, content = "", type, metadata } = data;
+      if (!isValidConversationId(conversationId)) {
+        return;
+      }
 
       try {
-        const gateState = socket.data.gateState;
-        if (!gateState) {
-          logger.error(`Conversation gate state missing for agent message on conversation ${conversationId}`);
-          return;
-        }
+        const gateState = await authorizeConversationAccess(
+          socket,
+          conversationId,
+        );
 
         const orgId = socket.data.user.orgId;
         const orgIdStr = orgId.toString();

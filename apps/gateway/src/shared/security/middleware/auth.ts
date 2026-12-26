@@ -180,7 +180,12 @@ export const authenticateWidget = async (
 
     const decoded = jwt.verify(token, config.jwt.secret!) as any;
 
-    if (!decoded || decoded.type !== "widget_session") {
+    if (
+      !decoded ||
+      decoded.type !== "widget_session" ||
+      typeof decoded.sessionId !== "string" ||
+      !decoded.sessionId.trim()
+    ) {
       sendError(res, 401, "Invalid widget access token");
       return;
     }

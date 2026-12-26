@@ -13,6 +13,11 @@ export const authMiddleware = async (socket: any, next: (err?: Error) => void) =
     const decoded = jwt.verify(token, config.jwt.secret!) as any;
 
     if (decoded.type === "widget_session") {
+      const sessionId =
+        typeof decoded.sessionId === "string" ? decoded.sessionId.trim() : "";
+      if (!sessionId) {
+        return next(new Error("Authentication error: Missing widget session ID"));
+      }
       const handshakeOrigin = socket.handshake.auth.origin;
       if (decoded.originBound === true && !handshakeOrigin) {
         return next(new Error("Authentication error: Session origin is required"));
@@ -28,6 +33,9 @@ export const authMiddleware = async (socket: any, next: (err?: Error) => void) =
       socket.data.user = {
         isWidget: true,
         orgId: decoded.organizationId,
+        sessionId,
+        sessionExpiresAt:
+          typeof decoded.exp === "number" ? decoded.exp * 1000 : null,
         widgetKey: decoded.InteraOnePublicKey || decoded.publicKey || null,
         origin: decoded.origin || null,
         userId: socket.id,
@@ -63,6 +71,8 @@ export const authMiddleware = async (socket: any, next: (err?: Error) => void) =
       name: user.name,
       orgId,
       orgRole: membership.role,
+      sessionExpiresAt:
+        typeof decoded.exp === "number" ? decoded.exp * 1000 : null,
     };
 
     // Update lastSeen

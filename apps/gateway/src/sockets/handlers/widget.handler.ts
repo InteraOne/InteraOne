@@ -3,6 +3,10 @@ import logger from "@shared/core/logger";
 import { aiQueue } from "@shared/infra/queue";
 import { redisClient } from "@shared/infra/redis";
 import { storedWidgetMessage } from "./widget-verification";
+import {
+  authorizeConversationAccess,
+  isValidConversationId,
+} from "../middleware/gatekeeper";
 
 export const handleWidgetMessage = ({ socket, io }: { socket: any; io: any }) => {
   socket.on(
@@ -15,14 +19,20 @@ export const handleWidgetMessage = ({ socket, io }: { socket: any; io: any }) =>
         interactionSource?: string;
       };
     }) => {
+      if (!data || typeof data !== "object" || Array.isArray(data)) {
+        return;
+      }
+
       const { conversationId, content, type, metadata } = data;
+      if (!isValidConversationId(conversationId)) {
+        return;
+      }
 
       try {
-        const gateState = socket.data.gateState;
-        if (!gateState) {
-          logger.error(`Conversation gate state missing for message on conversation ${conversationId}`);
-          return;
-        }
+        const gateState = await authorizeConversationAccess(
+          socket,
+          conversationId,
+        );
 
         const orgId = socket.data.user.orgId;
 

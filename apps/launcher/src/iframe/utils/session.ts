@@ -29,9 +29,21 @@ export function loadStoredSession(pubKey: string, origin?: string | null) {
   }
 }
 
-export function persistSession(pubKey: string, token: string, expiresAt: number, sessionId: string, origin?: string | null) {
+export function persistSession(
+  pubKey: string,
+  token: string,
+  expiresAt: number,
+  sessionId: string,
+  origin?: string | null,
+  refreshToken?: string | null,
+) {
   try {
-    const data = JSON.stringify({ token, expiresAt, sessionId });
+    const data = JSON.stringify({
+      token,
+      expiresAt,
+      sessionId,
+      ...(refreshToken ? { refreshToken } : {}),
+    });
     localStorage.setItem(getSessionKey(pubKey, origin), data);
   } catch {
     // Silently ignore
