@@ -140,10 +140,48 @@ export class WidgetService {
     return this.isMobileUserAgent(userAgent) && this.isQrReferrer(referrer);
   }
 
+  private resolveWidgetSessionId(
+    refreshToken: unknown,
+    InteraOnePublicKey: string,
+    organizationId: string,
+    authorizedOrigin: string,
+  ): string {
+    if (typeof refreshToken === "string" && refreshToken.trim()) {
+      try {
+        const decoded = jwt.verify(
+          refreshToken.trim(),
+          config.jwt.secret!,
+        ) as any;
+
+        const sessionId =
+          typeof decoded?.sessionId === "string" ? decoded.sessionId.trim() : "";
+        const tokenOrgId = decoded?.organizationId?.toString?.();
+        const originMatches =
+          !decoded?.origin ||
+          normalizeDomain(decoded.origin) === normalizeDomain(authorizedOrigin);
+
+        if (
+          decoded?.type === "widget_refresh" &&
+          decoded?.InteraOnePublicKey === InteraOnePublicKey &&
+          tokenOrgId === organizationId &&
+          sessionId.length > 0 &&
+          originMatches
+        ) {
+          return sessionId;
+        }
+      } catch {
+        // Reject expired, invalid, or tampered refresh tokens and mint a fresh session ID.
+      }
+    }
+
+    return `sess_${crypto.randomUUID()}`;
+  }
+
   async generateWidgetToken(
     InteraOnePublicKey: string,
     origin?: string,
     requestOrigin?: string,
+    refreshToken?: string,
   ) {
     if (!InteraOnePublicKey) {
       throw createServiceError("InteraOne public key is required", 400);
@@ -159,10 +197,18 @@ export class WidgetService {
       origin || requestOrigin,
     );
 
+    const sessionId = this.resolveWidgetSessionId(
+      refreshToken,
+      InteraOnePublicKey,
+      widget.organizationId.toString(),
+      authorizedDomain.domain,
+    );
+
     const widgetPayload = {
       InteraOnePublicKey,
       displayName: widget.displayName || "Unknown Widget",
       organizationId: widget.organizationId,
+      sessionId,
       origin: authorizedDomain.domain,
       verifiedDomainId: authorizedDomain.domainId,
       originBound: true,
@@ -173,9 +219,27 @@ export class WidgetService {
       expiresIn: "24h",
     });
 
+    const nextRefreshToken = jwt.sign(
+      {
+        InteraOnePublicKey,
+        organizationId: widget.organizationId.toString(),
+        sessionId,
+        origin: authorizedDomain.domain,
+        originBound: true,
+        type: "widget_refresh",
+      },
+      config.jwt.secret!,
+      {
+        expiresIn: "7d",
+      },
+    );
+
     return {
       token,
+      refreshToken: nextRefreshToken,
       expiresIn: "24h",
+      expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+      sessionId,
     };
   }
 
@@ -1080,33 +1144,10 @@ export class WidgetService {
 
   async getWidgetConversations(organizationId: string, sessionId: string): Promise<any[]> {
     const WIDGET_CONVERSATION_SOURCES = ["widget", "qr", "link"];
-    
-    // Find contact associated with the current sessionId
-    const contact = await Contact.findOne({
-      organizationId: new Types.ObjectId(organizationId),
-      sessionId,
-    }).lean();
-
-    const queryOr: any[] = [{ sessionId }];
-    
-    if (contact) {
-      if (contact.email) {
-        queryOr.push(
-          { "metadata.customer.email": contact.email },
-          { "metadata.senderEmail": contact.email }
-        );
-      }
-      if (contact.phone) {
-        queryOr.push(
-          { "metadata.customer.phone": contact.phone },
-          { "metadata.visitorPhone": contact.phone }
-        );
-      }
-    }
 
     const conversations = await Conversation.find({
       organizationId,
-      $or: queryOr,
+      sessionId,
       "metadata.source": { $in: WIDGET_CONVERSATION_SOURCES },
       status: { $ne: "closed" },
     })
@@ -1160,34 +1201,11 @@ export class WidgetService {
     sessionId: string
   ): Promise<any[]> {
     const WIDGET_CONVERSATION_SOURCES = ["widget", "qr", "link"];
-    
-    // Find contact associated with the current sessionId
-    const contact = await Contact.findOne({
-      organizationId: new Types.ObjectId(organizationId),
-      sessionId,
-    }).lean();
-
-    const queryOr: any[] = [{ sessionId }];
-    
-    if (contact) {
-      if (contact.email) {
-        queryOr.push(
-          { "metadata.customer.email": contact.email },
-          { "metadata.senderEmail": contact.email }
-        );
-      }
-      if (contact.phone) {
-        queryOr.push(
-          { "metadata.customer.phone": contact.phone },
-          { "metadata.visitorPhone": contact.phone }
-        );
-      }
-    }
 
     const conversation = await Conversation.findOne({
       _id: conversationId,
       organizationId,
-      $or: queryOr,
+      sessionId,
       "metadata.source": { $in: WIDGET_CONVERSATION_SOURCES },
     });
 

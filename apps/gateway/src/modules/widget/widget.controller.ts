@@ -17,16 +17,20 @@ const WIDGET_CONVERSATION_SOURCES = ["widget", "qr", "link"];
 export const generateWidgetToken = asyncHandler(
   async (req: Request, res: Response) => {
     try {
-      const { InteraOnePublicKey, origin } = req.body;
+      const { InteraOnePublicKey, origin, refreshToken } = req.body;
       const data = await widgetService.generateWidgetToken(
         InteraOnePublicKey,
         origin,
         req.get("origin") || undefined,
+        typeof refreshToken === "string" ? refreshToken : undefined,
       );
 
       sendResponse(res, 200, true, "Widget token generated successfully", {
         token: data.token,
+        refreshToken: data.refreshToken,
         expiresIn: data.expiresIn,
+        expiresAt: data.expiresAt,
+        sessionId: data.sessionId,
       });
     } catch (error: any) {
       sendError(
@@ -261,7 +265,6 @@ export const initConversation = asyncHandler(
     const {
       message,
       InteraOnePublicKey,
-      sessionId,
       source,
       visitorName,
       visitorEmail,
@@ -273,11 +276,15 @@ export const initConversation = asyncHandler(
       }
 
       const widgetSession = (req as any).widgetSession as
-        | { organizationId?: string; InteraOnePublicKey?: string }
+        | { organizationId?: string; InteraOnePublicKey?: string; sessionId?: string }
         | undefined;
 
       const organizationId = widgetSession?.organizationId;
-      if (!organizationId) {
+      const sessionId =
+        typeof widgetSession?.sessionId === "string"
+          ? widgetSession.sessionId.trim()
+          : "";
+      if (!organizationId || !sessionId) {
         return sendError(res, 401, "Invalid widget session");
       }
 
@@ -310,15 +317,13 @@ export const initConversation = asyncHandler(
 );
 export const getWidgetConversations = asyncHandler(
   async (req: Request, res: Response) => {
-    const { sessionId } = req.query;
-
-    if (!sessionId || typeof sessionId !== "string") {
-      return sendError(res, 400, "Session ID is required");
-    }
-
     try {
       const widgetSession = (req as any).widgetSession;
-      if (!widgetSession || !widgetSession.organizationId) {
+      const sessionId =
+        typeof widgetSession?.sessionId === "string"
+          ? widgetSession.sessionId.trim()
+          : "";
+      if (!widgetSession || !widgetSession.organizationId || !sessionId) {
         return sendError(res, 401, "Invalid widget session");
       }
 
@@ -349,15 +354,14 @@ export const getWidgetConversations = asyncHandler(
 export const getConversationMessages = asyncHandler(
   async (req: Request, res: Response) => {
     const conversationId = req.params.conversationId as string;
-    const { sessionId } = req.query;
-
-    if (!sessionId || typeof sessionId !== "string") {
-      return sendError(res, 400, "Session ID is required");
-    }
 
     try {
       const widgetSession = (req as any).widgetSession;
-      if (!widgetSession || !widgetSession.organizationId) {
+      const sessionId =
+        typeof widgetSession?.sessionId === "string"
+          ? widgetSession.sessionId.trim()
+          : "";
+      if (!widgetSession || !widgetSession.organizationId || !sessionId) {
         return sendError(res, 401, "Invalid widget session");
       }
 

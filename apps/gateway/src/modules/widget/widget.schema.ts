@@ -135,7 +135,7 @@ export const widgetSchema = {
   createConversation: Joi.object({
     InteraOnePublicKey: Joi.string().required(),
     message: Joi.string().required(),
-    sessionId: Joi.string().required(),
+    sessionId: Joi.string().optional(),
     source: Joi.string().max(50).required(),
     visitorName: Joi.string().trim().max(120).allow("", null),
     visitorEmail: Joi.string().trim().max(254).allow("", null),

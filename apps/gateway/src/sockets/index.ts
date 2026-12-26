@@ -10,7 +10,6 @@ import logger from "@shared/core/logger";
 import config from "@shared/infra/config";
 import { authMiddleware } from "./middleware/auth";
 import { subscriptionMiddleware } from "./middleware/subscription";
-import { gatekeeperMiddleware } from "./middleware/gatekeeper";
 import { registerConnectionHandlers } from "./handlers";
 import { socketService } from "./services/socket.service";
 import { updateUserStatus } from "./utils/status";
@@ -80,11 +79,41 @@ export class SocketManager {
   }
 
   private setupEventHandlers(): void {
+    const MAX_TIMEOUT_MS = 2_147_483_647;
+
     this.io.on("connection", (socket) => {
-      const { userId, orgId, isWidget } = socket.data.user;
+      const { userId, orgId, isWidget, sessionExpiresAt } = socket.data.user;
+      if (
+        typeof sessionExpiresAt === "number" &&
+        Date.now() >= sessionExpiresAt
+      ) {
+        socket.emit("session_expired");
+        socket.disconnect(true);
+        return;
+      }
+
       logger.info(
         `${isWidget ? "Widget" : "User"} connected: ${userId} (org: ${orgId})`,
       );
+
+      let expiryTimer: ReturnType<typeof setTimeout> | null = null;
+      const scheduleExpiryDisconnect = () => {
+        if (typeof sessionExpiresAt !== "number") return;
+        const remainingMs = sessionExpiresAt - Date.now();
+        if (remainingMs <= 0) {
+          logger.info(
+            `Disconnecting expired ${isWidget ? "widget" : "user"} socket: ${userId}`,
+          );
+          socket.emit("session_expired");
+          socket.disconnect(true);
+          return;
+        }
+        expiryTimer = setTimeout(
+          scheduleExpiryDisconnect,
+          Math.min(remainingMs, MAX_TIMEOUT_MS),
+        );
+      };
+      scheduleExpiryDisconnect();
 
       // Store connection in Redis (org-scoped key)
       const userSocketKey = `org:${orgId}:socket:user:${userId}`;
@@ -96,10 +125,7 @@ export class SocketManager {
       if (!isWidget) socket.join(`org:${orgId}`);
       socket.join(`user:${userId}`);
 
-      // Register packet-level authorization and cache middleware
-      socket.use(gatekeeperMiddleware(socket));
-
-      // Register connection message/room handlers
+      // Register connection message/room handlers (each protected handler authorizes independently)
       registerConnectionHandlers({ socket, io: this.io });
 
       // Handle custom user connection updates
@@ -108,6 +134,10 @@ export class SocketManager {
       }
 
       socket.on("disconnect", () => {
+        if (expiryTimer) {
+          clearTimeout(expiryTimer);
+          expiryTimer = null;
+        }
         logger.info(`${isWidget ? "Widget" : "User"} disconnected: ${userId}`);
         redisClient
           .get(userSocketKey)

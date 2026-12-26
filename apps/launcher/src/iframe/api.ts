@@ -47,11 +47,15 @@ export async function bootstrapSession(initPayload: any, onReady: (token: string
   }
 
   let preservedSessionId = null;
+  let storedRefreshToken: string | undefined;
   try {
     const raw = localStorage.getItem(getSessionKey(publicKey, pageOrigin));
     if (raw) {
       const old = JSON.parse(raw);
       if (old?.sessionId) preservedSessionId = old.sessionId;
+      if (typeof old?.refreshToken === 'string' && old.refreshToken.trim()) {
+        storedRefreshToken = old.refreshToken;
+      }
     }
   } catch {
     // Ignore malformed legacy session data and continue with a fresh token.
@@ -62,6 +66,7 @@ export async function bootstrapSession(initPayload: any, onReady: (token: string
     const body: any = {
       InteraOnePublicKey: publicKey,
       origin: pageOrigin || undefined,
+      ...(storedRefreshToken ? { refreshToken: storedRefreshToken } : {}),
     };
     if (identity && identity.userId) {
       body.userId = identity.userId;
@@ -89,10 +94,11 @@ export async function bootstrapSession(initPayload: any, onReady: (token: string
     if (!data.success || !data.data?.token) throw new Error('Invalid auth response');
 
     const token = data.data.token;
+    const refreshToken = data.data.refreshToken || null;
     const expiresAt = data.data.expiresAt || (Date.now() + 60 * 60 * 1000);
     const sessionId = data.data.sessionId || preservedSessionId || ('sess_' + Date.now());
 
-    persistSession(publicKey, token, expiresAt, sessionId, pageOrigin);
+    persistSession(publicKey, token, expiresAt, sessionId, pageOrigin, refreshToken);
     state.currentSessionId = sessionId;
     onReady(token, sessionId);
   } catch (err) {

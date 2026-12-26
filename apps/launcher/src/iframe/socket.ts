@@ -24,6 +24,7 @@ import {
   renderMarkdownBlock,
 } from "./utils/markdown";
 import { showOutcomeOverlay } from "./events";
+import { getSessionKey, persistSession } from "./utils/session";
 
 let authRetryCount = 0;
 const MAX_AUTH_RETRIES = 3;
@@ -493,6 +494,71 @@ function showOutcomePanel() {
     ?.addEventListener("click", resetConversationToNew, { once: true });
 }
 
+function refreshWidgetTokenAndReconnect() {
+  if (!state.InteraOnePublicKey) return;
+
+  let storedRefreshToken: string | undefined;
+  try {
+    const raw = localStorage.getItem(
+      getSessionKey(state.InteraOnePublicKey, state.parentOrigin),
+    );
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (
+        typeof parsed?.refreshToken === "string" &&
+        parsed.refreshToken.trim()
+      ) {
+        storedRefreshToken = parsed.refreshToken;
+      }
+    }
+  } catch {
+    // Ignore storage read failures
+  }
+
+  fetch(`${API_BASE_URL}/api/v1/widget/auth/token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      InteraOnePublicKey: state.InteraOnePublicKey,
+      origin: state.parentOrigin,
+      ...(storedRefreshToken ? { refreshToken: storedRefreshToken } : {}),
+    }),
+  })
+    .then((response) => response.json())
+    .then((data) => {
+      if (data.success && data.data.token) {
+        state.widgetToken = data.data.token;
+        if (data.data.sessionId) {
+          state.currentSessionId = data.data.sessionId;
+        }
+        if (state.InteraOnePublicKey && state.currentSessionId) {
+          const expiresAt =
+            data.data.expiresAt || Date.now() + 24 * 60 * 60 * 1000;
+          persistSession(
+            state.InteraOnePublicKey,
+            data.data.token,
+            expiresAt,
+            state.currentSessionId,
+            state.parentOrigin,
+            data.data.refreshToken || null,
+          );
+        }
+        state.socket?.disconnect();
+        setTimeout(() => {
+          state.socket = io(API_BASE_URL, {
+            auth: {
+              token: state.widgetToken,
+              origin: state.parentOrigin,
+            },
+            transports: ["websocket", "polling"],
+          });
+          bindSocketEvents();
+        }, 1000);
+      }
+    })
+    .catch(() => {});
+}
+
 export function initializeSocket() {
   if (!state.widgetToken) {
     console.error("Missing widget token, cannot connect");
@@ -522,34 +588,7 @@ export function initializeSocket() {
         8000,
       );
 
-      setTimeout(() => {
-        fetch(`${API_BASE_URL}/api/v1/widget/auth/token`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            InteraOnePublicKey: state.InteraOnePublicKey,
-            origin: state.parentOrigin,
-          }),
-        })
-          .then((response) => response.json())
-          .then((data) => {
-            if (data.success && data.data.token) {
-              state.widgetToken = data.data.token;
-              state.socket?.disconnect();
-              setTimeout(() => {
-                state.socket = io(API_BASE_URL, {
-                  auth: {
-                    token: state.widgetToken,
-                    origin: state.parentOrigin,
-                  },
-                  transports: ["websocket", "polling"],
-                });
-                bindSocketEvents();
-              }, 1000);
-            }
-          })
-          .catch(() => {});
-      }, backoffDelay);
+      setTimeout(refreshWidgetTokenAndReconnect, backoffDelay);
     }
   });
 
@@ -567,6 +606,11 @@ function bindSocketEvents() {
     if (state.chatId) {
       socket.emit("join_conversation", state.chatId);
     }
+  });
+
+  socket.off("session_expired");
+  socket.on("session_expired", () => {
+    refreshWidgetTokenAndReconnect();
   });
 
   socket.off("disconnect");

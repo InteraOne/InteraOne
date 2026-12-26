@@ -334,9 +334,26 @@ describe("Auth Middleware", () => {
       expect(next).not.toHaveBeenCalled();
     });
 
+    it("should return 401 when widget token is missing sessionId", async () => {
+      (extractTokenFromHeader as any).mockReturnValue("widget-token");
+      vi.spyOn(jwt, "verify").mockReturnValue({
+        type: "widget_session",
+        widgetId: "widget-123",
+      } as any);
+
+      await authenticateWidget(req as Request, res as Response, next);
+
+      expect(sendError).toHaveBeenCalledWith(res, 401, "Invalid widget access token");
+      expect(next).not.toHaveBeenCalled();
+    });
+
     it("should attach widget session and call next for valid widget token", async () => {
       (extractTokenFromHeader as any).mockReturnValue("widget-token");
-      const widgetSession = { type: "widget_session", widgetId: "widget-123" };
+      const widgetSession = {
+        type: "widget_session",
+        widgetId: "widget-123",
+        sessionId: "sess_test_123",
+      };
       vi.spyOn(jwt, "verify").mockReturnValue(widgetSession as any);
 
       await authenticateWidget(req as Request, res as Response, next);
